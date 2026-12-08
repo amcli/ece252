@@ -1,0 +1,6 @@
+# compiled sample answers and their output
+*
+!*.c
+!Makefile
+!README.md
+!.gitignore
