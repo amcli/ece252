@@ -461,7 +461,31 @@ sigprocmask( SIG_SETMASK, &amp;old, NULL );</code></pre></div>
   <p class="lede">A socket is a file descriptor whose bytes travel over the network. Finals test it three ways. One is short "why" questions about the API (S22 Q1d on <code>getaddrinfo</code>'s <code>**</code>, Q1e on why one send can need many receives). Another is writing a server loop from memory: F22 Q3 was 17 marks for <code>accept</code>, a detached thread per connection, and <code>recv</code>/<code>send</code> with byte-order conversion. The third is socket code mixed with <code>select()</code>, as in S19 Q7.1, covered under <a href="#sel">select/poll</a>. cURL basics from L08 are under <a href="#curl">cURL</a>.</p>
 
   <h3>A stream socket is a phone call; a datagram is a letter</h3>
-  <p><code>socket(domain, type, protocol)</code> returns an <code>int</code>, because a socket is a file descriptor. For this course it's always <code>AF_INET</code> (IPv4). <code>SOCK_STREAM</code> gives a connected, reliable, ordered byte stream (TCP). <code>SOCK_DGRAM</code> gives unconnected individual messages that may be lost or reordered (UDP). Pass <code>0</code> as the protocol to get the default for the type. Close a socket with plain <code>close()</code>, like any other file.</p>
+  <p><code>socket()</code> creates a socket and returns an <code>int</code>: a <strong>file descriptor</strong>, the same kind of number <code>open()</code> gives you for a file. You send and receive through it, and close it with plain <code>close()</code>, like any other file. It takes three arguments, and you fill each one with a named constant (a <code>#define</code> from the system headers, really just a number with a readable name):</p>
+  <div class="code"><div class="ch"><span>The one socket() call this course uses, argument by argument</span></div><pre><code>int sfd = socket( AF_INET, SOCK_STREAM, 0 );
+/*  <b class="n">4</b>       <b class="n">1</b> domain  <b class="n">2</b> type      <b class="n">3</b> protocol */</code></pre></div>
+  <ol class="notes">
+   <li><b class="n">1</b><span><strong>domain</strong> = <code>AF_INET</code>. Read it as "<mark><strong>A</strong>ddress <strong>F</strong>amily: <strong>INET</strong> (internet)</mark>", which means IPv4. The domain picks what an address looks like: here, an IPv4 address plus a port number. Other families exist (<code>AF_INET6</code> for IPv6), but L07 says this course always uses <code>AF_INET</code>.</span></li>
+   <li><b class="n">2</b><span><strong>type</strong> = <code>SOCK_STREAM</code> or <code>SOCK_DGRAM</code>. The <code>SOCK_</code> prefix means "socket type", and it picks how the data behaves.
+    <br><code>SOCK_STREAM</code> is a <mark>connected, reliable, in-order stream of bytes</mark>, like a phone call. It is TCP, and it's what every exam question uses.
+    <br><code>SOCK_DGRAM</code> ("datagram") sends separate messages with no connection, like letters. Each one can be lost or arrive out of order. It is UDP.</span></li>
+   <li><b class="n">3</b><span><strong>protocol</strong> = <code>0</code>, which means "use the default protocol for this type": TCP for a stream, UDP for a datagram. Always pass 0 in this course.</span></li>
+   <li><b class="n">4</b><span><strong>return value</strong>: the new socket's file descriptor, or <code>-1</code> if it failed (with the reason in <code>errno</code>).</span></li>
+  </ol>
+  <p>The same constants come back later in other places, under different names. Read them as the same two choices: <em>which address family</em> and <em>which socket type</em>.</p>
+  <div class="scroll"><table class="tbl">
+   <thead><tr><th>Where you see it</th><th>Name of the slot</th><th>Value you put there</th><th>It's the same as</th></tr></thead>
+   <tbody>
+    <tr><td><code>socket()</code></td><td>1st argument, <code>domain</code></td><td><code>AF_INET</code></td><td>address family: IPv4</td></tr>
+    <tr><td><code>socket()</code></td><td>2nd argument, <code>type</code></td><td><code>SOCK_STREAM</code></td><td>socket type: TCP</td></tr>
+    <tr><td><code>socket()</code></td><td>3rd argument, <code>protocol</code></td><td><code>0</code></td><td>"default for the type"</td></tr>
+    <tr><td><code>struct addrinfo hints</code> for <code>getaddrinfo()</code></td><td><code>hints.ai_family</code></td><td><code>AF_INET</code></td><td>the domain</td></tr>
+    <tr><td><code>struct addrinfo hints</code></td><td><code>hints.ai_socktype</code></td><td><code>SOCK_STREAM</code></td><td>the type</td></tr>
+    <tr><td><code>struct sockaddr_in</code> for <code>bind()</code> / <code>connect()</code></td><td><code>addr.sin_family</code></td><td><code>AF_INET</code></td><td>the domain (must match the socket)</td></tr>
+   </tbody>
+  </table></div>
+  <div class="why"><b>Why getaddrinfo's result plugs straight into socket()</b><p>L07 builds the socket from what <code>getaddrinfo()</code> returns: <code>socket( res-&gt;ai_family, res-&gt;ai_socktype, res-&gt;ai_protocol )</code>. Those three fields are the domain, type and protocol in the same order, so this is the same call as <code>socket( AF_INET, SOCK_STREAM, 0 )</code>, filled from the lookup's answer instead of typed by hand.</p></div>
+  <div class="trap"><b>Exam trap</b><p>When writing from memory, the order is <mark>family, type, 0</mark>: <code>socket( AF_INET, SOCK_STREAM, 0 )</code>. Swapping the first two still compiles, because both are just ints. On Linux it doesn't even fail: <code>socket( SOCK_STREAM, AF_INET, 0 )</code> is <code>socket( 1, 2, 0 )</code>, which quietly makes a local Unix-domain datagram socket, so the error only shows up later at <code>bind</code> or <code>connect</code>. (The exact numbers aren't in the notes.)</p></div>
   <p>Every socket program after the <code>socket()</code> call takes one of two paths. The client <strong>connects</strong>. The server <strong>binds</strong> to a port, <strong>listens</strong>, and <strong>accepts</strong>. <mark><code>accept</code> returns a new socket</mark> for talking to that one client; the original keeps listening for the next.</p>
  </div>
 
