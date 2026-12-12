@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECE 252 Final Walkthrough</title>
-<meta name="claude:search" content="A lecture-by-lecture study guide for the ECE 252 Systems Programming and Concurrency final exam. Each tested lecture gets diagrams, annotated C code and fully worked past exam questions from 2022 and 2024, with a chart of how many marks each topic has been worth. Like an annotated course notebook or exam prep workbook, with a quiz mode that hides answers.">
+<meta name="claude:search" content="A lecture-by-lecture study guide for the ECE 252 Systems Programming and Concurrency final exam. Each tested lecture gets diagrams, annotated C code and fully worked past exam questions from 2022 and 2024, with a chart of how many marks each topic has been worth. Like an annotated course notebook or exam prep workbook, with a quiz mode that hides answers, a library of annotated code templates, and checkboxes to track which lectures and patterns you have covered.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -201,6 +201,32 @@ dl.args dd{margin:0}
 .hero .jump{display:inline-block;margin-top:20px;font:600 16px Inter,sans-serif;background:#0c2036;color:#fff;text-decoration:none;border-radius:8px;padding:12px 18px}
 .nav a.patl{font-weight:700;background:var(--ink);color:var(--bg)}
 .nav a.patl:hover,.nav a.patl.on{background:var(--acc);color:#fff}
+/* progress checklist */
+.ckb{width:22px;height:22px;margin:0;accent-color:var(--acc);cursor:pointer;flex:none}
+.ckw{display:grid;place-items:center;width:40px;min-height:40px;cursor:pointer;border-radius:6px;flex:none}
+.ckw:hover{background:var(--panel)}
+.lwrap{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center}
+.lwrap.done .nm{color:var(--mute)}
+.pi{display:flex;align-items:flex-start;gap:2px;margin-left:-9px}
+.pi .ckw{min-height:36px;width:36px}
+.pi a{padding-top:7px!important}
+.pi.done a{color:var(--mute)}
+.prog{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0 12px}
+.pbar{flex:1 1 220px;max-width:420px;height:10px;border-radius:5px;background:var(--panel);overflow:hidden;border:1px solid var(--rule)}
+.pbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.ptxt{font:600 15px Inter,sans-serif;white-space:nowrap}
+.pst{font-size:13.5px;color:var(--mute)}
+.covl{display:inline-flex;align-items:center;gap:8px;font:600 14.5px Inter,sans-serif;cursor:pointer;border:1.5px solid var(--ink);border-radius:8px;padding:6px 12px 6px 8px;min-height:44px;background:var(--bg);white-space:nowrap;user-select:none}
+.covl:has(input:checked){background:var(--okt);border-color:var(--ok);color:var(--ok)}
+.pat>header{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:start}
+.pat>header>.covl{grid-column:2;grid-row:1/span 2}
+.pat.done>header{background:var(--okt)}
+.th .covl{margin-top:12px}
+.nav a.done::after{content:" \2713";color:var(--ok);font-weight:700}
+.nav a.patl.done::after{color:inherit}
+.clr{font:600 13.5px Inter,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--mute);border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer}
+.clr.arm{border-color:var(--bad);color:var(--bad)}
+@media(max-width:600px){.lwrap{grid-template-columns:32px minmax(0,1fr)}.lwrap .ckw{width:32px}.pat>header{grid-template-columns:minmax(0,1fr)}.pat>header>.covl{grid-column:1;grid-row:auto;justify-self:start;margin-top:10px}}
 @media(max-width:600px){body{font-size:16px}.code pre{font-size:12.5px;padding:12px}.tbl{font-size:13.5px}h3{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -217,7 +243,8 @@ dl.args dd{margin:0}
    <div><b>25%</b><span>of F24 was async I/O code review: multi-cURL and AIO, 30 of 120 marks</span></div>
   </div>
   <div class="ledger" id="ledger">
-   <div class="lg-h"><h2>Marks ledger</h2><p>Average share of each final, and per exam. Orange rows are the synchronization core. Click a row to jump.</p></div>
+   <div class="lg-h"><h2>Marks ledger</h2><p>Average share of each final, and per exam. Orange rows are the synchronization core. Click a row to jump; tick the box once you've covered a lecture.</p></div>
+   <div class="prog" id="prog-topics"><div class="pbar"><i></i></div><span class="ptxt">0 of 17 lectures covered</span><span class="pst"></span></div>
    <div id="lg-rows"></div>
   </div>
  </div>
@@ -247,7 +274,8 @@ dl.args dd{margin:0}
 <section class="topic band" id="patterns"><div class="wrap">
  <div class="th"><div><p class="lecs"><span>L04–L29</span><span>45 patterns</span></p><h2>Code pattern library</h2></div></div>
  <div class="read"><p class="lede">Every piece of code the worked answers below rely on, as a reusable template. Each card says which exam questions used it, explains every call line by line, lists what each parameter means and what you pass for it in this course, and names the mistake that costs marks. If C syntax like <code>&amp;x</code>, <code>p-&gt;f</code> or <code>(int*) arg</code> is unfamiliar, start with the <a href="#pat-ckey">C notation key</a>.</p></div>
- <nav class="pidx" aria-label="Pattern index"><div><h4>Start here</h4><a href="#pat-ckey">C notation key: read any line of exam code</a></div><div><h4>Processes and signals</h4><a href="#pat-fork-wait">Fork a child, then reap it with wait</a><a href="#pat-signal">Install a signal handler (signal and sigaction)</a></div><div><h4>Files and I/O basics</h4><a href="#pat-fileio">Open, read, write and close a file descriptor</a></div><div><h4>Sockets</h4><a href="#pat-sock-server">Set up a TCP server: socket, bind, listen, accept</a><a href="#pat-sock-client">Connect as a TCP client with getaddrinfo</a><a href="#pat-sendrecv">Send and receive exactly N bytes, and send an int</a><a href="#pat-thread-per-conn">Serve each connection on its own detached thread</a></div><div><h4>Shared memory and pipes</h4><a href="#pat-shm-life">Create, attach, detach and remove shared memory</a><a href="#pat-shm-struct">Put a struct with semaphores in shared memory</a><a href="#pat-fork-shm-pc">Producer and consumer as two processes over shared memory</a><a href="#pat-pipe">Send bytes from parent to child through a pipe</a></div><div><h4>Threads</h4><a href="#pat-thread-args">Start threads with their own arguments, then join them for results</a><a href="#pat-thread-detach">Detach a thread nobody will join, and let main end without killing it</a><a href="#pat-mutex">Protect a shared variable with a mutex</a><a href="#pat-atomic">Update one variable atomically, without a lock</a></div><div><h4>Semaphores</h4><a href="#pat-sem-api">Create and use a semaphore</a><a href="#pat-sem-signal">Make one thread wait for another's event (signalling)</a><a href="#pat-rendezvous">Make two threads meet before either continues (rendezvous)</a><a href="#pat-fanout">Release N workers for a round, then wait for all N (fan-out, fan-in)</a><a href="#pat-barrier">Hold every thread at a barrier until all N arrive</a></div><div><h4>Producer–consumer</h4><a href="#pat-bounded-buffer">Pass items through a bounded buffer (producer–consumer)</a></div><div><h4>Condition variables</h4><a href="#pat-cv-wait">Sleep until a condition is true (condition variable)</a><a href="#pat-cv-buffer">Build a bounded buffer from one condition variable and a count</a></div><div><h4>Synchronization puzzles (pseudocode)</h4><a href="#pat-barbershop">Serve customers who leave when the waiting room is full (barbershop)</a><a href="#pat-barbershop-priority">Serve priority customers first (priority barbershop)</a><a href="#pat-pizza-trywait">Grab two resources without deadlock by backing off (pizza makers with trywait)</a><a href="#pat-pizza-workers">Hand one item at a time to an assembler (pizza workers)</a><a href="#pat-lightswitch">Let many readers in, but a writer alone (readers–writers light switch)</a></div><div><h4>Deadlock</h4><a href="#pat-lock-order">Take several locks without deadlock: fixed order, or back off</a><a href="#pat-dl-recovery">Recover from deadlock by killing one victim at a time</a><a href="#pat-bankers">Check a state is safe (banker's algorithm)</a></div><div><h4>Files, locks and inotify</h4><a href="#pat-fcntl-lock">Lock a file (or part of one) with fcntl or flock</a><a href="#pat-inotify">Wait for a file to change with inotify</a><a href="#pat-lockfile-inotify">Use a lock file, and wait for it with inotify without a lost wakeup</a></div><div><h4>select and poll</h4><a href="#pat-poll">Keep several requests in flight with poll()</a><a href="#pat-select">Serve many clients from one thread with select()</a></div><div><h4>cURL</h4><a href="#pat-curl-easy">Download one URL with the cURL easy interface</a><a href="#pat-curl-callback">Write a cURL write callback that appends safely</a><a href="#pat-curl-multi">Download many URLs at once with cURL multi</a></div><div><h4>Asynchronous I/O</h4><a href="#pat-aio-read">Start a read with aio_read, do other work, then collect it</a><a href="#pat-aio-thread">Write with AIO and clean up in a SIGEV_THREAD callback</a><a href="#pat-aio-signal">Get a signal when an AIO request finishes</a><a href="#pat-lio">Submit several AIO requests at once with lio_listio</a></div><div><h4>libevent</h4><a href="#pat-libevent">Run callbacks when sockets are ready with libevent</a></div></nav>
+ <div class="prog" id="prog-pats"><div class="pbar"><i></i></div><span class="ptxt">0 of 45 patterns covered</span><button type="button" class="clr" id="prog-clear">Clear all ticks</button><span class="pst"></span></div>
+ <nav class="pidx" aria-label="Pattern index"><div><h4>Start here</h4><div class="pi" data-row="pat-ckey"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-ckey" aria-label="Covered: C notation key: read any line of exam code"></label><a href="#pat-ckey">C notation key: read any line of exam code</a></div></div><div><h4>Processes and signals</h4><div class="pi" data-row="pat-fork-wait"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-fork-wait" aria-label="Covered: Fork a child, then reap it with wait"></label><a href="#pat-fork-wait">Fork a child, then reap it with wait</a></div><div class="pi" data-row="pat-signal"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-signal" aria-label="Covered: Install a signal handler (signal and sigaction)"></label><a href="#pat-signal">Install a signal handler (signal and sigaction)</a></div></div><div><h4>Files and I/O basics</h4><div class="pi" data-row="pat-fileio"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-fileio" aria-label="Covered: Open, read, write and close a file descriptor"></label><a href="#pat-fileio">Open, read, write and close a file descriptor</a></div></div><div><h4>Sockets</h4><div class="pi" data-row="pat-sock-server"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-sock-server" aria-label="Covered: Set up a TCP server: socket, bind, listen, accept"></label><a href="#pat-sock-server">Set up a TCP server: socket, bind, listen, accept</a></div><div class="pi" data-row="pat-sock-client"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-sock-client" aria-label="Covered: Connect as a TCP client with getaddrinfo"></label><a href="#pat-sock-client">Connect as a TCP client with getaddrinfo</a></div><div class="pi" data-row="pat-sendrecv"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-sendrecv" aria-label="Covered: Send and receive exactly N bytes, and send an int"></label><a href="#pat-sendrecv">Send and receive exactly N bytes, and send an int</a></div><div class="pi" data-row="pat-thread-per-conn"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-thread-per-conn" aria-label="Covered: Serve each connection on its own detached thread"></label><a href="#pat-thread-per-conn">Serve each connection on its own detached thread</a></div></div><div><h4>Shared memory and pipes</h4><div class="pi" data-row="pat-shm-life"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-shm-life" aria-label="Covered: Create, attach, detach and remove shared memory"></label><a href="#pat-shm-life">Create, attach, detach and remove shared memory</a></div><div class="pi" data-row="pat-shm-struct"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-shm-struct" aria-label="Covered: Put a struct with semaphores in shared memory"></label><a href="#pat-shm-struct">Put a struct with semaphores in shared memory</a></div><div class="pi" data-row="pat-fork-shm-pc"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-fork-shm-pc" aria-label="Covered: Producer and consumer as two processes over shared memory"></label><a href="#pat-fork-shm-pc">Producer and consumer as two processes over shared memory</a></div><div class="pi" data-row="pat-pipe"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-pipe" aria-label="Covered: Send bytes from parent to child through a pipe"></label><a href="#pat-pipe">Send bytes from parent to child through a pipe</a></div></div><div><h4>Threads</h4><div class="pi" data-row="pat-thread-args"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-thread-args" aria-label="Covered: Start threads with their own arguments, then join them for results"></label><a href="#pat-thread-args">Start threads with their own arguments, then join them for results</a></div><div class="pi" data-row="pat-thread-detach"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-thread-detach" aria-label="Covered: Detach a thread nobody will join, and let main end without killing it"></label><a href="#pat-thread-detach">Detach a thread nobody will join, and let main end without killing it</a></div><div class="pi" data-row="pat-mutex"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-mutex" aria-label="Covered: Protect a shared variable with a mutex"></label><a href="#pat-mutex">Protect a shared variable with a mutex</a></div><div class="pi" data-row="pat-atomic"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-atomic" aria-label="Covered: Update one variable atomically, without a lock"></label><a href="#pat-atomic">Update one variable atomically, without a lock</a></div></div><div><h4>Semaphores</h4><div class="pi" data-row="pat-sem-api"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-sem-api" aria-label="Covered: Create and use a semaphore"></label><a href="#pat-sem-api">Create and use a semaphore</a></div><div class="pi" data-row="pat-sem-signal"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-sem-signal" aria-label="Covered: Make one thread wait for another&#x27;s event (signalling)"></label><a href="#pat-sem-signal">Make one thread wait for another's event (signalling)</a></div><div class="pi" data-row="pat-rendezvous"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-rendezvous" aria-label="Covered: Make two threads meet before either continues (rendezvous)"></label><a href="#pat-rendezvous">Make two threads meet before either continues (rendezvous)</a></div><div class="pi" data-row="pat-fanout"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-fanout" aria-label="Covered: Release N workers for a round, then wait for all N (fan-out, fan-in)"></label><a href="#pat-fanout">Release N workers for a round, then wait for all N (fan-out, fan-in)</a></div><div class="pi" data-row="pat-barrier"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-barrier" aria-label="Covered: Hold every thread at a barrier until all N arrive"></label><a href="#pat-barrier">Hold every thread at a barrier until all N arrive</a></div></div><div><h4>Producer–consumer</h4><div class="pi" data-row="pat-bounded-buffer"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-bounded-buffer" aria-label="Covered: Pass items through a bounded buffer (producer–consumer)"></label><a href="#pat-bounded-buffer">Pass items through a bounded buffer (producer–consumer)</a></div></div><div><h4>Condition variables</h4><div class="pi" data-row="pat-cv-wait"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-cv-wait" aria-label="Covered: Sleep until a condition is true (condition variable)"></label><a href="#pat-cv-wait">Sleep until a condition is true (condition variable)</a></div><div class="pi" data-row="pat-cv-buffer"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-cv-buffer" aria-label="Covered: Build a bounded buffer from one condition variable and a count"></label><a href="#pat-cv-buffer">Build a bounded buffer from one condition variable and a count</a></div></div><div><h4>Synchronization puzzles (pseudocode)</h4><div class="pi" data-row="pat-barbershop"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-barbershop" aria-label="Covered: Serve customers who leave when the waiting room is full (barbershop)"></label><a href="#pat-barbershop">Serve customers who leave when the waiting room is full (barbershop)</a></div><div class="pi" data-row="pat-barbershop-priority"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-barbershop-priority" aria-label="Covered: Serve priority customers first (priority barbershop)"></label><a href="#pat-barbershop-priority">Serve priority customers first (priority barbershop)</a></div><div class="pi" data-row="pat-pizza-trywait"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-pizza-trywait" aria-label="Covered: Grab two resources without deadlock by backing off (pizza makers with trywait)"></label><a href="#pat-pizza-trywait">Grab two resources without deadlock by backing off (pizza makers with trywait)</a></div><div class="pi" data-row="pat-pizza-workers"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-pizza-workers" aria-label="Covered: Hand one item at a time to an assembler (pizza workers)"></label><a href="#pat-pizza-workers">Hand one item at a time to an assembler (pizza workers)</a></div><div class="pi" data-row="pat-lightswitch"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-lightswitch" aria-label="Covered: Let many readers in, but a writer alone (readers–writers light switch)"></label><a href="#pat-lightswitch">Let many readers in, but a writer alone (readers–writers light switch)</a></div></div><div><h4>Deadlock</h4><div class="pi" data-row="pat-lock-order"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-lock-order" aria-label="Covered: Take several locks without deadlock: fixed order, or back off"></label><a href="#pat-lock-order">Take several locks without deadlock: fixed order, or back off</a></div><div class="pi" data-row="pat-dl-recovery"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-dl-recovery" aria-label="Covered: Recover from deadlock by killing one victim at a time"></label><a href="#pat-dl-recovery">Recover from deadlock by killing one victim at a time</a></div><div class="pi" data-row="pat-bankers"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-bankers" aria-label="Covered: Check a state is safe (banker&#x27;s algorithm)"></label><a href="#pat-bankers">Check a state is safe (banker's algorithm)</a></div></div><div><h4>Files, locks and inotify</h4><div class="pi" data-row="pat-fcntl-lock"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-fcntl-lock" aria-label="Covered: Lock a file (or part of one) with fcntl or flock"></label><a href="#pat-fcntl-lock">Lock a file (or part of one) with fcntl or flock</a></div><div class="pi" data-row="pat-inotify"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-inotify" aria-label="Covered: Wait for a file to change with inotify"></label><a href="#pat-inotify">Wait for a file to change with inotify</a></div><div class="pi" data-row="pat-lockfile-inotify"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-lockfile-inotify" aria-label="Covered: Use a lock file, and wait for it with inotify without a lost wakeup"></label><a href="#pat-lockfile-inotify">Use a lock file, and wait for it with inotify without a lost wakeup</a></div></div><div><h4>select and poll</h4><div class="pi" data-row="pat-poll"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-poll" aria-label="Covered: Keep several requests in flight with poll()"></label><a href="#pat-poll">Keep several requests in flight with poll()</a></div><div class="pi" data-row="pat-select"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-select" aria-label="Covered: Serve many clients from one thread with select()"></label><a href="#pat-select">Serve many clients from one thread with select()</a></div></div><div><h4>cURL</h4><div class="pi" data-row="pat-curl-easy"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-curl-easy" aria-label="Covered: Download one URL with the cURL easy interface"></label><a href="#pat-curl-easy">Download one URL with the cURL easy interface</a></div><div class="pi" data-row="pat-curl-callback"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-curl-callback" aria-label="Covered: Write a cURL write callback that appends safely"></label><a href="#pat-curl-callback">Write a cURL write callback that appends safely</a></div><div class="pi" data-row="pat-curl-multi"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-curl-multi" aria-label="Covered: Download many URLs at once with cURL multi"></label><a href="#pat-curl-multi">Download many URLs at once with cURL multi</a></div></div><div><h4>Asynchronous I/O</h4><div class="pi" data-row="pat-aio-read"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-aio-read" aria-label="Covered: Start a read with aio_read, do other work, then collect it"></label><a href="#pat-aio-read">Start a read with aio_read, do other work, then collect it</a></div><div class="pi" data-row="pat-aio-thread"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-aio-thread" aria-label="Covered: Write with AIO and clean up in a SIGEV_THREAD callback"></label><a href="#pat-aio-thread">Write with AIO and clean up in a SIGEV_THREAD callback</a></div><div class="pi" data-row="pat-aio-signal"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-aio-signal" aria-label="Covered: Get a signal when an AIO request finishes"></label><a href="#pat-aio-signal">Get a signal when an AIO request finishes</a></div><div class="pi" data-row="pat-lio"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-lio" aria-label="Covered: Submit several AIO requests at once with lio_listio"></label><a href="#pat-lio">Submit several AIO requests at once with lio_listio</a></div></div><div><h4>libevent</h4><div class="pi" data-row="pat-libevent"><label class="ckw"><input type="checkbox" class="ckb" data-k="pat-libevent" aria-label="Covered: Run callbacks when sockets are ready with libevent"></label><a href="#pat-libevent">Run callbacks when sockets are ready with libevent</a></div></div></nav>
 <article class="pat" id="pat-ckey" data-group="Start here">
  <header><h3>C notation key: read any line of exam code</h3>
   <p class="used">Needed by every code question on every final</p></header>
@@ -6437,8 +6465,8 @@ const heat=v=>v<=0?'transparent':`color-mix(in srgb,var(--sky) ${Math.min(100,12
 const fmt=v=>v<=0?'–':v.toFixed(v<10?1:0);
 const order=[...T].sort((a,b)=>avg(b[3])-avg(a[3]));
 const rows=document.getElementById('lg-rows');
-rows.innerHTML=`<div class="lrow hd"><span>Topic</span><span class="sp">Average share of the final</span>${EX.map(e=>`<span class="cell">${e}</span>`).join('')}</div>`+
-order.map(t=>{const a=avg(t[3]);return `<a class="lrow${t[4]?' sync':''}" href="#${t[0]}"><span class="nm">${t[1]}<small>${t[2]}</small></span><span class="bar"><i style="width:${(a/max*78).toFixed(1)}%"></i><em style="left:${(a/max*78).toFixed(1)}%">${a.toFixed(1)}%</em></span>${t[3].map(v=>`<span class="cell" style="background:${heat(v)}">${fmt(v)}</span>`).join('')}</a>`}).join('');
+rows.innerHTML=`<div class="lwrap"><span></span><div class="lrow hd"><span>Topic</span><span class="sp">Average share of the final</span>${EX.map(e=>`<span class="cell">${e}</span>`).join('')}</div></div>`+
+order.map(t=>{const a=avg(t[3]);return `<div class="lwrap" data-row="${t[0]}"><label class="ckw"><input type="checkbox" class="ckb" data-k="${t[0]}" aria-label="Covered: ${t[1]}"></label><a class="lrow${t[4]?' sync':''}" href="#${t[0]}"><span class="nm">${t[1]}<small>${t[2]}</small></span><span class="bar"><i style="width:${(a/max*78).toFixed(1)}%"></i><em style="left:${(a/max*78).toFixed(1)}%">${a.toFixed(1)}%</em></span>${t[3].map(v=>`<span class="cell" style="background:${heat(v)}">${fmt(v)}</span>`).join('')}</a></div>`}).join('');
 /* per-section weight badges */
 for(const el of document.querySelectorAll('.wt[data-k]')){
  const t=T.find(x=>x[0]===el.dataset.k);if(!t)continue;
@@ -6471,6 +6499,89 @@ document.addEventListener('click',e=>{const a=e.target.closest('.xa');if(a&&quiz
 const links=[...document.querySelectorAll('.nav a')];
 const io=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+en.target.id))}},{rootMargin:'-30% 0px -60% 0px'});
 for(const s of document.querySelectorAll('section.topic'))io.observe(s);
+}
+</script>
+<script>
+{
+/* Study progress: one private document per ticked item under data/users/<id>/, cached in localStorage. */
+const LS='e252done';
+let done=new Set();
+try{const a=JSON.parse(localStorage.getItem(LS)||'[]');if(Array.isArray(a))for(const k of a)if(typeof k==='string')done.add(k)}catch(e){}
+const pend=new Map();          /* ticks changed before the account copy answered: key -> bool */
+let col=null,ready=false,mode='local';
+const status=t=>{for(const el of document.querySelectorAll('.prog .pst'))el.textContent=t};
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify([...done]))}catch(e){}};
+
+/* add a "Covered" toggle to every pattern card and lecture section */
+const mk=(k,label,aria)=>{const l=document.createElement('label');l.className='covl';const i=document.createElement('input');i.type='checkbox';i.className='ckb';i.dataset.k=k;i.setAttribute('aria-label',aria);l.append(i,document.createTextNode(label));return l};
+for(const a of document.querySelectorAll('article.pat')){const h=a.querySelector(':scope>header');const t=h.querySelector('h3').textContent;h.appendChild(mk(a.id,'Covered','Covered: '+t))}
+for(const s of document.querySelectorAll('section.topic')){if(s.id==='patterns')continue;const d=s.querySelector('.th>div');if(!d)continue;d.appendChild(mk(s.id,'Covered this lecture','Covered: '+d.querySelector('h2').textContent))}
+
+const pats=[...document.querySelectorAll('article.pat')].map(a=>a.id);
+const tops=[...document.querySelectorAll('section.topic')].map(s=>s.id).filter(id=>id!=='patterns');
+const known=new Set([...pats,...tops]);
+
+function render(){
+ for(const i of document.querySelectorAll('input.ckb[data-k]'))i.checked=done.has(i.dataset.k);
+ for(const r of document.querySelectorAll('[data-row]'))r.classList.toggle('done',done.has(r.dataset.row));
+ for(const a of document.querySelectorAll('article.pat'))a.classList.toggle('done',done.has(a.id));
+ for(const a of document.querySelectorAll('.nav a')){const k=a.getAttribute('href').slice(1);a.classList.toggle('done',k==='patterns'?pats.length>0&&pats.every(p=>done.has(p)):done.has(k))}
+ const bar=(id,list,noun)=>{const el=document.getElementById(id);if(!el)return;const n=list.filter(k=>done.has(k)).length;el.querySelector('.pbar i').style.width=(list.length?100*n/list.length:0)+'%';el.querySelector('.ptxt').textContent=`${n} of ${list.length} ${noun} covered`};
+ bar('prog-topics',tops,'lectures');bar('prog-pats',pats,'patterns');
+}
+
+/* one write at a time per document */
+const chain=new Map();
+function push(k,v){
+ if(!col)return;
+ const prev=chain.get(k)||Promise.resolve();
+ const next=prev.then(()=>v?col.doc(k).set({done:true,at:Date.now()}):col.doc(k).delete()).catch(e=>{
+  if(e&&e.code==='unavailable')return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>v?col.doc(k).set({done:true,at:Date.now()}):col.doc(k).delete()).catch(()=>status('Couldn’t save to your account just now; kept in this browser.'));
+  col=null;mode='local';status('Saved in this browser only (your account copy isn’t writable here).');
+ });
+ chain.set(k,next);
+}
+function setItem(k,v){
+ if(!known.has(k))return;
+ if(v)done.add(k);else done.delete(k);
+ saveLocal();render();
+ if(col&&ready)push(k,v);else pend.set(k,v);
+}
+document.addEventListener('change',e=>{const i=e.target;if(i.matches&&i.matches('input.ckb[data-k]'))setItem(i.dataset.k,i.checked)});
+
+/* clear all, with a second click to confirm */
+const clr=document.getElementById('prog-clear');let armT=0;
+if(clr)clr.addEventListener('click',()=>{
+ if(!clr.classList.contains('arm')){clr.classList.add('arm');clr.textContent='Click again to clear every tick';armT=setTimeout(()=>{clr.classList.remove('arm');clr.textContent='Clear all ticks'},4000);return}
+ clearTimeout(armT);clr.classList.remove('arm');clr.textContent='Clear all ticks';
+ for(const k of [...done])setItem(k,false);
+});
+
+render();
+status('Saved in this browser.');
+
+/* account sync: private per-person documents */
+(async()=>{
+ const use=window.claude&&window.claude.use;
+ if(!use)return;
+ let db=null,user=null,uid=null;
+ try{db=await window.claude.use('db');user=await window.claude.use('user');uid=user?await user.id():null}catch(e){}
+ if(!db||!uid){status('Saved in this browser only (sign in to keep progress in your account).');return}
+ try{col=db.collection('data/users/'+uid)}catch(e){col=null;return}
+ mode='acct';status('Loading your saved progress…');
+ const timer=setTimeout(()=>{if(!ready)status('Can’t reach your saved progress yet; showing this browser’s copy.')},10000);
+ col.onSnapshot(snap=>{
+  if(snap.metadata.fromCache&&!ready)return;
+  const server=new Set(snap.docs.filter(d=>d.exists&&known.has(d.id)&&(d.data()||{}).done).map(d=>d.id));
+  if(!ready){
+   ready=true;clearTimeout(timer);
+   for(const [k,v] of pend){if(v)server.add(k);else server.delete(k);push(k,v)}
+   pend.clear();
+  }
+  done=server;saveLocal();render();
+  if(col)status('Saved to your account. Ticks follow you to other devices.');
+ },err=>{clearTimeout(timer);col=null;status('Saved in this browser only (couldn’t reach your account copy).')});
+})();
 }
 </script>
 </body>
