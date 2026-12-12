@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atomicity, semaphores, patterns</title>
+<meta name="claude:search" content="An interactive study guide for ECE 252 lectures 12 to 14: atomicity and race conditions, semaphores, and synchronization patterns such as signalling, rendezvous, mutex, multiplex, barrier and the reusable barrier. You play the scheduler in step-through thread simulators, fill blanks in semaphore pseudocode from dropdowns, and answer multiple-choice questions with a running score. It looks like one blue transit line with three stations, in light or dark theme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Same system as the ECE 252 Final Prep map: this page is the blue line, three stations (L12, L13, L14).
+   LAYOUT title row with score, sticky line with three stops, then one band per station:
+   notes -> simulators where you are the scheduler -> fill in the blanks -> multiple choice. Phone: single column. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#545d69,#a3adbb);--rule:light-dark(#e2e5ea,#272c35);--panel:light-dark(#f4f5f7,#161a21);--code:light-dark(#f2f3f5,#12161c);--blue:light-dark(#0a5cff,#5b95ff);--amber:#ffb400;--amberink:light-dark(#8a5c00,#ffc94d);--ok:light-dark(#00804a,#3ad48c);--bad:light-dark(#c4161c,#ff6b66);--c:var(--blue)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:96px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-weight:800;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(25px,3.2vw,35px)}
+h3{font-size:21px;letter-spacing:-.01em;margin:34px 0 8px}
+h4{font-size:16px;letter-spacing:0}
+p{margin:0 0 10px}
+a{color:inherit}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+code{overflow-wrap:anywhere;background:var(--code);padding:1px 5px;border-radius:4px}
+.band{padding-block:clamp(28px,4vw,54px);padding-inline:max(5vw,16px);border-top:1px solid var(--rule)}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:14.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
+.card h4{margin-bottom:6px}
+.card p:last-child{margin-bottom:0}
+.card ul{margin:6px 0 0;padding-left:20px}.card li{margin:3px 0}
+.lede{font-size:17px;max-width:70ch;margin:10px 0 6px}
+.read{max-width:72ch}
+.sh{display:flex;gap:14px;align-items:flex-start}
+.roundel{flex:none;width:30px;height:30px;border-radius:50%;border:7px solid var(--blue);background:var(--bg);margin-top:3px}
+.lec{font-size:14px;font-weight:600;color:var(--mute);margin-top:6px}
+.eyebrow{font-size:14px;font-weight:700;color:var(--blue);letter-spacing:.02em;margin-bottom:8px}
+button{font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;padding:8px 13px;min-height:42px;cursor:pointer}
+button:hover:not(:disabled){background:var(--panel)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.on,button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+button.ghost{border-color:var(--rule)}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff}
+button.go:hover:not(:disabled){background:var(--blue);filter:brightness(1.1)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.tabs button{min-height:38px;padding:6px 12px;font-size:14.5px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;font-size:14px}
+.scroll{overflow-x:auto}
+.banner{font-weight:600;padding:10px 14px;border-radius:8px;margin-top:10px;font-size:15px}
+.banner.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.banner.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.banner.info{background:var(--panel);color:var(--ink);font-weight:500}
+/* header */
+.top{border-top:0;padding-bottom:22px}
+.titlerow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 30px}
+.score{display:flex;gap:22px;font-size:15px}
+.score b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+/* the line */
+.line{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--rule);padding:10px max(5vw,16px) 8px}
+.line ol{list-style:none;margin:0 auto;padding:0;max-width:1240px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.line li{position:relative}
+.line li::before{content:"";position:absolute;left:0;right:0;top:10px;height:6px;background:var(--blue)}
+.line li:last-child::before{right:auto;width:13px}
+.line a{position:relative;display:flex;flex-direction:column;gap:2px;text-decoration:none;padding-bottom:2px;border-radius:6px}
+.line .rd{width:26px;height:26px;border-radius:50%;border:6px solid var(--blue);background:var(--bg)}
+.line b{font-size:15px;font-weight:800;line-height:1.2}
+.line .sc{font-size:13.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.line li.full .rd{background:var(--blue)}
+/* simulator */
+.sim{border:1.5px solid var(--rule);border-radius:12px;padding:14px 16px 16px;margin-top:8px}
+.sim .desc{font-size:15px;max-width:80ch}
+.stepper{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.stepper{grid-template-columns:minmax(0,1fr)}}
+.thr{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:start}
+.tcol{background:var(--panel);border:1.5px solid var(--rule);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.tcol.blk{border-color:var(--bad)}
+.tcol.fin{opacity:.62}
+.tcol.incs{border-color:var(--amber)}
+.tcol h4{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline}
+.tcol h4 small{font-weight:600;font-size:13px;color:var(--mute)}
+.tcol.blk h4 small{color:var(--bad)}
+.tcol.incs h4 small{color:var(--amberink)}
+.tcol .sub{font:600 12.5px "JetBrains Mono",monospace;color:var(--mute);margin-top:-4px}
+.ops{font:13px/1.5 "JetBrains Mono",monospace;margin:0;padding:0;list-style:none;counter-reset:ln;overflow-x:auto}
+.ops li{counter-increment:ln;padding:1px 6px 1px 0;border-radius:4px;white-space:pre;display:flex}
+.ops li::before{content:counter(ln);flex:none;width:2.4ch;margin-right:1ch;text-align:right;color:var(--mute);font-size:11.5px;line-height:19.5px}
+.ops li.pc{background:var(--ink);color:var(--bg)}
+.ops li.pc::before{color:inherit;opacity:.7}
+.tcol.blk .ops li.pc{background:var(--bad);color:#fff}
+.ops li.past{color:var(--mute)}
+.ops li.skip{color:var(--mute)}
+.side h4{margin:0 0 6px}
+.semv{display:grid;gap:6px}
+.sem{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:6px 10px;min-height:44px}
+.sem .nm{font:600 13.5px "JetBrains Mono",monospace;flex:1}
+.sem .nm small{display:block;font:500 12px Figtree,sans-serif;color:var(--mute)}
+.sem .val{font:800 22px Figtree,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.sem .q{font-size:12.5px;font-weight:600;color:var(--bad)}
+.sem.neg{border-color:var(--bad)}
+.tape{font:600 14px "JetBrains Mono",monospace;background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;min-height:40px;overflow-wrap:anywhere;margin-top:8px}
+.tape small{font:500 12px Figtree,sans-serif;color:var(--mute);display:block}
+.log{font:12.5px/1.5 "JetBrains Mono",monospace;color:var(--mute);margin:10px 0 0;padding:0;list-style:none;max-height:150px;overflow:auto}
+.log li:first-child{color:var(--ink)}
+.ctl{margin-top:10px}
+.ctl button{min-height:38px;padding:6px 11px;font-size:14px}
+/* linked list picture */
+.ll{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font:600 13.5px "JetBrains Mono",monospace;padding:22px 0}
+.ll .nd{position:relative;border:2px solid var(--ink);border-radius:6px;padding:8px 14px;font-size:16px;background:var(--bg)}
+.ll .nd.wrong{border-color:var(--bad)}
+.ll .nd .hd,.ll .nd .tl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
+.ll .nd .hd{top:-21px;color:var(--blue)}
+.ll .nd .tl{bottom:-21px;color:var(--amberink)}
+.ll .nd.wrong .tl{color:var(--bad)}
+.found{list-style:none;margin:10px 0 0;padding:0;font-size:14.5px;display:grid;gap:4px}
+.found li{display:flex;gap:8px;align-items:baseline}
+.found i{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--mute);transform:translateY(3px)}
+.found li.hit i{background:var(--ok);border-color:var(--ok)}
+.found li.never i{border-color:var(--bad);background:repeating-linear-gradient(45deg,var(--bad) 0 2px,transparent 2px 5px)}
+/* quizzes */
+.qgrid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.qgrid{grid-template-columns:minmax(0,1fr)}}
+.q{border:1.5px solid var(--rule);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.q.right{border-color:var(--ok)}.q.wrong{border-color:var(--bad)}
+.q .qh{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.q .qh .res{margin-left:auto}
+.q.right .res{color:var(--ok)}.q.wrong .res{color:var(--bad)}
+.q .qt{font-weight:600;margin-bottom:10px}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font-weight:500;border-color:var(--rule);padding:8px 11px;line-height:1.4}
+.opt .ltr{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mute);font-size:12px;font-weight:800;display:grid;place-items:center}
+.opt:disabled{opacity:1;cursor:default}
+.opt.is-right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.opt.is-right .ltr{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.opt.is-wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.opt.is-wrong .ltr{background:var(--bad);border-color:var(--bad);color:#fff}
+.exp{margin-top:10px;font-size:15px;border-left:3px solid var(--blue);padding:4px 0 4px 12px}
+.fb{border:1.5px solid var(--rule);border-radius:10px;padding:14px 16px;background:var(--bg);margin-bottom:14px}
+.fb .qh{font-size:13.5px;font-weight:700;color:var(--mute);margin-bottom:4px;display:flex;gap:8px}
+.fb .qh .res{margin-left:auto;color:var(--ink)}
+.fb h4{font-size:17px;margin-bottom:4px}
+.fbcode{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:10px 0}
+.fbblk{background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;overflow-x:auto}
+.fbblk .bh{font:800 14px Figtree,sans-serif;margin-bottom:6px}
+.fbln{font:13.5px/2.15 "JetBrains Mono",monospace;white-space:pre}
+.fbln select{font:600 13px "JetBrains Mono",monospace;color:var(--ink);background:var(--bg);border:1.5px solid var(--blue);border-radius:6px;padding:3px 6px;min-height:30px;max-width:100%}
+.fbln select.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.fbln select.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.fbnotes{list-style:none;margin:10px 0 0;padding:0;font-size:15px;display:grid;gap:6px}
+.fbnotes li{border-left:3px solid var(--bad);padding-left:10px}
+.fbnotes li.good{border-color:var(--ok)}
+.foot{font-size:14.5px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.ops li,.opt,.sem{transition:background-color .15s,border-color .15s}}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+ <div class="eyebrow">ECE 252 · Blue line · Lectures 12 to 14</div>
+ <div class="titlerow">
+  <div>
+   <h1>Atomicity, semaphores, patterns</h1>
+   <p class="lede">Three lectures, one idea: you can't control when the OS switches threads, so you make the bad interleavings impossible. In every simulator below <b>you are the scheduler</b>. Then fill in the missing lines and answer the questions. Your first answer is the one that counts.</p>
+  </div>
+  <div class="score" aria-live="polite">
+   <div><b id="tot-right">0</b>right</div>
+   <div><b id="tot-wrong">0</b>wrong</div>
+   <div><b id="tot-left">0</b>to go</div>
+  </div>
+ </div>
+</div></header>
+
+<nav class="line" aria-label="Stations"><ol>
+ <li id="nav-l12"><a href="#l12"><span class="rd"></span><b>L12 Atomicity</b><span class="sc" id="sc-l12"></span></a></li>
+ <li id="nav-l13"><a href="#l13"><span class="rd"></span><b>L13 Semaphores</b><span class="sc" id="sc-l13"></span></a></li>
+ <li id="nav-l14"><a href="#l14"><span class="rd"></span><b>L14 Patterns</b><span class="sc" id="sc-l14"></span></a></li>
+</ol></nav>
+
+<!-- ================= L12 ================= -->
+<section class="band" id="l12"><div class="wrap">
+ <div class="sh"><span class="roundel"></span><div><h2>Atomicity: one statement is rarely one step</h2><div class="lec">L12 · Concurrency: synchronization and atomicity</div></div></div>
+ <p class="lede">The OS decides when a thread switch happens, and it does not ask whether the moment is convenient. Synchronization means enforcing a relationship between events: before, during or after.</p>
+
+ <div class="g3" style="margin-top:14px">
+  <div class="card"><h4>Serialization</h4><p>Event A must happen before event B. Merge after sort. Alice can't go home until Bob calls to say he has arrived.</p></div>
+  <div class="card"><h4>Mutual exclusion</h4><p>Events C and D must not happen at the same time. No order is enforced. Use it when both orders are valid, like <code>count++</code> and reset.</p></div>
+  <div class="card"><h4>Concurrent</h4><p>You cannot tell from the program which event happens first. It does <b>not</b> mean at the same instant. If the order changes between runs, that is nondeterminism.</p></div>
+  <div class="card"><h4>Atomic</h4><p>Indivisible: it cannot be interrupted part-way. Assume most operations are not. <code>count++</code> is read, add, write.</p></div>
+  <div class="card"><h4>Critical section</h4><p>Code that at most one thread may run at a time. Finding them is your job. Keep each one as short as possible while still covering every shared access; it adds to S in Amdahl's law.</p></div>
+  <div class="card"><h4>Heisenbug</h4><p>A bug from a rare interleaving. The harder you look for it, the less often it shows up, which is why you reason about orders instead of testing for them.</p></div>
+ </div>
+
+ <h3>Find every outcome of the x puzzle</h3>
+ <p class="read">No coordination, so B1 can land anywhere relative to A1 and A2. The only fixed fact is that A1 runs before A2. Run it three different ways.</p>
+ <div class="sim" id="g-x"></div>
+
+ <h3>Lose a reset inside <code>count++</code></h3>
+ <p class="read">You don't even need two threads: an interrupt is enough. <code>count</code> is 4, an event is being counted, and the user presses reset. You choose when the interrupt lands.</p>
+ <div class="sim" id="g-count"></div>
+
+ <h3>Four attempts at mutual exclusion, and how each one fails</h3>
+ <p class="read">Each tab is an attempt from the notes. Break it yourself, or press the play button to watch the failing schedule. A highlighted <code>while</code> line that keeps looping is busy-waiting.</p>
+ <div class="sim" id="g-flags"></div>
+ <div class="g2" style="margin-top:14px">
+  <div class="card"><h4>Disabling interrupts</h4><p>No interrupts means no untimely switch, but the system can't respond to anything else (a fire alarm, an incoming missile), a crash inside the critical section leaves everything stuck, and it is <b>not sufficient with more than one processor</b>.</p></div>
+  <div class="card"><h4>Test-and-set</h4><p>A machine instruction that reads and writes in one uninterruptible cycle. It returns true if the flag was 0 and is now 1: your turn. It gives mutual exclusion without everyone getting stuck, but the loop around it is busy-waiting.</p></div>
+ </div>
+
+ <h3>Fill in the blanks</h3>
+ <div id="fb-l12"></div>
+ <h3>Multiple choice</h3>
+ <div class="qgrid" id="mc-l12"></div>
+</div></section>
+
+<!-- ================= L13 ================= -->
+<section class="band" id="l13"><div class="wrap">
+ <div class="sh"><span class="roundel"></span><div><h2>Semaphores: leave a message, get called back</h2><div class="lec">L13 · Semaphores</div></div></div>
+ <p class="lede">Calling constantly is busy-waiting. Calling every 15 minutes wastes time: sleep 2000 ms when the other thread needed 20 ms and you threw away 1980 ms. Leaving a voicemail and getting a call back is the semaphore (Dijkstra, 1965).</p>
+
+ <div class="g2" style="margin-top:14px">
+  <div class="card"><h4><code>wait</code>, also called P (proberen, to test)</h4><p>Decrement. If the value goes negative, the OS blocks the caller until someone posts. For a binary semaphore: 1 becomes 0 and you proceed; at 0 you block.</p></div>
+  <div class="card"><h4><code>post</code>, also called V (verhogen, to raise) or signal</h4><p>Increment. If a thread is blocked on the semaphore, one is unblocked. For a binary semaphore that is already 1, post does nothing.</p></div>
+  <div class="card"><h4>What you cannot know</h4><ul><li>You can't check the value, so you don't know whether <code>wait</code> will block.</li><li>When you post, you don't know whether anyone was waiting, or who runs next: you, the woken thread, both, or an unrelated thread.</li></ul></div>
+  <div class="card"><h4>Mutex</h4><p>A binary semaphore with one extra rule: only the thread that called <code>wait</code> may <code>post</code>. That stops a thread posting first to barge into the critical section, by malice or by bug. It costs a little bookkeeping.</p></div>
+ </div>
+
+ <h3>The semaphore machine</h3>
+ <p class="read">Four identical threads, one semaphore. Change the initial value and watch what the same three lines of code turn into. A negative value is the number of blocked threads. <span class="mute">(That is the model the notes use. Linux's real <code>sem_t</code> stops at 0 and keeps waiters in a separate queue; the behaviour is the same.)</span></p>
+ <div class="sim" id="g-sem"></div>
+
+ <h3>Six criteria for a mutual exclusion solution</h3>
+ <div class="g2">
+  <div class="card"><ol style="margin:0;padding-left:20px">
+   <li>Mutual exclusion applies.</li>
+   <li>A thread that halts outside the critical section must not interfere with others.</li>
+   <li>No thread that needs the critical section is delayed indefinitely.</li>
+   <li>If nobody is inside, a requester enters right away.</li>
+   <li>No assumptions about what threads do or how many processors there are.</li>
+   <li>A thread stays inside for finite time only.</li>
+  </ol></div>
+  <div class="card scroll"><table>
+   <tr><th>Attempt</th><th>Breaks</th><th>Because</th></tr>
+   <tr><td>Strict alternation</td><td><b>2</b></td><td>B stops taking turns and A is locked out, even with test-and-set</td></tr>
+   <tr><td>Single busy flag</td><td><b>1</b></td><td>Both threads get inside</td></tr>
+   <tr><td>Flag array</td><td><b>3</b></td><td>Both wait on each other forever</td></tr>
+   <tr><td>Disabling interrupts</td><td><b>5</b>*</td><td>Only works on one processor</td></tr>
+   <tr><td>Test-and-set loop</td><td>none of 1 to 5</td><td>Correct, but wasteful: it busy-waits</td></tr>
+  </table><p class="small mute" style="margin-top:8px">* The notes tie criteria 1, 2 and 3 to these attempts directly. The row for criterion 5 is my own pairing from the multiprocessor remark.</p></div>
+ </div>
+
+ <h3>Corrupt a linked list with one badly timed switch</h3>
+ <p class="read">Two threads call <code>push_front</code> on the same list. T1 pushes A and T2 pushes B. The <code>malloc</code> and <code>tmp-&gt;element = obj</code> lines touch only private data, so the simulator starts after them. Try to finish with a wrong <code>tail</code>, then switch tabs and try again with the semaphore in place.</p>
+ <div class="sim" id="g-list"></div>
+ <div class="card" style="margin-top:14px"><h4>The UNIX calls</h4>
+  <p><code>sem_init( sem_t* sem, int shared, int initial_value )</code> · <code>sem_wait( sem_t* sem )</code> · <code>sem_post( sem_t* sem )</code> · <code>sem_destroy( sem_t* sem )</code></p>
+  <p><code>shared</code> is 1 if the semaphore is shared between processes (for example, it lives in shared memory) and 0 for threads of one process. UNIX semaphores are always general (counting). The initial value is the part people get wrong: the program either gets stuck or loses mutual exclusion.</p></div>
+
+ <h3>Fill in the blanks</h3>
+ <div id="fb-l13"></div>
+ <h3>Multiple choice</h3>
+ <div class="qgrid" id="mc-l13"></div>
+</div></section>
+
+<!-- ================= L14 ================= -->
+<section class="band" id="l14"><div class="wrap">
+ <div class="sh"><span class="roundel"></span><div><h2>Patterns: the same few moves, recombined</h2><div class="lec">L14 · Synchronization patterns (from the Little Book of Semaphores)</div></div></div>
+ <p class="lede">Every pattern is a choice of initial values plus an order of waits and posts. Get either one wrong and you get deadlock or no protection at all.</p>
+
+ <div class="scroll" style="margin-top:14px"><table>
+  <tr><th>Pattern</th><th>Initial values</th><th>Shape</th><th>What it guarantees</th></tr>
+  <tr><td><b>Signalling</b></td><td><code>sem = 0</code></td><td>A: <code>A1; post</code> · B: <code>wait; B2</code></td><td>A1 runs before B2</td></tr>
+  <tr><td><b>Rendezvous</b></td><td><code>aArrived = 0</code>, <code>bArrived = 0</code></td><td>Each thread posts its own, then waits on the other's</td><td>A1 before B2 and B1 before A2</td></tr>
+  <tr><td><b>Mutex</b></td><td><code>mutex = 1</code></td><td><code>wait; critical section; post</code></td><td>At most one thread inside</td></tr>
+  <tr><td><b>Multiplex</b></td><td><code>sem = n</code></td><td>Same code as the mutex</td><td>At most n threads inside</td></tr>
+  <tr><td><b>Barrier</b></td><td><code>count = 0</code>, <code>mutex = 1</code>, <code>barrier = 0</code></td><td>Count arrivals; the nth opens a turnstile</td><td>Nobody passes until all n have arrived</td></tr>
+  <tr><td><b>Turnstile</b></td><td>0 is locked, 1 is open</td><td><code>wait</code> immediately followed by <code>post</code></td><td>Threads pass one at a time; it can be locked to stop everyone</td></tr>
+  <tr><td><b>Reusable barrier</b></td><td><code>turnstile1 = 0</code>, <code>turnstile2 = 1</code>, <code>mutex = 1</code></td><td>Two turnstiles, never both open</td><td>All n meet every round; nobody laps</td></tr>
+ </table></div>
+ <p class="small mute" style="margin-top:8px">The notes don't print the reusable barrier's initial values. They follow from the code: the nth thread's <code>wait( turnstile2 )</code> has to succeed, and turnstile1 has to start locked.</p>
+
+ <h3>Signalling</h3>
+ <p class="read">Thread A posts a semaphore it never waited on. That is why a mutex is not always the right tool: its owner rule would forbid this.</p>
+ <div class="sim" id="g-sig"></div>
+
+ <h3>Rendezvous</h3>
+ <p class="read">Both threads must reach the meeting point before either continues. Three orderings of the same four operations give three different results.</p>
+ <div class="sim" id="g-rdv"></div>
+ <div class="card" style="margin-top:14px"><h4>With three threads</h4><p>If each thread posts once and then waits on both of the others, it deadlocks: one <code>post( aArrived )</code> can satisfy only one of the two threads waiting for A. Count them: <b>waits and posts must balance</b>. The fix is for each thread to post its own semaphore twice. It works, but it doesn't scale: adding a fourth thread means editing the other three. That is what the barrier is for.</p></div>
+
+ <h3>Barrier</h3>
+ <p class="read">Here n is 3. Each thread counts itself in, and the last one opens the barrier. The difference between the versions is one line.</p>
+ <div class="sim" id="g-bar"></div>
+ <div class="card" style="margin-top:14px"><h4>The version that isn't a tab</h4><p>The nth thread could post n times in a loop. Everyone gets through, but the last thread to arrive is probably the lowest priority, so each post hands the CPU to the thread it just woke and control has to come back for the next post: up to <b>2n</b> process switches where the turnstile needs <b>n</b>.</p></div>
+
+ <h3>Reusable barrier</h3>
+ <p class="read">The threads now loop, so the barrier has to close again behind them. Each thread runs the code top to bottom and starts over. Versions 1 and 2 are the broken ones from the notes; find out why before reading the banner.</p>
+ <div class="sim" id="g-rbar"></div>
+
+ <h3>Fill in the blanks</h3>
+ <div id="fb-l14"></div>
+ <h3>Multiple choice</h3>
+ <div class="qgrid" id="mc-l14"></div>
+</div></section>
+
+<footer class="band"><div class="wrap row" style="justify-content:space-between">
+ <p class="foot" style="margin:0;max-width:70ch">Content follows the ECE 252 lecture notes for L12, L13 and L14. Scores live only on this page and reset when you reload.</p>
+ <button id="resetall" class="ghost">Reset every question</button>
+</div></footer>
+
+<script>
+/* ============================================================
+   CORE: a tiny scheduler. No DOM in here so it can be tested.
+   ============================================================ */
+const CORE=(()=>{
+const S=(label,fn,x)=>Object.assign({label,fn},x);
+const W=(sem,x)=>Object.assign({label:`wait( ${sem} )`,wait:sem},x);
+const P=(sem,x)=>Object.assign({label:`post( ${sem} )`,post:sem},x);
+const SPIN=(label,cond,pass)=>({label,spin:cond,pass});
+const IF=(label,cond)=>({label,cond});
+const END={label:'end if',skip:true};
+const CS=label=>({label:label||'/* critical section */',cs:true});
+const G=o=>Object.assign({},o,{g:true,label:'    '+o.label});
+const names=a=>a.map(t=>t.name).join(a.length==2?' and ':', ');
+
+function init(sc){
+  const s={vars:JSON.parse(JSON.stringify(sc.vars||{})),sems:{},th:[],tape:[],log:[],tags:{},flag:null,blocks:0,steps:0,inside:0};
+  for(const k in sc.sems||{})s.sems[k]={v:sc.sems[k],q:[]};
+  sc.threads.forEach((t,i)=>s.th.push({i,name:t.name,sub:t.sub||'',ops:t.ops,loop:!!t.loop,pc:0,blocked:null,done:false,spins:0,take:false,arr:0,pass:0}));
+  return s;
+}
+function adv(t){
+  t.pc++;
+  for(;;){
+    if(t.pc>=t.ops.length){if(t.loop){t.pc=0;continue}t.done=true;return}
+    const o=t.ops[t.pc];
+    if(o.skip||(o.g&&!t.take))t.pc++;else return;
+  }
+}
+function step(s,sc,i){
+  const t=s.th[i];
+  if((s.flag&&s.flag.end)||t.done||t.blocked)return false;
+  const o=t.ops[t.pc];s.steps++;let msg=o.label.trim();
+  if(o.tag)s.tags[o.tag]=(s.tags[o.tag]||0)+1;
+  if(o.spin){
+    if(o.spin(s,t)){t.spins++;msg+='  → still true, loop again'}
+    else{o.pass&&o.pass(s,t);msg+='  → false, falls through';adv(t)}
+  }else if(o.wait){
+    const m=s.sems[o.wait];m.v--;
+    if(m.v<0){m.q.push(t);t.blocked=o.wait;s.blocks++;msg+=`  → ${o.wait} = ${m.v}, blocks`}
+    else{msg+=`  → ${o.wait} = ${m.v}, continues`;adv(t)}
+  }else if(o.post){
+    const m=s.sems[o.post];m.v++;let w=null;
+    if(m.q.length){w=m.q.shift();w.blocked=null;adv(w)}
+    msg+=`  → ${o.post} = ${m.v}`+(w?`, wakes ${w.name}`:'');adv(t);
+  }else if(o.cond){
+    t.take=!!o.cond(s,t);msg+=t.take?'  → true':'  → false';adv(t);
+  }else{
+    if(o.fn){const r=o.fn(s,t);if(r)msg+='  → '+r}
+    if(o.ev)s.tape.push(o.ev);
+    if(o.arr)t.arr++;
+    if(o.crit)t.pass++;
+    adv(t);
+  }
+  s.log.unshift(t.name+': '+msg);
+  judge(s,sc);
+  return true;
+}
+function judge(s,sc){
+  s.flag=null;
+  const live=s.th.filter(x=>!x.done);
+  const inside=live.filter(x=>!x.blocked&&x.ops[x.pc].cs);
+  s.inside=inside.length;
+  if(inside.length>(sc.csMax||1))return s.flag={k:'bad',end:true,m:`${names(inside)} are in the critical section at the same time. Mutual exclusion is broken.`};
+  if(sc.lap)for(const t of s.th){
+    const u=s.th.find(u=>u.arr<t.pass);
+    if(u)return s.flag={k:'bad',end:true,m:`${t.name} reached the critical point for round ${t.pass} before ${u.name} had arrived for round ${t.pass}. ${sc.lapMsg||''}`};
+  }
+  const c=sc.check&&sc.check(s);
+  if(c){s.flag=c;if(c.end)return}
+  if(!live.length){s.flag=Object.assign({k:'ok',m:'Every thread finished.'},sc.end&&sc.end(s),{end:true});return}
+  if(live.every(x=>x.blocked))
+    return s.flag={k:'bad',end:true,m:sc.stuck||(live.length==s.th.length?'Deadlock: every thread is blocked, so nobody is left to post.':`${names(live)} ${live.length>1?'are':'is'} blocked forever. Every thread that could have posted has already finished.`)};
+  if(live.every(x=>x.blocked||(x.ops[x.pc].spin&&x.ops[x.pc].spin(s,x))))
+    return s.flag={k:'bad',end:true,m:sc.stuck||`${names(live)} will loop forever: nothing that can still run will change the condition.`};
+}
+const runnable=s=>(s.flag&&s.flag.end)?[]:s.th.filter(t=>!t.done&&!t.blocked).map(t=>t.i);
+
+/* ---------- scenarios ---------- */
+const N=3;
+const sym=(n,ops,x)=>Array.from({length:n},(_,k)=>Object.assign({name:'T'+(k+1),ops},x));
+const rep=(...a)=>{const o=[];for(let i=0;i<a.length;i+=2)for(let k=0;k<a[i+1];k++)o.push(a[i]);return o};
+const order=(s,a,b)=>s.tape.indexOf(a)<s.tape.indexOf(b);
+
+const G_X=[{
+  vars:{x:'unset'},tape:'Printed',
+  threads:[
+   {name:'Thread A',ops:[S('x = 5',s=>{s.vars.x=5}),S('print x',s=>{s.tape.push(String(s.vars.x));return 'prints '+s.vars.x})]},
+   {name:'Thread B',ops:[S('x = 7',s=>{s.vars.x=7})]}],
+  hint:'Three steps in total. Pick which thread goes next.',
+  end:s=>({k:'info',m:`Printed ${s.tape[0]}, final value ${s.vars.x}. Reset and find a different outcome.`}),
+  outcome:s=>s.tape[0]+'-'+s.vars.x,
+}];
+
+const G_COUNT=[{
+  vars:{count:4,register:'empty'},
+  threads:[
+   {name:'Event',sub:'count++',ops:[
+     S('read count into register',s=>{s.vars.register=s.vars.count;return 'register = '+s.vars.register}),
+     S('add 1 to register',s=>{s.vars.register++;return 'register = '+s.vars.register}),
+     S('write register to count',s=>{s.vars.count=s.vars.register;return 'count = '+s.vars.count})]},
+   {name:'Reset',sub:'interrupt handler',ops:[S('count = 0',s=>{s.vars.count=0})]}],
+  hint:'Step Event zero to three times, then fire Reset.',
+  demos:[{label:'Play the lost reset',seq:[0,0,1,0]}],
+  end:s=>s.vars.count==5?{k:'bad',m:'count is 5. The reset is lost: the handler wrote 0, then the resumed increment wrote its stale 5 over the top. The only correct results are 0 and 1.'}
+     :s.vars.count==1?{k:'ok',m:'count is 1. The interrupt landed before the read, so the event was counted from zero. Correct.'}
+     :{k:'ok',m:'count is 0. The increment had completely finished before the reset. Correct.'},
+}];
+
+const flagAlt=(me,other)=>[SPIN(`while ( turn != ${me} ) { }`,s=>s.vars.turn!=me),CS(),S(`turn = ${other};`,s=>{s.vars.turn=other})];
+const busyOps=[SPIN('while ( busy == true ) { }',s=>s.vars.busy===true),S('busy = true;',s=>{s.vars.busy=true}),CS(),S('busy = false;',s=>{s.vars.busy=false})];
+const arrOps=(me,other)=>[S(`flag[${me}] = true;`,s=>{s.vars[`flag[${me}]`]=true}),SPIN(`while ( flag[${other}] ) { }`,s=>s.vars[`flag[${other}]`]===true),CS(),S(`flag[${me}] = false;`,s=>{s.vars[`flag[${me}]`]=false})];
+const tasOps=[SPIN('while ( !test_and_set( &busy ) ) { }',s=>s.vars.busy==1,s=>{s.vars.busy=1}),CS(),S('busy = 0;',s=>{s.vars.busy=0})];
+const G_FLAGS=[
+ {tab:'1. Strict alternation',vars:{turn:0},
+  desc:'A shared turn variable. Thread A wants the critical section again and again (its code loops). Thread B wants it once and then terminates.',
+  threads:[{name:'Thread A',sub:'loops forever',loop:true,ops:flagAlt(0,1)},{name:'Thread B',sub:'runs once',ops:flagAlt(1,0)}],
+  demos:[{label:'Play the failure',seq:[0,0,0,0,0,1,1,1,0,0,0]}],
+  stuck:'A is stuck forever. turn says it is B\'s turn, and B has terminated, so nobody will ever set it back. Even before that, A had to wait for B while the critical section was empty.'},
+ {tab:'2. One busy flag',vars:{busy:false},
+  desc:'Check the flag, then set it. The check and the set are two separate steps.',
+  threads:[{name:'Thread A',ops:busyOps},{name:'Thread B',ops:busyOps}],
+  demos:[{label:'Play the failure',seq:[0,1,0,1]}],
+  end:()=>({k:'info',m:'That schedule happened to work. Now switch threads between the while check and busy = true.'})},
+ {tab:'3. Flag array',vars:{'flag[0]':false,'flag[1]':false},
+  desc:'Each thread raises its own flag first, then waits for the other thread\'s flag to drop.',
+  threads:[{name:'Thread A',ops:arrOps(0,1)},{name:'Thread B',ops:arrOps(1,0)}],
+  demos:[{label:'Play the failure',seq:[0,1]}],
+  stuck:'Both flags are up and each thread is waiting for the other to lower its flag. Mutual exclusion holds, but only because nobody can ever get in.',
+  end:()=>({k:'info',m:'That schedule happened to work. Now switch threads right after the first line.'})},
+ {tab:'4. Test-and-set',vars:{busy:0},
+  desc:'test_and_set reads and writes busy in one uninterruptible step, so there is no gap to switch in. Try to break it.',
+  threads:[{name:'Thread A',ops:tasOps},{name:'Thread B',ops:tasOps}],
+  demos:[{label:'Play a run',seq:[0,1,1,1,0,0,1,1,1]}],
+  end:s=>{const n=s.th[0].spins+s.th[1].spins;return{k:'ok',m:`Mutual exclusion held and nobody got stuck. ${n?`But the waiting thread went round its loop ${n} time${n>1?'s':''} doing nothing useful: that is busy-waiting.`:'Nobody had to wait this time; step the other thread while one is inside to see the busy-waiting.'}`}}},
+];
+
+const semMachine=init=>({tab:`sem = ${init}`,sems:{sem:init},csMax:Math.max(1,init),showInside:true,
+  desc:init==0?'Initialised to 0. Nobody holds anything, yet every wait blocks.':init==1?'Initialised to 1: a mutex. One thread inside at a time.':`Initialised to ${init}: a multiplex. Up to ${init} threads inside at once, like seats in a restaurant.`,
+  threads:sym(4,[W('sem'),CS(),P('sem')]),
+  stuck:'Deadlock. Every thread is blocked in wait and the only posts in the program come after those waits. A wrong initial value is enough to hang the whole program.',
+  end:()=>({k:'ok',m:`All four threads got through, never more than ${Math.max(1,init)} inside at once.`})});
+const G_SEM=[0,1,2,3].map(semMachine);
+
+const pushOps=(node,locked)=>[
+  ...(locked?[W('sem',{label:'sem_wait( &( list->sem ) );'})]:[]),
+  S('tmp->next = list->head;',s=>{s.vars._next[node]=s.vars.head}),
+  S('list->head = tmp;',s=>{s.vars.head=node}),
+  IF('if ( list->size == 0 )',s=>s.vars.size==0),
+  G(S('list->tail = tmp;',s=>{s.vars.tail=node})),
+  S('++( list->size );',s=>{s.vars.size++}),
+  ...(locked?[P('sem',{label:'sem_post( &( list->sem ) );'})]:[]),
+];
+const chain=s=>{const c=[];let p=s.vars.head;while(p&&p!='NULL'&&c.length<4){c.push(p);p=s.vars._next[p]}return c};
+const listEnd=s=>{const c=chain(s),last=c[c.length-1];
+  if(c.length<2)return{k:'bad',m:`size is 2, but only ${last} can be reached from head. Both threads read the same old head, and the second write to head threw the other node away: a lost update, and a memory leak.`};
+  return s.vars.tail===last?{k:'ok',m:`The list is ${c.join(' → ')} and tail points to ${last}, the last node. Consistent.`}
+   :{k:'bad',m:`The list is ${c.join(' → ')}, but tail points to ${s.vars.tail}. Two elements and a wrong tail pointer: an inconsistent state. Removing a node later either leaks ${last} or leaves tail pointing at freed memory.`}};
+const listSc=locked=>({tab:locked?'With the semaphore':'No protection',list:true,
+  vars:{head:'NULL',tail:'NULL',size:0,_next:{}},sems:locked?{sem:1}:{},
+  desc:locked?'Same code, with sem_wait and sem_post around the lines that touch the list. sem was initialised with sem_init( &( list->sem ), 0, 1 ).':'The size check and the size increment are separate lines. Switch threads between them.',
+  threads:[{name:'T1',sub:'push_front( A )',ops:pushOps('A',locked)},{name:'T2',sub:'push_front( B )',ops:pushOps('B',locked)}],
+  demos:[locked?{label:'Try the same switch',seq:[0,0,0,0,0,1,0,0,1,1,1,1,1]}:{label:'Play the race',seq:[0,0,0,0,1,1,1,1,1,0]}],
+  end:listEnd});
+const G_LIST=[listSc(false),listSc(true)];
+
+const G_SIG=[{sems:{sem:0},tape:'Order of statements',
+  desc:'sem starts at 0. Try B first, then try A first.',
+  threads:[{name:'Thread A',ops:[S('Statement A1',null,{ev:'A1'}),P('sem')]},{name:'Thread B',ops:[W('sem'),S('Statement B2',null,{ev:'B2'})]}],
+  demos:[{label:'B gets there first',seq:[1,0,0,1]},{label:'A gets there first',seq:[0,0,1,1]}],
+  end:s=>order(s,'A1','B2')?{k:'ok',m:s.blocks?'A1 ran before B2. B blocked at the wait until A posted.':'A1 ran before B2. A posted first, so sem was 1 and B went straight through its wait.'}:{k:'bad',m:'B2 ran before A1.'}}];
+
+const rdvEnd=s=>order(s,'A1','B2')&&order(s,'B1','A2')?{k:'ok',m:`Rendezvous held: A1 before B2 and B1 before A2. A thread blocked ${s.blocks} time${s.blocks==1?'':'s'} on this schedule.`}:{k:'bad',m:'The rendezvous was violated.'};
+const rdv=(tab,desc,a,b,demos)=>({tab,desc,sems:{aArrived:0,bArrived:0},tape:'Order of statements',demos,end:rdvEnd,
+  threads:[{name:'Thread A',ops:[S('Statement A1',null,{ev:'A1'}),...a,S('Statement A2',null,{ev:'A2'})]},
+           {name:'Thread B',ops:[S('Statement B1',null,{ev:'B1'}),...b,S('Statement B2',null,{ev:'B2'})]}]});
+const G_RDV=[
+ rdv('Wait first, both','Each thread waits for the other before announcing itself.',[W('bArrived'),P('aArrived')],[W('aArrived'),P('bArrived')],[{label:'Play it',seq:[0,0,1,1]}]),
+ rdv('Post first, both','Each thread announces itself, then waits for the other. This is the version to write.',[P('aArrived'),W('bArrived')],[P('bArrived'),W('aArrived')],[{label:'Play it',seq:[0,0,0,1,1,1,1,0]}]),
+ rdv('Mixed','A waits first, B posts first. Correct, but watch how many times a thread blocks when A arrives first.',[W('bArrived'),P('aArrived')],[P('bArrived'),W('aArrived')],[{label:'A arrives first',seq:[0,0,1,1,1,0,0,1]}]),
+];
+G_RDV[0].stuck='Deadlock. Each thread is waiting for a post that the other can only make after its own wait returns. Nothing outside these two threads will ever post.';
+
+const inc=S('count++',s=>{s.vars.count++;return 'count = '+s.vars.count},{arr:true});
+const dec=S('count--',s=>{s.vars.count--;return 'count = '+s.vars.count});
+const isN=IF('if count == n',s=>s.vars.count==s.vars.n),is0=IF('if count == 0',s=>s.vars.count==0);
+const crit=S('[critical point]',null,{crit:true});
+const bar=(tab,desc,ops,demos,x)=>Object.assign({tab,desc,vars:{count:0,n:N},sems:{mutex:1,barrier:0},lap:true,threads:sym(N,ops),demos},x);
+const G_BAR=[
+ bar('Version 1: one post','The nth thread posts the barrier once, then everyone waits on it.',
+   [W('mutex'),inc,P('mutex'),isN,G(P('barrier')),END,W('barrier'),crit],
+   [{label:'Play it',seq:rep(0,5,1,5,2,6,0,1)}],
+   {stuck:'Not enough posts. Each post( barrier ) wakes one thread, the posting thread then waits as well, and there are no other posts in the program. Whoever is still at the barrier waits forever.',
+    end:()=>({k:'info',m:'Everyone got through, but only by luck. count is read outside the mutex, and on this schedule all three threads saw count == n and posted. When only the nth thread posts, which is the normal case, one post frees one thread. Reset and press Play it.'})}),
+ bar('Version 3: turnstile','Line 8 is new: each thread that gets through posts again, which lets the next one through.',
+   [W('mutex'),inc,P('mutex'),isN,G(P('barrier')),END,W('barrier'),P('barrier'),crit],
+   [{label:'Play it',seq:rep(0,5,1,5,2,6,0,2,1,2,2,2)}],
+   {end:s=>({k:'ok',m:`All three reached the critical point, and only after count hit n. barrier finishes at ${s.sems.barrier.v}: the turnstile is left open, so this barrier works once.`})}),
+ bar('Version 3A: hold the mutex','The same turnstile, but post( mutex ) has moved to the end so that count is read under protection.',
+   [W('mutex'),inc,isN,G(P('barrier')),END,W('barrier'),P('barrier'),P('mutex')].concat([crit]),
+   [{label:'Play it',seq:[0,0,0,0,1,2]}],
+   {stuck:'Deadlock. T1 blocked on barrier while still holding mutex, so nobody else can even count themselves in. count is stuck at 1 and can never reach n. Blocking on a semaphore inside a critical region is a classic way to deadlock.'}),
+];
+const round=s=>{const m=Math.min(...s.th.map(t=>t.pass));return m>0&&s.th.every(t=>t.pc==0&&t.pass==m&&!t.blocked)?m:0};
+const rbar=(tab,desc,sems,ops,demos,x)=>Object.assign({tab,desc,vars:{count:0,n:N},sems,lap:true,threads:sym(N,ops,{loop:true}),demos},x);
+const G_RBAR=[
+ rbar('Version 1','One turnstile. The count checks on lines 4 and 13 happen outside the mutex.',{mutex:1,turnstile:0},
+   [W('mutex'),inc,P('mutex'),isN,G(P('turnstile',{tag:'open'})),END,W('turnstile'),P('turnstile'),crit,W('mutex'),dec,P('mutex'),is0,G(W('turnstile',{tag:'lock'})),END],
+   [{label:'Play the double post',seq:rep(0,5,1,3,2,6,1,2)}],
+   {lapMsg:'The turnstile was left open, so the barrier did not hold.',
+    check:s=>(s.tags.open||0)>(s.tags.lock||0)+1?{k:'bad',end:true,m:'Two threads both saw count == n and both posted the turnstile. T2 was switched out just before line 4, T3 pushed count to n, and by the time T2 ran the check it was true for T2 as well. The turnstile now holds one post too many, so the wait on line 14 will not lock it. The same race on line 13 lets two threads wait there and deadlock.'}:null}),
+ rbar('Version 2','The checks are now inside the mutex, so the double post is gone. Let T1 run ahead after it passes the turnstile.',{mutex:1,turnstile:0},
+   [W('mutex'),inc,isN,G(P('turnstile')),END,P('mutex'),W('turnstile'),P('turnstile'),crit,W('mutex'),dec,is0,G(W('turnstile')),END,P('mutex')],
+   [{label:'Play the lap',seq:rep(0,5,1,5,2,6,0,6,0,6,1,1,0,2)}],
+   {lapMsg:'It went round its loop and got back through the still-open turnstile: one lap ahead of the others.'}),
+ rbar('Version 3: two turnstiles','turnstile1 starts locked (0) and turnstile2 starts open (1). The nth thread to arrive locks the second before opening the first; the last thread to leave locks the first before opening the second.',{mutex:1,turnstile1:0,turnstile2:1},
+   [W('mutex'),inc,isN,G(W('turnstile2')),G(P('turnstile1')),END,P('mutex'),W('turnstile1'),P('turnstile1'),crit,W('mutex'),dec,is0,G(W('turnstile1')),G(P('turnstile2')),END,P('mutex'),W('turnstile2'),P('turnstile2')],
+   [{label:'Play one full round',seq:rep(0,5,1,5,2,7,0,7,1,7,2,9,0,1,1,1,2,1)}],
+   {check:s=>{const r=round(s);return r?{k:'ok',m:`Round ${r} complete. All three crossed the critical point together, turnstile1 is locked again and turnstile2 is open: exactly the starting state. Keep stepping to run another round, or try to get one thread ahead.`}:null}}),
+];
+
+return {init,step,judge,runnable,chain,G:{'g-x':G_X,'g-count':G_COUNT,'g-flags':G_FLAGS,'g-sem':G_SEM,'g-list':G_LIST,'g-sig':G_SIG,'g-rdv':G_RDV,'g-bar':G_BAR,'g-rbar':G_RBAR}};
+})();
+if(typeof module!=='undefined')module.exports=CORE;
+
+/* ============================================================
+   QUESTIONS. In every list the first option is the right one;
+   options are shuffled when drawn.
+   ============================================================ */
+const MCQ=[
+/* ---- L12 ---- */
+{st:'l12',q:'In this course, two events are <b>concurrent</b> when…',o:['you cannot tell by looking at the program which will happen first','they execute at the same instant on different cores','they belong to different threads of the same process','they both access the same shared variable'],
+ why:'Concurrent is about unknown order. Alice and Bob both ate lunch; nobody can say who ate first. Running at the same instant is parallelism.'},
+{st:'l12',q:'Thread A runs <code>x = 5</code> then <code>print x</code>. Thread B runs <code>x = 7</code>. Which result can never happen?',o:['7 is printed and the final value is 5','5 is printed and the final value is 5','5 is printed and the final value is 7','7 is printed and the final value is 7'],
+ why:'To print 7, B\'s write must land after A1 and before A2. After that nothing writes 5 again, so the final value is 7.'},
+{st:'l12',q:'<code>count</code> is 4. <code>count++</code> has done its read and its add when the reset interrupt fires and writes 0. The increment then resumes. What is <code>count</code>?',o:['5','0','1','4'],
+ why:'The register already holds 5. The resumed write puts that stale 5 over the handler\'s 0, and the reset is lost. Correct answers would have been 0 or 1.'},
+{st:'l12',q:'Why can\'t serialization fix the <code>count++</code> versus reset problem?',o:['There is no correct order to enforce: either one may legitimately come first','Serialization only works between processes, not threads','Serialization needs a hardware instruction such as test-and-set','Interrupt handlers cannot send or receive messages'],
+ why:'Serialization means "first this, then that". Here both orders are valid; what must not happen is the two overlapping. That is mutual exclusion.'},
+{st:'l12',q:'Do you need at least two threads to have a concurrency bug?',o:['No. Interrupts alone are enough','Yes. One thread always runs its statements in order','Yes, and they must run on different cores','No, but only if the program uses recursion'],
+ why:'The <code>count++</code> example has one thread and one interrupt handler. The handler runs between two steps of what looked like one statement.'},
+{st:'l12',q:'With the single <code>busy</code> flag (<code>while ( busy == true ) { }</code> then <code>busy = true;</code>), what goes wrong?',o:['Both threads can end up in the critical section','Both threads get stuck forever','The threads are forced to take turns A, B, A, B','Nothing, as long as there is only one processor'],
+ why:'The read of <code>busy</code> and the write of <code>busy</code> are separate steps. Switch between them and both threads have seen <code>false</code>.'},
+{st:'l12',q:'With the flag array (<code>flag[0] = true; while ( flag[1] ) { }</code> and the mirror image in B), what goes wrong?',o:['Both threads can be stuck forever, each waiting for the other\'s flag','Both threads can be in the critical section together','A can only enter after B has had a turn','A thread that crashes inside leaves interrupts disabled'],
+ why:'A raises its flag, a switch happens, B raises its flag. Now each loops on the other. Mutual exclusion technically holds, but keeping everyone out forever is not a solution.'},
+{st:'l12',q:'Disabling interrupts around the critical section is crude. Which problem makes it <b>insufficient</b> rather than just unpleasant?',o:['On a multiprocessor, a thread on another CPU can still enter','It makes the critical section run more slowly','Interrupts can only be disabled by user programs, not the OS','It changes the value of the shared variable'],
+ why:'Disabling interrupts stops switches on this CPU only. The notes also list the unpleasant parts: the system can\'t respond to events, and a crash inside leaves it stuck.'},
+{st:'l12',q:'A test-and-set loop gives mutual exclusion and nobody gets stuck. What is still wrong with it?',o:['It busy-waits: the waiting thread burns CPU asking over and over','Two threads can pass the test in the same instruction cycle','It forces strict alternation between the threads','It only works when interrupts are disabled'],
+ why:'"Are we there yet?" Asking constantly doesn\'t make the other thread finish sooner. Semaphores fix this by having the OS block the waiter.'},
+/* ---- L13 ---- */
+{st:'l13',q:'Strict alternation is rebuilt using test-and-set so that the turn variable is updated atomically. Which criterion does it still fail?',o:['A thread halted outside the critical section must not interfere with others','Mutual exclusion must apply','A thread stays in the critical section for finite time only','No assumptions about the number of processors'],
+ why:'If B terminates, or simply never asks, A can never get its next turn. A thread that isn\'t even near the critical section is blocking one that needs it.'},
+{st:'l13',q:'Thread A finds the critical section taken and sleeps 2000 ms before retrying. Thread B leaves after 20 ms. How long did A wait for nothing?',o:['1980 ms','20 ms','2000 ms','2020 ms'],
+ why:'Sleeping beats busy-waiting but you oversleep. The semaphore gives call-when-finished behaviour: A is woken when B posts.'},
+{st:'l13',q:'Which pairing is right?',o:['wait = P (proberen, to test); post = V (verhogen, to raise)','wait = V (verhogen, to raise); post = P (proberen, to test)','wait = P (to pause); post = V (to verify)','wait = V (to vacate); post = P (to proceed)'],
+ why:'Dijkstra\'s original names. <code>post</code> is also called <code>signal</code> in many textbooks.'},
+{st:'l13',q:'A <b>binary</b> semaphore has value 1 and a thread calls <code>post</code>. What happens?',o:['Nothing. It stays at 1','It becomes 2','The caller blocks until someone waits','The semaphore is destroyed'],
+ why:'Binary means 0 or 1 only. Post on 0 either unblocks a waiter or sets it to 1; post on 1 does nothing. A counting semaphore would go to 2.'},
+{st:'l13',q:'Before calling <code>wait</code>, how can a thread find out whether it is going to block?',o:['It can\'t. The semaphore gives no way to check its value','It reads the semaphore\'s value field','It calls post first and checks the return value','It asks the scheduler which threads are blocked'],
+ why:'You wait and find out. Outside this course: POSIX does have <code>sem_getvalue</code>, but the value can change the instant after you read it, so it can\'t be used to decide anything. For the exam the answer is "you can\'t".'},
+{st:'l13',q:'Thread A posts a semaphore that thread B is blocked on. Which thread runs next?',o:['Unknown: A, B, both on a multiprocessor, or an unrelated thread','B, always: the woken thread runs immediately','A, always: the poster keeps the CPU until it blocks','Whichever has waited longest on that semaphore'],
+ why:'Post only makes B runnable. The scheduler decides who actually runs, and you don\'t even know whether anyone was waiting.'},
+{st:'l13',q:'What turns a binary semaphore into a mutex?',o:['Only the thread that called wait may post it','It may be initialised only to 0','It can be shared between processes','Waiting threads are woken in priority order'],
+ why:'Ownership. It stops thread C from posting first to sneak into the critical section while A or B is inside, whether from malice or a plain bug.'},
+{st:'l13',q:'A counting semaphore was initialised to 5 and its value is now 2. A thread calls <code>wait</code>. What happens?',o:['The value becomes 1 and the thread continues','The value becomes 1 and the thread blocks','The value stays 2 and the thread blocks','The value becomes 3 and the thread continues'],
+ why:'Wait decrements. The caller blocks only if the decrement makes the value negative.'},
+{st:'l13',q:'In <code>sem_init( &amp;s, 1, 0 )</code>, what does the <code>1</code> mean?',o:['The semaphore is shared between processes','The initial value is 1','It is a binary semaphore','One thread may wait on it at a time'],
+ why:'Arguments are (semaphore, shared, initial value). Use shared = 1 when it lives in shared memory and is used across processes; 0 for threads in one process. Here the initial value is 0.'},
+{st:'l13',q:'In the unprotected <code>push_front</code> race, T1 (pushing A) is switched out just before <code>++size</code>, T2 pushes B completely, then T1 finishes. What is the final state?',o:['head and tail both point to B, size is 2, and A is still in the list','head points to A, tail points to B, size is 2','head and tail both point to A, size is 1, and B is lost','head points to B, tail points to A, size is 1'],
+ why:'T2 saw <code>size == 0</code> because T1 hadn\'t incremented yet, so T2 overwrote <code>tail</code> with B. The list is B → A, so tail should be A.'},
+{st:'l13',q:'Why is it "especially bad" to put the <code>malloc</code> call inside the critical section of <code>push_front</code>?',o:['malloc can block while the semaphore is held, so nobody else can enter','malloc is not atomic and would corrupt the list','malloc posts the semaphore as a side effect','The semaphore would have to be initialised to 2'],
+ why:'<code>tmp</code> is private to the calling thread, so it needs no protection, and a thread that blocks on low memory while holding the semaphore stalls every other thread that needs the list.'},
+{st:'l13',q:'The semaphore protecting the list is created with <code>sem_init( &amp;( list-&gt;sem ), 0, 0 )</code> by mistake. What happens?',o:['The first thread to call push_front blocks forever, and so does every later one','Two threads can be in the critical section at once','Nothing changes; the first wait sets it to 1','Only threads from another process can enter'],
+ why:'Initial value 0 means the first wait takes it to −1 and blocks. The only post is after that wait. Mutual exclusion needs an initial value of 1.'},
+/* ---- L14 ---- */
+{st:'l14',q:'Signalling (<code>sem = 0</code>). Thread A reaches <code>post( sem )</code> before B reaches <code>wait( sem )</code>. What happens?',o:['sem becomes 1, and B later passes its wait without blocking','The post is lost and B blocks forever','A blocks until B arrives at the wait','B2 may now run before A1'],
+ why:'A semaphore remembers a post. Either order gives A1 before B2, which is the whole point of the pattern.'},
+{st:'l14',q:'Why is signalling a case where a plain semaphore fits and a mutex does not?',o:['The thread that posts is not the thread that waited','The semaphore has to count higher than 1','Mutexes cannot be initialised to 0 or 1','Signalling needs busy-waiting'],
+ why:'A mutex allows only its locker to unlock it. In signalling, A posts and B waits, by design.'},
+{st:'l14',q:'Rendezvous. Thread A does <code>wait( bArrived ); post( aArrived )</code> and thread B does <code>wait( aArrived ); post( bArrived )</code>. Result?',o:['Deadlock','Correct, and the most efficient version','Correct, but with an extra process switch','A2 can run before B1'],
+ why:'Both semaphores are 0 and each thread waits before it posts. Each is waiting for a post the other can never reach.'},
+{st:'l14',q:'Rendezvous, mixed version: A waits then posts, B posts then waits. What is the verdict in the notes?',o:['It works but may need an extra process switch; post-first in both is provably better','It deadlocks whenever A arrives first','It breaks the rendezvous whenever B arrives first','It is the preferred version because A does less work'],
+ why:'If A arrives first it blocks; B posts, then B must block too until A runs and posts. In the post-first version, the second thread to arrive never blocks.'},
+{st:'l14',q:'Three-thread rendezvous. Each thread posts its own semaphore <b>once</b>, then waits on the other two. What happens?',o:['Deadlock: three posts cannot satisfy six waits','It works, but it does not scale to four threads','Mutual exclusion is lost','Only the first thread to arrive is delayed'],
+ why:'One <code>post( aArrived )</code> lets through only one of the two threads waiting for A. Waits and posts must balance, so each thread posts twice.'},
+{st:'l14',q:'A mutex semaphore is initialised to 0 instead of 1. Result?',o:['No thread can ever enter the critical section','Two threads can enter at once','The first thread enters and the second is locked out','It behaves as a multiplex of size 1'],
+ why:'Every thread waits first and the posts come only after the critical section. Nobody reaches a post: deadlock.'},
+{st:'l14',q:'A database slows to a crawl beyond 5 concurrent queries. How do you initialise the semaphore that guards queries?',o:['To 5: a multiplex','To 1: a mutex','To 0: signalling','To the number of client threads'],
+ why:'Same code as the mutex, <code>wait; query; post</code>, but the initial value n lets up to n threads in. 1 would work but is more restrictive than needed.'},
+{st:'l14',q:'What is a <b>symmetric</b> solution?',o:['Every thread runs the same code','Every semaphore starts at the same value','The number of waits equals the number of threads','Threads strictly alternate'],
+ why:'Symmetric solutions are easier to reason about and usually scale to any number of threads. Mutex, multiplex and barrier are symmetric; signalling is asymmetric.'},
+{st:'l14',q:'Barrier version 1: the nth thread does <code>post( barrier )</code> once, then every thread does <code>wait( barrier )</code>. With n = 3, what happens?',o:['One waiting thread is released; the other two are stuck forever','All three threads proceed','No thread proceeds','All proceed, at the cost of 2n process switches'],
+ why:'One post wakes one waiter. There is no other post anywhere, so the remaining waiter and the nth thread itself wait forever.'},
+{st:'l14',q:'What is a turnstile?',o:['A wait immediately followed by a post on the same semaphore','A post immediately followed by a wait on the same semaphore','A semaphore that only the nth thread may post','Two semaphores that are always posted together'],
+ why:'Each thread that gets through lets the next one through. Locked (value 0), it holds everybody.'},
+{st:'l14',q:'In the turnstile barrier, <code>if count == n</code> reads <code>count</code> outside the mutex. The "fix" (version 3A) keeps the mutex until after <code>wait( barrier ); post( barrier )</code>. Why is that worse?',o:['The first thread blocks on barrier while holding mutex, so count is stuck at 1','count gets incremented twice by the same thread','The barrier semaphore ends up at n instead of 1','Threads can lap each other'],
+ why:'Blocking on a semaphore while inside a critical region: the notes call it a common source of deadlock. Nobody else can get the mutex to increment count.'},
+{st:'l14',q:'Reusable barrier version 2 moved the count checks inside the mutex. What is still wrong?',o:['A looping thread can get back through the still-open turnstile, one lap ahead','Two threads can both post the turnstile','It deadlocks on the very first round','count can go negative'],
+ why:'The turnstile stays open until the last thread leaves. A fast thread can finish, loop round, and pass again. The fix is a second turnstile so that both are never open together.'},
+{st:'l14',q:'Why is the two-turnstile reusable barrier called a <b>two-phase</b> barrier?',o:['Every thread waits twice, once at each turnstile','It uses two mutexes','It only works for two threads','The nth thread posts twice'],
+ why:'Phase one: everyone gathers at turnstile1 until the nth arrives. Phase two: everyone gathers at turnstile2 until the last one has left the critical point.'},
+];
+
+/* Fill in the blanks. Each blank: o[0] is right; why[i] explains wrong option i. */
+const FB=[
+{st:'l12',title:'Lock with test-and-set',intro:'Both threads run this same code. <code>test_and_set( &amp;i )</code> sets <code>*i</code> to 1 and returns true if it was 0; otherwise it returns false.',
+ blocks:[{lines:['int busy = {0};   /* at program start */','','while ( {1} ) {','    /* wait for my turn */','}','/* critical section */','{2}']}],
+ blanks:[
+  {o:['0','1'],why:[,'Starting at 1 means the flag already says "taken". Every test_and_set returns false and no thread ever gets in.']},
+  {o:['!test_and_set( &busy )','test_and_set( &busy )','busy == 1'],why:[,'test_and_set returns true when it is your turn. Looping while it is true means you spin exactly when you should enter.','That is the single busy flag again: the read here and the write that follows are separate steps, and a switch between them puts two threads inside.']},
+  {o:['busy = 0;','busy = 1;','test_and_set( &busy );'],why:[,'busy is already 1. Leaving it there locks everyone out for good.','That tries to take the lock again. It never releases it.']},
+ ]},
+{st:'l13',title:'Trace a counting semaphore',intro:'Use the model from the notes: wait decrements and blocks if the result is negative; post increments and unblocks one waiter.',
+ blocks:[{lines:['sem_init( &s, 0, 2 );','','T1: sem_wait( &s );   /* value is now {0} */','T2: sem_wait( &s );   /* value is now {1} */','T3: sem_wait( &s );   /* T3 {2} */','T1: sem_post( &s );   /* {3} */']}],
+ blanks:[
+  {o:['1','2','0'],why:[,'wait always decrements; it started at 2.','One wait takes 2 to 1, not to 0.']},
+  {o:['0','1','-1'],why:[,'T2\'s wait decrements again: 1 to 0.','0 is not negative, and the value before was 1.']},
+  {o:['blocks, value -1','continues, value 0','continues, value -1'],why:[,'The value was already 0. The decrement takes it to −1.','A negative result is exactly the condition for blocking.']},
+  {o:['value 0, T3 is unblocked','value 1, T3 stays blocked','value 0, T1 blocks'],why:[,'From −1, one increment gives 0, and a blocked thread exists, so it is unblocked.','post never blocks the caller.']},
+ ]},
+{st:'l13',title:'Protect push_front',intro:'Place the semaphore calls so that the critical section is as small as possible and still covers every shared access. Then finish the init call for a list shared by threads of one process.',
+ blocks:[{h:'push_front',lines:['bool push_front( single_list_t *list, void *obj ) {','  single_node_t *tmp = malloc( sizeof( single_node_t ) );','  if ( tmp == NULL ) { return false; }','  tmp->element = obj;','  {0}','  tmp->next = list->head;','  list->head = tmp;','  if ( list->size == 0 ) { list->tail = tmp; }','  {1}','  {2}','  return true;','}']},
+         {h:'single_list_init',lines:['list->head = NULL;','list->tail = NULL;','list->size = 0;','sem_init( &( list->sem ), {3}, {4} );']}],
+ blanks:[
+  {o:['sem_wait( &( list->sem ) );','sem_post( &( list->sem ) );','/* nothing: sem_wait goes above malloc */'],why:[,'Posting on the way in raises the value to 2 and lets extra threads through. You enter with wait.','It would still be correct, but malloc can block on low memory while the semaphore is held and then nobody can use the list. The notes call this especially bad. tmp is private, so it needs no protection.']},
+  {o:['++( list->size );','sem_post( &( list->sem ) );'],why:[,'Posting here leaves ++size outside the critical section. That is the original bug: another thread can run its size == 0 check before this increment.']},
+  {o:['sem_post( &( list->sem ) );','++( list->size );','sem_wait( &( list->sem ) );'],why:[,'The increment has to happen before the post, inside the critical section.','A second wait on a semaphore you already hold blocks you forever.']},
+  {o:['0','1'],why:[,'1 means shared between processes. These are threads in one process.']},
+  {o:['1','0'],why:[,'With 0, the very first sem_wait blocks and nothing ever posts.']},
+ ]},
+{st:'l14',title:'Signalling',intro:'Guarantee that Statement A1 runs before Statement B2.',
+ blocks:[{h:'Setup',lines:['sem_init( &sem, 0, {0} );']},{h:'Thread A',lines:['1. Statement A1','2. {1}']},{h:'Thread B',lines:['1. {2}','2. Statement B2']}],
+ blanks:[
+  {o:['0','1'],why:[,'At 1, B\'s wait succeeds immediately, whether or not A1 has run.']},
+  {o:['post( sem )','wait( sem )'],why:[,'If A waits too, both threads wait on a semaphore at 0 and nobody posts.']},
+  {o:['wait( sem )','post( sem )'],why:[,'B has to be the one held back until A is done.']},
+ ]},
+{st:'l14',title:'Rendezvous, the version to write',intro:'A1 must run before B2 and B1 before A2. Both semaphores start at 0. Build the version the notes call provably better.',
+ blocks:[{h:'Thread A',lines:['1. Statement A1','2. {0}','3. {1}','4. Statement A2']},{h:'Thread B',lines:['1. Statement B1','2. {2}','3. {3}','4. Statement B2']}],
+ blanks:[
+  {o:['post( aArrived )','wait( bArrived )','wait( aArrived )','post( bArrived )'],why:[]},
+  {o:['wait( bArrived )','post( aArrived )','wait( aArrived )','post( bArrived )'],why:[]},
+  {o:['post( bArrived )','wait( aArrived )','wait( bArrived )','post( aArrived )'],why:[]},
+  {o:['wait( aArrived )','post( bArrived )','wait( bArrived )','post( aArrived )'],why:[]},
+ ],
+ verdict:v=>{const a=v[0]+'|'+v[1],b=v[2]+'|'+v[3],aw='wait( bArrived )|post( aArrived )',bw='wait( aArrived )|post( bArrived )',ap='post( aArrived )|wait( bArrived )',bp='post( bArrived )|wait( aArrived )';
+  if(a==ap&&b==bp)return null;
+  if(a==aw&&b==bw)return 'Both threads wait before they post. Both semaphores are 0, so each blocks waiting for the other: deadlock.';
+  if((a==aw&&b==bp)||(a==ap&&b==bw))return 'This is the mixed version. It does not deadlock, but the thread that arrives second can still be forced to block, which costs an extra process switch. The question asked for post-first in both.';
+  return 'Each thread should post its own semaphore (I have arrived) and wait on the other thread\'s. Waiting on your own semaphore, or posting the other thread\'s, means nobody is signalling anybody.'}},
+{st:'l14',title:'Rendezvous for three threads',intro:'Thread A is shown; B and C are symmetric. All three semaphores start at 0.',
+ blocks:[{h:'Thread A',lines:['1. Statement A1','2. post( aArrived )','3. {0}','4. wait( bArrived )','5. {1}','6. Statement A2']}],
+ blanks:[
+  {o:['post( aArrived )','/* nothing */','wait( aArrived )'],why:[,'Then A posts once but both B and C wait on aArrived. One of them never wakes: deadlock. Posts and waits must balance.','Nobody else ever posts aArrived except A, and A would be blocked right here.']},
+  {o:['wait( cArrived )','post( cArrived )','wait( aArrived )'],why:[,'Announcing C\'s arrival is C\'s job. A would continue to A2 without knowing C1 has run.','A would consume one of its own two posts, leaving B or C short.']},
+ ]},
+{st:'l14',title:'Barrier with a turnstile',intro:'n threads must all arrive before any passes. This is the version the notes settle on (version 3).',
+ blocks:[{h:'Initial values',lines:['count   = 0','mutex   = {4}','barrier = {5}']},{h:'Thread K',lines:['1. wait( mutex )','2. count++','3. {0}','4. if count == n','5.     {1}','6. end if','7. {2}','8. {3}']}],
+ blanks:[
+  {o:['post( mutex )','/* nothing: post( mutex ) goes after line 8 */','wait( barrier )'],why:[,'That is version 3A. The first thread blocks on barrier while holding mutex, count stays at 1 forever, and everything deadlocks.','It blocks while holding mutex and before the check that could ever open the barrier.']},
+  {o:['post( barrier )','wait( barrier )','post( mutex )'],why:[,'The nth thread has to open the barrier, not join the queue. With this, nobody ever posts it.','mutex was already released on line 3. This would push it to 2 and break mutual exclusion on count.']},
+  {o:['wait( barrier )','post( barrier )','wait( mutex )'],why:[,'Then no thread ever waits at the barrier, so nobody is held back.','Nothing would hold threads until the nth arrives, and mutex would never be released.']},
+  {o:['post( barrier )','/* nothing */','post( mutex )'],why:[,'That is version 1. The nth thread\'s single post releases one waiter and the rest are stuck forever.','mutex is not held here. The thread that got through needs to let the next one through the barrier.']},
+  {o:['1','0','n'],why:[,'At 0, the first wait( mutex ) blocks and nobody ever posts it.','At n, all n threads can be inside count++ together. It protects nothing.']},
+  {o:['0','1','n'],why:[,'At 1, the first thread to arrive walks straight through.','At n, everyone walks straight through. The barrier must start locked.']},
+ ]},
+{st:'l14',title:'Reusable barrier with two turnstiles',intro:'The final version. Lines 3 to 6 run for the nth thread to arrive; lines 13 to 16 run for the last thread to leave.',
+ blocks:[{h:'Initial values',lines:['count = 0, mutex = 1','turnstile1 = {5}','turnstile2 = {6}']},{h:'Thread K',lines:[' 1. wait( mutex )',' 2. count++',' 3. if count == n',' 4.     {0}',' 5.     {1}',' 6. end if',' 7. post( mutex )',' 8. wait( turnstile1 )',' 9. post( turnstile1 )','10. [critical point]','11. wait( mutex )','12. count--','13. if count == 0','14.     {2}','15.     {3}','16. end if','17. post( mutex )','18. {4}','19. post( turnstile2 )']}],
+ blanks:[
+  {o:['wait( turnstile2 )','post( turnstile2 )','wait( turnstile1 )'],why:[,'That opens the exit wider instead of locking it. The second turnstile must be locked before the first is opened.','turnstile1 is 0 here. The nth thread would block while holding mutex, and nobody could ever open it.']},
+  {o:['post( turnstile1 )','wait( turnstile1 )','post( turnstile2 )'],why:[,'The nth thread\'s job is to open turnstile1 for everyone waiting at line 8.','turnstile1 would never open. Every thread stays at line 8.']},
+  {o:['wait( turnstile1 )','post( turnstile1 )','wait( turnstile2 )'],why:[,'turnstile1 is still open from the last pass (value 1). Posting makes it 2; it has to be locked again for the next round.','turnstile2 is locked and has waiters. This thread would block while holding mutex.']},
+  {o:['post( turnstile2 )','wait( turnstile2 )','post( turnstile1 )'],why:[,'The last thread out has to open turnstile2 so everyone waiting at line 18 can leave.','That reopens the entrance instead of the exit. Threads at line 18 stay stuck.']},
+  {o:['wait( turnstile2 )','wait( turnstile1 )','post( mutex )'],why:[,'Lines 18 and 19 are the second turnstile. turnstile1 was just locked on line 14, and it guards the entrance.','mutex was released on line 17. Line 19 would then be a post with no matching wait.']},
+  {o:['0','1'],why:[,'turnstile1 is the entrance. It has to start locked or the first thread walks straight to the critical point.']},
+  {o:['1','0'],why:[,'The nth thread does wait( turnstile2 ) on line 4 while holding mutex. If it started at 0 that wait would block and deadlock everything.']},
+ ]},
+];
+
+/* ============================================================
+   UI
+   ============================================================ */
+if(typeof document!=='undefined'){
+const $=(s,r=document)=>r.querySelector(s);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- simulators ---------- */
+function mountSim(root,variants,start){
+  let sc,s,timer=null,cols=[];const memo={found:{}};
+  root.innerHTML='<div class="tabs" role="tablist"></div><p class="desc"></p><div class="stepper"><div class="thr"></div><div class="side"><h4>Shared state</h4><div class="semv"></div><div class="tapebox"></div><div class="extra"></div><div class="ban" aria-live="polite"></div><div class="row ctl"></div><ul class="log" aria-label="Steps, most recent first"></ul></div></div>';
+  const tabs=$('.tabs',root),thr=$('.thr',root),ctl=$('.ctl',root);
+  if(variants.length>1)variants.forEach((v,i)=>{const b=el('button',null,v.tab);b.setAttribute('role','tab');b.onclick=()=>load(i);tabs.appendChild(b)});else tabs.remove();
+  function stop(){if(timer){clearInterval(timer);timer=null}}
+  function load(i){
+    stop();sc=variants[i];s=CORE.init(sc);
+    if(variants.length>1)[...tabs.children].forEach((b,k)=>b.setAttribute('aria-selected',k==i));
+    $('.desc',root).textContent=sc.desc||'';$('.desc',root).hidden=!sc.desc;
+    thr.innerHTML='';cols=s.th.map(t=>{
+      const c=el('div','tcol'),h=el('h4');h.append(el('span',null,t.name),el('small'));c.appendChild(h);
+      if(t.sub)c.appendChild(el('div','sub',t.sub));
+      const ol=el('ol','ops');t.ops.forEach(o=>ol.appendChild(el('li',o.skip?'skip':null,o.label)));c.appendChild(ol);
+      const b=el('button','go','Step '+t.name);b.onclick=()=>{stop();CORE.step(s,sc,t.i);draw()};c.appendChild(b);
+      thr.appendChild(c);return{c,st:$('small',c),lis:[...ol.children],b}});
+    ctl.innerHTML='';
+    (sc.demos||[]).forEach(d=>{const b=el('button',null,d.label);b.onclick=()=>play(d.seq);ctl.appendChild(b)});
+    const r=el('button','ghost','Random step');r.onclick=()=>{stop();const a=CORE.runnable(s);if(a.length){CORE.step(s,sc,a[Math.floor(Math.random()*a.length)]);draw()}};
+    const z=el('button','ghost','Reset');z.onclick=()=>load(variants.indexOf(sc));
+    ctl.append(r,z);draw();
+  }
+  function play(seq){
+    stop();s=CORE.init(sc);draw();
+    if(calm){seq.forEach(i=>CORE.step(s,sc,i));draw();return}
+    let k=0;timer=setInterval(()=>{if(k>=seq.length){stop();draw();return}CORE.step(s,sc,seq[k++]);draw();if(k>=seq.length){stop();draw()}},520);
+    draw();
+  }
+  function draw(){
+    const over=s.flag&&s.flag.end;
+    s.th.forEach((t,i)=>{const u=cols[i],inside=!t.done&&!t.blocked&&t.ops[t.pc].cs;
+      u.c.className='tcol'+(t.blocked?' blk':t.done?' fin':inside?' incs':'');
+      u.st.textContent=t.done?'finished':t.blocked?'blocked on '+t.blocked:inside?'in critical section':t.spins&&t.ops[t.pc].spin?'looping ×'+t.spins:t.loop&&t.pass?'round '+(t.pass+1):'ready';
+      u.lis.forEach((li,k)=>{const o=t.ops[k];li.className=(o.skip?'skip ':'')+(!t.done&&k==t.pc?'pc':(!t.loop&&(t.done||k<t.pc))?'past':'')});
+      u.b.disabled=!!(over||t.done||t.blocked||timer)});
+    let h='';
+    for(const k in s.vars)if(k[0]!='_')h+=`<div class="sem"><span class="nm">${esc(k)}</span><span class="val">${esc(s.vars[k])}</span></div>`;
+    for(const k in s.sems){const m=s.sems[k];h+=`<div class="sem${m.v<0?' neg':''}"><span class="nm">${esc(k)}<small>semaphore</small></span>${m.q.length?`<span class="q">blocked: ${m.q.map(t=>t.name).join(', ')}</span>`:''}<span class="val">${String(m.v).replace('-','−')}</span></div>`}
+    if(sc.showInside)h+=`<div class="sem"><span class="nm">inside now<small>threads in the critical section</small></span><span class="val">${s.inside}</span></div>`;
+    $('.semv',root).innerHTML=h;
+    $('.tapebox',root).innerHTML=sc.tape?`<div class="tape"><small>${esc(sc.tape)}</small>${esc(s.tape.join('  →  '))||'&nbsp;'}</div>`:'';
+    let x='';
+    if(sc.list){const c=CORE.chain(s),last=c[c.length-1];
+      x='<div class="ll">'+(c.length?c.map((n,i)=>`<span class="nd${s.vars.tail==n&&n!=last&&over?' wrong':''}">${i==0?'<span class="hd">head</span>':''}${n}${s.vars.tail==n?'<span class="tl">tail</span>':''}</span><span>→</span>`).join('')+'<span>NULL</span>':'<span class="mute">empty list: head = NULL, tail = NULL</span>')+'</div>'}
+    if(sc.outcome){if(over)memo.found[sc.outcome(s)]=1;const f=memo.found,all=f['5-5']&&f['7-7']&&f['5-7'];
+      x=`<ul class="found"><li class="${f['5-5']?'hit':''}"><i></i>prints 5, final value 5</li><li class="${f['7-7']?'hit':''}"><i></i>prints 7, final value 7</li><li class="${f['5-7']?'hit':''}"><i></i>prints 5, final value 7</li><li class="never"><i></i>prints 7, final value 5: ${all?'impossible. Printing 7 needs x = 7 to land between A\'s two lines, and after that nothing writes 5 again.':'try to make it happen'}</li></ul>`}
+    $('.extra',root).innerHTML=x;
+    const f=s.flag||{k:'info',m:timer?'Playing…':s.steps?'Keep going: choose the next thread to run.':(sc.hint||'You are the scheduler. Press Step on a thread to run its highlighted line.')};
+    $('.ban',root).innerHTML=`<div class="banner ${f.k}">${esc(f.m)}</div>`;
+    $('.log',root).innerHTML=s.log.slice(0,40).map(l=>`<li>${esc(l)}</li>`).join('');
+  }
+  load(start||0);
+}
+mountSim($('#g-x'),CORE.G['g-x']);mountSim($('#g-count'),CORE.G['g-count']);mountSim($('#g-flags'),CORE.G['g-flags']);
+mountSim($('#g-sem'),CORE.G['g-sem'],1);mountSim($('#g-list'),CORE.G['g-list']);mountSim($('#g-sig'),CORE.G['g-sig']);
+mountSim($('#g-rdv'),CORE.G['g-rdv']);mountSim($('#g-bar'),CORE.G['g-bar']);mountSim($('#g-rbar'),CORE.G['g-rbar']);
+
+/* ---------- scoring ---------- */
+const STN=['l12','l13','l14'];
+let marks={};                       /* key -> {st, got, max} once answered */
+const totals={l12:0,l13:0,l14:0};
+MCQ.forEach(q=>totals[q.st]++);FB.forEach(f=>totals[f.st]+=f.blanks.length);
+function tally(){
+  let R=0,Wr=0,T=0;
+  STN.forEach(st=>{let g=0,m=0;for(const k in marks)if(marks[k].st==st){g+=marks[k].got;m+=marks[k].max}
+    $('#sc-'+st).textContent=m?`${g} of ${m} right · ${totals[st]-m} to go`:`${totals[st]} questions`;
+    $('#nav-'+st).classList.toggle('full',m==totals[st]);R+=g;Wr+=m-g;T+=totals[st]});
+  $('#tot-right').textContent=R;$('#tot-wrong').textContent=Wr;$('#tot-left').textContent=T-R-Wr;
+}
+
+/* ---------- multiple choice ---------- */
+function drawMCQ(){
+  STN.forEach(st=>{const box=$('#mc-'+st);box.innerHTML='';
+    MCQ.filter(q=>q.st==st).forEach((q,n)=>{
+      const key='m'+MCQ.indexOf(q),card=el('div','q');
+      card.innerHTML=`<div class="qh"><span>Question ${n+1}</span><span class="res"></span></div><p class="qt">${q.q}</p><div class="opts"></div><div class="exp" hidden>${q.why}</div>`;
+      const opts=$('.opts',card);
+      shuffle(q.o.map((t,i)=>({t,i}))).forEach((o,k)=>{
+        const b=el('button','opt');b.innerHTML=`<span class="ltr">${'ABCD'[k]}</span><span>${o.t}</span>`;b.dataset.r=o.i==0?1:0;
+        b.onclick=()=>{const right=o.i==0;
+          [...opts.children].forEach(x=>{x.disabled=true;if(x.dataset.r=='1')x.classList.add('is-right')});
+          if(!right)b.classList.add('is-wrong');
+          card.classList.add(right?'right':'wrong');$('.res',card).textContent=right?'Right':'Wrong';$('.exp',card).hidden=false;
+          marks[key]={st,got:right?1:0,max:1};tally()};
+        opts.appendChild(b)});
+      box.appendChild(card)})});
+}
+
+/* ---------- fill in the blanks ---------- */
+function drawFB(){
+  STN.forEach(st=>{const box=$('#fb-'+st);box.innerHTML='';
+    FB.filter(f=>f.st==st).forEach(f=>{
+      const key='f'+FB.indexOf(f),card=el('div','fb'),sels=[];
+      card.innerHTML=`<div class="qh"><span>${f.blanks.length} blanks</span><span class="res"></span></div><h4>${f.title}</h4><p class="read">${f.intro}</p><div class="fbcode"></div><div class="row"><button class="chk go">Check</button><button class="rev ghost" hidden>Show the answer</button></div><ul class="fbnotes" aria-live="polite"></ul>`;
+      const code=$('.fbcode',card);
+      f.blocks.forEach(bk=>{const d=el('div','fbblk');if(bk.h)d.appendChild(el('div','bh',bk.h));
+        bk.lines.forEach(line=>{const ln=el('div','fbln');
+          line.split(/(\{\d\})/).forEach(part=>{const m=part.match(/^\{(\d)\}$/);
+            if(!m){ln.appendChild(document.createTextNode(part));return}
+            const bi=+m[1],sel=el('select');sel.id=`${key}-b${bi}`;sel.setAttribute('aria-label','Blank '+(bi+1));
+            sel.appendChild(new Option('choose…',''));
+            shuffle(f.blanks[bi].o.map((t,i)=>({t,i}))).forEach(o=>sel.appendChild(new Option(o.t,o.i)));
+            sel.onchange=()=>sel.classList.remove('ok','no');sels[bi]=sel;ln.appendChild(sel)});
+          if(!line)ln.innerHTML='&nbsp;';d.appendChild(ln)});
+        code.appendChild(d)});
+      const notes=$('.fbnotes',card),res=$('.res',card);
+      $('.chk',card).onclick=()=>{
+        if(sels.some(x=>x.value==='')){notes.innerHTML='<li>Choose something for every blank first.</li>';return}
+        let got=0;notes.innerHTML='';
+        sels.forEach((sel,bi)=>{const v=+sel.value,ok=v==0;got+=ok;sel.classList.toggle('ok',ok);sel.classList.toggle('no',!ok);
+          const w=f.blanks[bi].why&&f.blanks[bi].why[v];
+          if(!ok&&w){const li=el('li');li.innerHTML=`<b>Blank ${bi+1}</b> (<code>${esc(f.blanks[bi].o[v])}</code>): ${esc(w)}`;notes.appendChild(li)}});
+        if(f.verdict){const m=f.verdict(sels.map((x,bi)=>f.blanks[bi].o[+x.value]));if(m){const li=el('li');li.textContent=m;notes.appendChild(li)}}
+        if(got==sels.length){const li=el('li','good');li.textContent='All correct.';notes.appendChild(li)}
+        if(!marks[key]){marks[key]={st,got,max:sels.length};res.textContent=`First check: ${got} of ${sels.length}`;tally()}
+        $('.rev',card).hidden=got==sels.length;
+      };
+      $('.rev',card).onclick=()=>{sels.forEach(sel=>{sel.value='0';sel.classList.remove('no');sel.classList.add('ok')});
+        if(!marks[key]){marks[key]={st,got:0,max:sels.length};res.textContent=`Revealed: 0 of ${sels.length}`;tally()}
+        notes.innerHTML='<li class="good">Answer shown. Read each line and say why it is there before moving on.</li>';$('.rev',card).hidden=true};
+      box.appendChild(card)})});
+}
+$('#resetall').onclick=()=>{marks={};drawMCQ();drawFB();tally();$('#l12').scrollIntoView()};
+drawMCQ();drawFB();tally();
+}
+</script>
+</body>
+</html>
