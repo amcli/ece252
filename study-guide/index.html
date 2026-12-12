@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECE 252 Final Walkthrough</title>
-<meta name="claude:search" content="A lecture-by-lecture study guide for the ECE 252 Systems Programming and Concurrency final exam. Each tested lecture gets diagrams, annotated C code and fully worked past exam questions from 2022 and 2024, with a chart of how many marks each topic has been worth. Like an annotated course notebook or exam prep workbook, with a quiz mode that hides answers, a library of annotated code templates, and checkboxes to track which lectures and patterns you have covered.">
+<meta name="claude:search" content="A lecture-by-lecture study guide for the ECE 252 Systems Programming and Concurrency final exam. Each tested lecture gets diagrams, annotated C code and fully worked past exam questions from 2022 and 2024, with a chart of how many marks each topic has been worth. Like an annotated course notebook or exam prep workbook, with a quiz mode that hides answers, a library of annotated code templates, checkboxes to track which lectures and patterns you have covered, and pointers to the page and section of the exam reference sheet each question needs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -163,6 +163,30 @@ li{margin:3px 0}
 body.quiz .xa:not(.shown)>*{filter:blur(7px);user-select:none;pointer-events:none}
 body.quiz .xa:not(.shown){cursor:pointer;min-height:90px}
 body.quiz .xa:not(.shown)::after{content:"Answer hidden. Click to reveal.";position:absolute;inset:0;display:grid;place-items:center;font:600 15px Inter,sans-serif;color:var(--ink)}
+/* reference sheet pointers */
+.rsl{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:10px 16px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--skyt);font-size:14px;line-height:1.5}
+.pat>.rsl{margin:0 0 4px;border-radius:0}
+.rsh{font:700 12px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:var(--skyd);color:var(--bg);border-radius:4px;padding:5px 7px;white-space:nowrap}
+.rp,.rn,.rm{min-width:0}
+.rp b{font:700 13px Inter,sans-serif;color:var(--skyd);margin-right:3px}
+.rsl code{font-size:12.5px;margin:0 2px;word-break:break-word}
+.rn a{color:var(--acc);font-weight:600}
+.rm{color:var(--mute)}
+.rmore{color:var(--mute);font-size:13px}
+.rsec{font-size:15px;max-width:70ch;border-left:4px solid var(--skyd);padding:4px 0 4px 12px;margin:10px 0 18px}
+.rpgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:12px 0 26px}
+@media(max-width:1000px){.rpgs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.rpgs{grid-template-columns:minmax(0,1fr)}}
+.rpg{border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px;background:var(--bg);font-size:14px;line-height:1.45}
+.rpn{font:700 18px Outfit,Inter,sans-serif;margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid var(--sky)}
+.rps{margin:0 0 10px}
+.rps b{display:block;color:var(--skyd);font-size:14.5px}
+.rtbl td:first-child{min-width:11em}
+.rtbl{margin-bottom:26px}
+.rtrip{list-style:none;padding:0;max-width:900px;display:grid;gap:10px}
+.rtrip li{background:var(--acct);border-radius:8px;padding:12px 16px}
+.rtrip p{margin:0}.rtrip p+p{margin-top:4px}
+.nav a.refl{font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ink)}
 /* widgets */
 .wid{border:1px solid var(--rule);border-radius:10px;padding:16px;margin:18px 0;background:var(--panel);max-width:900px}
 .wid h4{margin-bottom:8px}
@@ -251,6 +275,7 @@ dl.args dd{margin:0}
 </header>
 <nav class="nav" aria-label="Lectures"><div class="in" id="navin">
 <a class="patl" href="#patterns">Code patterns</a>
+<a class="refl" href="#refsheet">Reference sheet</a>
 <a href="#proc">Processes</a>
 <a href="#net">Sockets</a>
 <a href="#shm">Shared memory</a>
@@ -380,6 +405,7 @@ void *worker( void *arg ) {                                   <b class="n">9</b>
 <article class="pat" id="pat-fork-wait" data-group="Processes and signals">
  <header><h3>Fork a child, then reap it with wait</h3>
   <p class="used">Used in <a href="#proc">F24 Q1.1</a><a href="#proc">S22 Q1a</a><a href="#shm">F24 Q2.2</a><a href="#shm">S22 Q1b</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>printf</code></span><span class="rp"><b>p1</b> Process Management: <code>wait</code><code>fork</code><code>WEXITSTATUS</code><code>waitpid</code><code>execlp</code></span></div>
  <div class="pb">
   <p><code>fork()</code> clones the running process. After the call there are two copies of your program running the same next line, and the only way each one knows which copy it is comes from the number <code>fork()</code> returned. The parent must later <code>wait()</code> for the child. Until it does, a finished child stays a <strong>zombie</strong>, which is what F24 Q1.1 asks about.</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;stdio.h&gt;       /* printf */
@@ -425,6 +451,7 @@ int main( void ) {
 <article class="pat" id="pat-signal" data-group="Processes and signals">
  <header><h3>Install a signal handler (signal and sigaction)</h3>
   <p class="used">Used in <a href="#aio">F24 Q6.2</a><a href="#proc">S19 Q3.2a</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>memset</code></span><span class="rp"><b>p2</b> Signals: <code>signal</code><code>sigemptyset</code><code>sigset_t</code><code>kill</code></span><span class="rp"><b>p4</b> AIO, Libevent: <code>sival_ptr</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>SIGINT</code><code>sigaction</code><code>SA_SIGINFO</code><code>SIGUSR1</code></span></div>
  <div class="pb">
   <p>A <strong>signal</strong> is a small numbered notification sent to a process: <code>SIGINT</code> when you press Ctrl-C, <code>SIGCHLD</code> when a child ends, <code>SIGUSR1</code> for whatever you decide. When one arrives, the process stops what it was doing, runs the <strong>handler</strong> function you registered, then carries on where it left off. Because the handler can interrupt <em>any</em> line of your program, it must do almost nothing: set a flag and return. L06 teaches <code>signal()</code>. F24 Q6.2 uses <code>sigaction()</code>, which L06 calls beyond the course's scope, so you need to be able to <em>read</em> it.</p>
   <div class="code"><div class="ch"><span>Template: both ways to register a handler</span></div><pre><code>#include &lt;signal.h&gt;      /* signal, sigaction, SIGINT, SIGUSR1 */
@@ -484,6 +511,7 @@ int main( void ) {
 <article class="pat" id="pat-fileio" data-group="Files and I/O basics">
  <header><h3>Open, read, write and close a file descriptor</h3>
   <p class="used">Used in <a href="#curl">F24 Q6.1</a><a href="#fs">F22 Q2.2</a><a href="#aio">F22 Q4.3</a><a href="#aio">F24 Q6.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>fcntl</code><code>open</code><code>O_WRONLY</code><code>O_CREAT</code><code>O_APPEND</code><code>write</code><code>close</code><code>O_RDONLY</code> <span class="rmore">+2 more</span></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>perror</code></span></div>
  <div class="pb">
   <p>UNIX treats files, pipes and sockets the same way: you get a small integer called a <strong>file descriptor</strong> (fd) and pass it to <code>read</code>, <code>write</code> and <code>close</code>. <code>open</code> is how you get one for a file. Its second argument says what you want to do with the file, and getting that wrong was one of the unlisted bugs in F24 Q6.1.</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;fcntl.h&gt;       /* open, O_* flags */
@@ -531,6 +559,7 @@ if ( lock == -1 ) { /* someone else holds the lock */ }</code></pre></div>
 <article class="pat" id="pat-sock-server" data-group="Sockets">
  <header><h3>Set up a TCP server: socket, bind, listen, accept</h3>
   <p class="used">Used in <a href="#net">F22 Q3</a><a href="#sel">S19 Q7.1</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>close</code></span><span class="rp"><b>p1</b> General: <code>memset</code></span><span class="rp"><b>p2</b> Network: <code>socket</code><code>AF_INET</code><code>SOCK_STREAM</code><code>sockaddr_in</code><code>sin_family</code><code>sin_port</code><code>htons</code><code>sin_addr</code> <span class="rmore">+8 more</span></span></div>
  <div class="pb">
   <p>A server needs four calls before it can talk to anyone. <code>socket</code> makes the endpoint. <code>bind</code> attaches it to a port on this machine. <code>listen</code> turns it into a "front door" that queues incoming connections. <code>accept</code> waits for the next caller and returns a <mark>brand-new socket</mark> for that one conversation, while the front door keeps listening. F22 Q3 gave you a socket that had already done <code>bind</code> and <code>listen</code>; the marks were for the <code>accept</code> loop.</p>
   <div class="code"><div class="ch"><span>Template (L07, error checks skipped)</span></div><pre><code>#include &lt;sys/socket.h&gt;  /* socket, bind, listen, accept */
@@ -585,6 +614,7 @@ close( sfd );</code></pre></div>
 <article class="pat" id="pat-sock-client" data-group="Sockets">
  <header><h3>Connect as a TCP client with getaddrinfo</h3>
   <p class="used">Used in <a href="#net">S22 Q1d</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>memset</code></span><span class="rp"><b>p2</b> Network: <code>socket</code><code>addrinfo</code><code>ai_family</code><code>AF_INET</code><code>ai_socktype</code><code>SOCK_STREAM</code><code>getaddrinfo</code><code>ai_protocol</code> <span class="rmore">+5 more</span></span></div>
  <div class="pb">
   <p>A client turns a name like <code>"www.uwaterloo.ca"</code> into an address with <code>getaddrinfo</code>, makes a socket of the right kind, and <code>connect</code>s. One name can resolve to several addresses, so <code>getaddrinfo</code> hands back a <em>linked list</em>. It allocates that list itself and writes its address into your pointer, which is why its last parameter is <code>struct addrinfo **</code> (S22 Q1d).</p>
   <div class="code"><div class="ch"><span>Template (L07)</span></div><pre><code>#include &lt;sys/socket.h&gt;
@@ -629,6 +659,7 @@ freeaddrinfo( res );     /* free the list getaddrinfo made */      <b class="n">
 <article class="pat" id="pat-sendrecv" data-group="Sockets">
  <header><h3>Send and receive exactly N bytes, and send an int</h3>
   <p class="used">Used in <a href="#net">F22 Q3</a><a href="#net">S22 Q1e</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p2</b> Network: <code>socket</code><code>send</code><code>recv</code><code>ntohl</code><code>htonl</code></span></div>
  <div class="pb">
   <p>TCP is a stream of bytes, not of messages. One <code>send</code> of 100 bytes can arrive as a 60-byte <code>recv</code> and then a 40-byte <code>recv</code>, because the protocol layers may split the data (S22 Q1e). And <code>send</code> may accept only part of what you gave it. So real code loops until the whole amount has gone through. Numbers also need byte-order conversion on both ends.</p>
   <div class="code"><div class="ch"><span>Template: loops for whole messages, plus one int each way</span></div><pre><code>#include &lt;sys/socket.h&gt;     /* send, recv */
@@ -680,6 +711,7 @@ send( s, &amp;price, sizeof( int ), 0 );</code></pre></div>
 <article class="pat" id="pat-thread-per-conn" data-group="Sockets">
  <header><h3>Serve each connection on its own detached thread</h3>
   <p class="used">Used in <a href="#net">F22 Q3</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>close</code></span><span class="rp"><b>p1</b> General: <code>malloc</code><code>free</code></span><span class="rp"><b>p2</b> Network: <code>socket</code><code>accept</code><code>recv</code><code>ntohl</code><code>htonl</code><code>send</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_t</code><code>pthread_create</code><code>pthread_detach</code><code>pthread_attr_t</code></span></div>
  <div class="pb">
   <p>The server's main loop should only <code>accept</code>, so it is ready for the next client immediately. Each connection's work happens on a new thread. Nobody will ever <code>pthread_join</code> these threads, so they are <strong>detached</strong>: their resources are released automatically when they finish. This is the corrected version of the F22 Q3 model answer (17 marks).</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;pthread.h&gt;     /* pthread_create, pthread_detach */
@@ -732,6 +764,7 @@ void *handle_request( void *a ) {
 <article class="pat" id="pat-shm-life" data-group="Shared memory and pipes">
  <header><h3>Create, attach, detach and remove shared memory</h3>
   <p class="used">Used in <a href="#shm">S22 Q1b</a><a href="#shm">S22 Q1f</a><a href="#shm">F24 Q2.2</a><a href="#shm">F22 Q4.1</a><a href="#shm">S19 Q4</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>printf</code><code>memset</code><code>sprintf</code></span><span class="rp"><b>p1</b> Process Management: <code>fork</code><code>waitpid</code></span><span class="rp"><b>p2</b> Pipes and Shared Memory: <code>shmget</code><code>IPC_PRIVATE</code><code>IPC_CREAT</code><code>shmat</code><code>shmdt</code><code>shmctl</code><code>IPC_RMID</code><code>shmid_ds</code></span></div>
  <div class="pb">
   <p>After <code>fork</code>, parent and child have separate copies of every variable. A <strong>shared memory segment</strong> is a block of memory that both can see: a write by one is immediately visible to the other. System V shared memory has a four-step lifecycle. <code>shmget</code> creates the segment and returns its id. <code>shmat</code> attaches it, giving you a normal pointer. <code>shmdt</code> detaches. <code>shmctl( …, IPC_RMID, … )</code> deletes it. The segment outlives your process unless you delete it.</p>
   <div class="code"><div class="ch"><span>Template (L09 shm.c)</span></div><pre><code>#include &lt;sys/shm.h&gt;     /* shmget, shmat, shmdt, shmctl, IPC_* */
@@ -781,6 +814,7 @@ if ( pid &gt; 0 ) {         /* parent */
 <article class="pat" id="pat-shm-struct" data-group="Shared memory and pipes">
  <header><h3>Put a struct with semaphores in shared memory</h3>
   <p class="used">Used in <a href="#shm">F22 Q4.1</a><a href="#shm">F24 Q2.2</a><a href="#pc">F22 Q4.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>malloc</code><code>memset</code></span><span class="rp"><b>p2</b> Pipes and Shared Memory: <code>shmget</code><code>IPC_PRIVATE</code><code>IPC_CREAT</code><code>shmat</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_init</code></span></div>
  <div class="pb">
   <p>To synchronize two <em>processes</em>, the semaphores must live <em>inside</em> the shared segment. A semaphore in a normal global would be copied by <code>fork</code>, and each process would wait on its own private copy. So you define one struct holding the semaphores and the buffer, make the segment exactly <code>sizeof</code> that struct, and initialize each semaphore with <strong>pshared = 1</strong>. This is the corrected F22 Q4.1 answer (15 marks).</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;semaphore.h&gt;   /* sem_t, sem_init */
@@ -834,6 +868,7 @@ void initialize_shared( shared *s ) {
 <article class="pat" id="pat-fork-shm-pc" data-group="Shared memory and pipes">
  <header><h3>Producer and consumer as two processes over shared memory</h3>
   <p class="used">Used in <a href="#shm">F24 Q2.2</a><a href="#shm">S19 Q4</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Process Management: <code>fork</code></span><span class="rp"><b>p2</b> Pipes and Shared Memory: <code>shmget</code><code>IPC_PRIVATE</code><code>IPC_CREAT</code><code>shmat</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_init</code><code>sem_wait</code><code>sem_post</code></span></div>
  <div class="pb">
   <p>F24 Q2.2 (15 marks) asked for <code>main()</code> only: the parent creates and sets up the shared buffer, forks, then produces forever while the child consumes forever. <code>produce_item()</code> and <code>consume_item()</code> were given. This card combines the three patterns above in the order the marks were awarded. The inside of the two given functions is sketched at the bottom so you can see why the semaphores are needed.</p>
   <div class="code"><div class="ch"><span>Template: the F24 Q2.2 main()</span></div><pre><code>#include &lt;semaphore.h&gt;
@@ -898,6 +933,7 @@ void consume_item( void ) {
 <article class="pat" id="pat-pipe" data-group="Shared memory and pipes">
  <header><h3>Send bytes from parent to child through a pipe</h3>
   <p class="used">Used in <a href="#shm">S22 Q1c</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>close</code><code>write</code><code>read</code></span><span class="rp"><b>p1</b> General: <code>memset</code><code>strlen</code><code>printf</code></span><span class="rp"><b>p1</b> Process Management: <code>fork</code></span><span class="rp"><b>p2</b> Pipes and Shared Memory: <code>pipe</code></span></div>
  <div class="pb">
   <p>A <strong>pipe</strong> is a one-way channel inside the kernel with two file descriptors: write into <code>fd[1]</code>, read from <code>fd[0]</code>. Create it before <code>fork</code> so both processes inherit both ends. Then each side closes the end it doesn't use. Compared with shared memory (S22 Q1c), a pipe gives you synchronization for free, because <code>read</code> blocks until data arrives. The costs are that it's slower (every byte is copied through the kernel) and one-way only.</p>
   <div class="code"><div class="ch"><span>Template (L09)</span></div><pre><code>#include &lt;unistd.h&gt;      /* pipe, fork, read, write, close */
@@ -942,6 +978,7 @@ if ( pid &gt; 0 ) {                 /* parent: writer */
 <article class="pat" id="pat-thread-args" data-group="Threads">
  <header><h3>Start threads with their own arguments, then join them for results</h3>
   <p class="used">Used in <a href="#thr">F24 Q1.2</a><a href="#thr">F24 Q3.2</a><a href="#thr">S22 Q3</a><a href="#thr">S19 Q2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>malloc</code><code>free</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_t</code><code>pthread_create</code><code>pthread_join</code><code>pthread_attr_t</code><code>pthread_exit</code></span></div>
  <div class="pb">
   <p>A thread is a second line of execution inside the same process. It shares every global variable and every heap block with the other threads, but it has its <strong>own stack</strong> (its own local variables). You start one with <code>pthread_create</code>, handing it a function to run and one pointer of data. Later you <code>pthread_join</code> it, which waits for it to finish and collects the pointer it returned. The whole pattern is "one heap block in, one heap block out".</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;pthread.h&gt;   /* pthread_create, pthread_join */
@@ -1016,6 +1053,7 @@ int main( void ) {
 <article class="pat" id="pat-thread-detach" data-group="Threads">
  <header><h3>Detach a thread nobody will join, and let main end without killing it</h3>
   <p class="used">Used in <a href="#thr">S22 Q2a</a><a href="#net">F22 Q3</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_detach</code><code>pthread_t</code><code>pthread_create</code><code>pthread_exit</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>pthread_self</code></span></div>
  <div class="pb">
   <p>A <strong>detached</strong> thread cleans up after itself when it finishes, so nobody joins it. Use it for "fire and forget" work like one thread per network connection. The catch is <code>main</code>: when <code>main</code> returns, the whole process exits and every thread dies with it, finished or not. <code>pthread_exit</code> in <code>main</code> ends only the main thread and lets the others carry on.</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>void* background( void* arg ) {
@@ -1051,6 +1089,7 @@ int main( void ) {
 <article class="pat" id="pat-mutex" data-group="Threads">
  <header><h3>Protect a shared variable with a mutex</h3>
   <p class="used">Used in <a href="#thr">F24 Q3.2</a><a href="#cv">F22 Q2.3</a><a href="#cv">S22 Q5</a><a href="#pc">F22 Q4.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_mutex_t</code><code>pthread_mutex_lock</code><code>pthread_mutex_unlock</code><code>pthread_mutex_trylock</code><code>pthread_mutex_init</code><code>pthread_mutexattr_t</code><code>pthread_mutex_destroy</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>PTHREAD_MUTEX_INITIALIZER</code></span></div>
  <div class="pb">
   <p>Even <code>total++</code> is three machine steps: read <code>total</code>, add 1, write it back. If two threads interleave those steps, one increment is lost. That's a <strong>race condition</strong>. A <strong>mutex</strong> (mutual exclusion lock) makes the steps between <code>lock</code> and <code>unlock</code> a <strong>critical section</strong>: only one thread can be inside at a time, and the others wait at <code>lock</code>.</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;  /* starts unlocked */ <b class="n">1</b>
@@ -1098,6 +1137,7 @@ if ( pthread_mutex_trylock( &amp;lock ) == 0 ) {   /* 0 = I got it */ <b class="
 <article class="pat" id="pat-atomic" data-group="Threads">
  <header><h3>Update one variable atomically, without a lock</h3>
   <p class="used">Used in <a href="#sem">S19 Q3.2b</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Atomic Types: <code>__sync_fetch_and_add</code><code>__sync_add_and_fetch</code><code>__sync_bool_compare_and_swap</code><code>__sync_lock_test_and_set</code></span></div>
  <div class="pb">
   <p>GCC's <code>__sync_*</code> built-ins do a whole read-modify-write on <em>one</em> variable as a single, indivisible step, so <code>__sync_fetch_and_add( &amp;counter, 1 )</code> is a race-free <code>counter++</code> with no mutex. The limit is the point S19 Q3.2b tests: each call is atomic on its own, but <mark>two atomic calls in a row are not atomic together</mark>. Another thread can run between them.</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>int counter = 0;      /* shared counter */
@@ -1137,6 +1177,7 @@ __sync_lock_test_and_set( &amp;p1-&gt;y, 30 );</code></pre></div>
 <article class="pat" id="pat-sem-api" data-group="Semaphores">
  <header><h3>Create and use a semaphore</h3>
   <p class="used">Used in <a href="#sem">S22 Q4</a><a href="#sem">S22 Q2e</a><a href="#shm">F22 Q4.1</a><a href="#pc">F22 Q4.2</a><a href="#shm">F24 Q2.2</a><a href="#thr">F24 Q3.1</a><a href="#adv">F24 Q3.4</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_init</code><code>sem_wait</code><code>sem_post</code><code>sem_destroy</code><code>sem_trywait</code></span></div>
  <div class="pb">
   <p>A <strong>semaphore</strong> is a counter that can never go below zero. <code>sem_wait</code> takes one from the count, and if the count is already 0 it puts the thread to sleep until someone adds one. <code>sem_post</code> adds one and wakes a sleeper if there is one. Unlike a mutex, any thread may post, and the count <em>remembers</em> posts that happened before anyone waited. The initial value decides what it's for.</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;semaphore.h&gt;
@@ -1189,6 +1230,7 @@ sem_destroy( &amp;slots );                /* when nobody uses it any more */</co
 <article class="pat" id="pat-sem-signal" data-group="Semaphores">
  <header><h3>Make one thread wait for another's event (signalling)</h3>
   <p class="used">Used in <a href="#thr">F24 Q3.1</a><a href="#sem">S22 Q2e</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>printf</code><code>free</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_init</code><code>sem_post</code><code>sem_wait</code></span></div>
  <div class="pb">
   <p>To force "B's step happens after A's step", give them a semaphore that starts at 0. A posts after its step, and B waits before its step. It works whichever thread runs first, because a post that happens before the wait is <em>remembered</em> in the count.</p>
   <div class="code"><div class="ch"><span>Template</span></div><pre><code>sem_t ready;                     /* 0 = A's step hasn't happened */
@@ -1226,6 +1268,7 @@ void* part( void* arg ) {
 <article class="pat" id="pat-rendezvous" data-group="Semaphores">
  <header><h3>Make two threads meet before either continues (rendezvous)</h3>
   <p class="used">Used in <a href="#sem">S22 Q2e</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>Signalling in both directions: each thread announces "I've arrived" and then waits for the other's announcement. Neither passes its second step until both have finished their first. The order inside each thread matters: <mark>post first, then wait</mark>.</p>
   <div class="code"><div class="ch"><span>Template (pseudocode; aArrived = bArrived = 0)</span></div><pre><code>/* Thread A */            /* Thread B */
@@ -1244,6 +1287,7 @@ A2                        B2</code></pre></div>
 <article class="pat" id="pat-fanout" data-group="Semaphores">
  <header><h3>Release N workers for a round, then wait for all N (fan-out, fan-in)</h3>
   <p class="used">Used in <a href="#sem">S22 Q4</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_wait</code><code>sem_post</code><code>sem_init</code></span></div>
  <div class="pb">
   <p>A coordinator (<code>main</code>) repeatedly hands every worker one round of work and must not continue until all of them have finished it. Give <strong>each worker its own "go" semaphore</strong> so a token can only be taken by the worker it was meant for, and use one shared "done" semaphore that collects one post per worker.</p>
   <div class="code"><div class="ch"><span>Template (the S22 Q4 sieve answer, generalised)</span></div><pre><code>sem_t go[N];    /* go[i]: "worker i, do one round"; all start 0 */
@@ -1277,6 +1321,7 @@ for ( int t = 0; t &lt; N; t++ ) sem_wait( &amp;done );   /* fan in: N reports *
 <article class="pat" id="pat-barrier" data-group="Semaphores">
  <header><h3>Hold every thread at a barrier until all N arrive</h3>
   <p class="used">Lecture pattern (L14, L21)</p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>Like a rendezvous for N threads. The last thread to arrive opens a <strong>turnstile</strong>, a semaphore that each thread passes through and immediately re-posts for the next one.</p>
   <div class="code"><div class="ch"><span>Template (pseudocode)</span></div><pre><code>wait( mutex )
@@ -1299,6 +1344,7 @@ wait( turnstile )
 <article class="pat" id="pat-bounded-buffer" data-group="Producer–consumer">
  <header><h3>Pass items through a bounded buffer (producer–consumer)</h3>
   <p class="used">Used in <a href="#pc">F22 Q4.2</a><a href="#shm">F24 Q2.2</a><a href="#pc">F22 Q1</a><a href="#pc">S19 Q4</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>memcpy</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>pthread_mutex_t</code><code>sem_wait</code><code>pthread_mutex_lock</code><code>pthread_mutex_unlock</code><code>sem_post</code><code>sem_init</code><code>pthread_mutex_init</code></span></div>
  <div class="pb">
   <p>Producers make items and put them into a fixed-size array; consumers take them out. Two counting semaphores track the array: <code>spaces</code> (empty slots, starts at the size) and <code>items</code> (full slots, starts at 0). A producer waits for a space and posts an item; a consumer waits for an item and posts a space. Each index wraps around with <code>% BUF_SIZE</code>, which makes the array a <strong>circular buffer</strong>. With more than one producer or consumer, a mutex also protects the shared indices.</p>
   <div class="code"><div class="ch"><span>Template (threads; for processes see the shared-memory version)</span></div><pre><code>#include &lt;string.h&gt;    /* memcpy */
@@ -1373,6 +1419,7 @@ post( spaces )
 <article class="pat" id="pat-cv-wait" data-group="Condition variables">
  <header><h3>Sleep until a condition is true (condition variable)</h3>
   <p class="used">Used in <a href="#cv">F22 Q2.3</a><a href="#cv">S22 Q5</a><a href="#cv">F24 Q3.3</a><a href="#cv">S22 Q2b</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_mutex_t</code><code>pthread_cond_t</code><code>pthread_mutex_lock</code><code>pthread_cond_wait</code><code>pthread_mutex_unlock</code><code>pthread_cond_signal</code><code>pthread_cond_init</code><code>pthread_condattr_t</code> <span class="rmore">+1 more</span></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>PTHREAD_MUTEX_INITIALIZER</code><code>PTHREAD_COND_INITIALIZER</code></span></div>
  <div class="pb">
   <p>A <strong>condition variable</strong> lets a thread sleep until some shared state (protected by a mutex) becomes true, without busy-waiting. There are two halves. The <strong>waiter</strong> locks, checks the condition in a <code>while</code> loop, and sleeps in <code>pthread_cond_wait</code>. The <strong>signaller</strong> locks, changes the state, wakes waiters, and unlocks. Unlike a semaphore, a condvar has no memory: <mark>a signal with nobody waiting is lost</mark>, which is why the waiter must check the state first.</p>
   <div class="code"><div class="ch"><span>Template: waiter (F22 Q2.3's main)</span></div><pre><code>pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -1417,6 +1464,7 @@ pthread_mutex_unlock( &amp;lock );</code></pre></div>
 <article class="pat" id="pat-cv-buffer" data-group="Condition variables">
  <header><h3>Build a bounded buffer from one condition variable and a count</h3>
   <p class="used">Used in <a href="#cv">S22 Q2b</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>This replaces the two counting semaphores of the <a href="#pat-bounded-buffer">semaphore version</a> with one integer <code>filled</code> and one condvar. A producer sleeps while the buffer is full; a consumer sleeps while it's empty; whoever changes <code>filled</code> broadcasts.</p>
   <div class="cols">
@@ -1452,6 +1500,7 @@ pthread_mutex_unlock( &amp;lock );</code></pre></div>
 <article class="pat" id="pat-barbershop" data-group="Synchronization puzzles (pseudocode)">
  <header><h3>Serve customers who leave when the waiting room is full (barbershop)</h3>
   <p class="used">Used in <a href="#adv">F22 Q2.1</a><a href="#adv">S19 Q3.1</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>Every "write pseudocode for each thread type" question builds on this. There are three ingredients: a <strong>scoreboard</strong> (shared counters, guarded by <code>mutex</code>), <strong>queues</strong> (one semaphore starting at 0 per reason a thread sleeps), and a <strong>handshake</strong> (the customer posts "I'm here", the barber posts "come in").</p>
   <div class="cols">
@@ -1492,6 +1541,7 @@ cut_hair()</code></pre></div>
 <article class="pat" id="pat-barbershop-priority" data-group="Synchronization puzzles (pseudocode)">
  <header><h3>Serve priority customers first (priority barbershop)</h3>
   <p class="used">Used in <a href="#adv">F22 Q2.1</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>Two kinds of requester, one worker who must pick a priority requester if any is waiting. The trick is <mark>reversing who waits on what</mark>. Both kinds wake the worker through one <code>worker</code> semaphore, and each kind sleeps on its own queue, so the worker chooses which queue to post. The worker can only choose correctly if it knows how many priority requesters are <em>still waiting</em>, so that count goes down when one is dispatched, not when it leaves.</p>
   <div class="cols c3">
@@ -1545,6 +1595,7 @@ help_requester()</code></pre></div>
 <article class="pat" id="pat-pizza-trywait" data-group="Synchronization puzzles (pseudocode)">
  <header><h3>Grab two resources without deadlock by backing off (pizza makers with trywait)</h3>
   <p class="used">Used in <a href="#adv">S22 Q2d</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>The supplier puts out two of three ingredients. Each chef has an unlimited supply of one ingredient and needs the other two. If a chef waits for its first ingredient and then <em>blocks</em> on the second, two chefs can each hold one ingredient the other needs. With <code>trywait</code>, a chef who gets the first but not the second <mark>puts the first back</mark> and tries again.</p>
   <div class="cols">
@@ -1580,6 +1631,7 @@ help_requester()</code></pre></div>
 <article class="pat" id="pat-pizza-workers" data-group="Synchronization puzzles (pseudocode)">
  <header><h3>Hand one item at a time to an assembler (pizza workers)</h3>
   <p class="used">Used in <a href="#adv">F24 Q3.4</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>Treat the Pizza Maker's hands as three one-item buffers: each ingredient is a <a href="#pat-bounded-buffer">producer–consumer buffer</a> of capacity 1. Each needs a "slot is empty" semaphore starting at 1 and a "slot is full" semaphore starting at 0. A mutex enforces "one handoff at a time". The key design choice is <mark>one go-ahead semaphore per worker</mark>.</p>
   <div class="cols">
@@ -1611,6 +1663,7 @@ help_requester()</code></pre></div>
 <article class="pat" id="pat-lightswitch" data-group="Synchronization puzzles (pseudocode)">
  <header><h3>Let many readers in, but a writer alone (readers–writers light switch)</h3>
   <p class="used">Used in <a href="#rw">F24 Q4.1</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>Readers can share the data; a writer needs it to itself. The first reader in locks <code>roomEmpty</code> on behalf of all readers, and the last reader out unlocks it, like the first person into a room turning the light on and the last one out turning it off.</p>
   <div class="cols">
@@ -1642,6 +1695,7 @@ post( mutex )</code></pre></div>
 <article class="pat" id="pat-lock-order" data-group="Deadlock">
  <header><h3>Take several locks without deadlock: fixed order, or back off</h3>
   <p class="used">Used in <a href="#dl">S19 Q5.1</a><a href="#adv">S22 Q2d</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_mutex_lock</code><code>pthread_mutex_unlock</code><code>pthread_mutex_trylock</code></span></div>
  <div class="pb">
   <p>Deadlock needs a cycle: thread P holds <code>a</code> and wants <code>b</code> while Q holds <code>b</code> and wants <code>a</code>. Two standard ways to break it. <strong>Resource ordering</strong>: number every lock, and every thread takes them in increasing order, so no cycle can form. <strong>Two-phase locking with trylock</strong>: try for all the locks; if any is busy, release the ones you got and start again.</p>
   <div class="code"><div class="ch"><span>Template: resource ordering (dining philosopher i)</span></div><pre><code>int first  = min( i, (i + 1) % 5 );   /* lower-numbered chopstick */
@@ -1678,6 +1732,7 @@ pthread_mutex_unlock( chopstick2 );</code></pre></div>
 <article class="pat" id="pat-dl-recovery" data-group="Deadlock">
  <header><h3>Recover from deadlock by killing one victim at a time</h3>
   <p class="used">Used in <a href="#dl">F24 Q4.4</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>L19's selective termination: kill one deadlocked process, which frees its resources, then <em>run detection again</em>. Repeat only while a deadlock remains. That's what "kill only as many processes as necessary" means.</p>
   <div class="code"><div class="ch"><span>Template (pseudocode)</span></div><pre><code>while true
@@ -1699,6 +1754,7 @@ end while</code></pre></div>
 <article class="pat" id="pat-bankers" data-group="Deadlock">
  <header><h3>Check a state is safe (banker's algorithm)</h3>
   <p class="used">Used in <a href="#dl">F24 Q4.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
  <div class="pb">
   <p>A state is <strong>safe</strong> if there's some order in which every process could finish, even if each asks for its declared maximum right now. To check: start with what's free, repeatedly find a process whose remaining need fits, pretend it finishes and hands back everything it holds, and see whether everyone finishes. The banker grants a request only if the state <em>after</em> granting it is still safe.</p>
   <div class="code"><div class="ch"><span>Template (pseudocode, L18)</span></div><pre><code>Work = Available                 /* copy: what's free right now */
@@ -1733,6 +1789,7 @@ safe = every Finish[i] is true   /* the order found is a safe sequence */</code>
 <article class="pat" id="pat-fcntl-lock" data-group="Files, locks and inotify">
  <header><h3>Lock a file (or part of one) with fcntl or flock</h3>
   <p class="used">Used in <a href="#fs">S19 Q6.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>fcntl</code><code>flock</code><code>l_type</code><code>l_whence</code><code>SEEK_SET</code><code>l_start</code><code>l_len</code><code>F_UNLCK</code> <span class="rmore">+10 more</span></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>F_SETLKW</code><code>F_SETLK</code></span></div>
  <div class="pb">
 <p>Two processes writing the same file at once can interleave their bytes. A <strong>file lock</strong> makes them take turns. The rule is the readers–writers rule: any number of <strong>read locks</strong> can coexist, but a <strong>write lock</strong> excludes everyone else. <code>flock()</code> (L03) locks the whole file. <code>fcntl()</code> with a <code>struct flock</code> (L24) locks a <em>byte range</em>, which L24 calls <strong>record locking</strong>. Locking from byte 0 with length 0 means the whole file.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;fcntl.h&gt;     /* open, fcntl, struct flock, F_* constants */
 #include &lt;unistd.h&gt;    /* SEEK_SET, write, close */
@@ -1787,6 +1844,7 @@ void append_with_flock( int fd, const char *msg, size_t len ) {
 <article class="pat" id="pat-inotify" data-group="Files, locks and inotify">
  <header><h3>Wait for a file to change with inotify</h3>
   <p class="used">Used in <a href="#fs">S19 Q6.1</a><a href="#fs">F22 Q2.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>inotify_init</code><code>inotify_add_watch</code><code>inotify_event</code><code>read</code><code>inotify_rm_watch</code><code>close</code></span><span class="rp"><b>p1</b> General: <code>malloc</code><code>free</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>IN_MODIFY</code><code>IN_DELETE_SELF</code></span></div>
  <div class="pb">
 <p>Instead of re-reading a file every few seconds to see whether it changed (polling), you ask the kernel to tell you. <code>inotify_init</code> gives you a file descriptor. You register a <strong>watch</strong> on a path with a mask of events you care about. Then a plain <code>read</code> on that descriptor <mark>blocks until one of those events happens</mark> and returns a <code>struct inotify_event</code> describing it. This is Linux-only (L25). The S19 "config watcher" shape is: reload the configuration whenever the file is modified.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;sys/inotify.h&gt;   /* inotify_*, struct inotify_event, IN_* */
 #include &lt;unistd.h&gt;        /* read, close */
@@ -1821,6 +1879,7 @@ void watch_config( const char *path ) {
 <article class="pat" id="pat-lockfile-inotify" data-group="Files, locks and inotify">
  <header><h3>Use a lock file, and wait for it with inotify without a lost wakeup</h3>
   <p class="used">Used in <a href="#fs">F22 Q2.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>fcntl</code><code>open</code><code>O_WRONLY</code><code>O_CREAT</code><code>O_EXCL</code><code>write</code><code>close</code><code>inotify_init</code> <span class="rmore">+4 more</span></span><span class="rp"><b>p1</b> General: <code>sprintf</code><code>malloc</code><code>free</code></span><span class="rp"><b>p1</b> Process Management: <code>getpid</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>IN_DELETE_SELF</code><code>access</code><code>F_OK</code><code>unlink</code></span></div>
  <div class="pb">
 <p>A <strong>lock file</strong> turns a file's existence into a lock: whoever manages to <em>create</em> it holds the lock, and deleting it releases the lock. <code>O_CREAT | O_EXCL</code> makes "create it, but fail if it already exists" a single atomic step, so two processes can't both succeed. A process that fails waits for the file to be deleted, using inotify. This is the corrected version of the F22 Q2.2 code: the given code could miss the deletion and wait forever.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;fcntl.h&gt;         /* open, O_* */
 #include &lt;unistd.h&gt;        /* write, close, getpid, unlink */
@@ -1865,6 +1924,7 @@ void release_lock_file( const char *filename ) {
 <article class="pat" id="pat-poll" data-group="select and poll">
  <header><h3>Keep several requests in flight with poll()</h3>
   <p class="used">Used in <a href="#sel">S22 Q6</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p4</b> Select, Poll: <code>poll</code><code>pollfd</code><code>nfds_t</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>POLLIN</code></span></div>
  <div class="pb">
 <p>One thread, many sockets. Instead of blocking on one socket at a time, you put every descriptor you're waiting on into an array of <code>struct pollfd</code> and call <code>poll</code> once. It sleeps until <em>at least one</em> of them is ready, then marks which ones in their <code>revents</code> field. This is the S22 Q6 shape: up to 4 HTTP requests in flight, a fixed array of 4 <strong>slots</strong>, and <code>fd = -1</code> meaning "this slot is free". <code>start_request</code> and <code>handle_response</code> stand for the exam's <code>httpRequest</code> and <code>httpReceive</code>/<code>httpTitle</code> calls.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;poll.h&gt;          /* poll, struct pollfd, POLLIN */
 #define N_SLOTS 4          /* at most this many requests in flight */
@@ -1905,6 +1965,7 @@ int main( void ) {
 <article class="pat" id="pat-select" data-group="select and poll">
  <header><h3>Serve many clients from one thread with select()</h3>
   <p class="used">Used in <a href="#sel">S19 Q7.1</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>close</code></span><span class="rp"><b>p2</b> Network: <code>socket</code><code>accept</code><code>recv</code><code>ntohl</code><code>sockaddr</code></span><span class="rp"><b>p4</b> Select, Poll: <code>select</code><code>fd_set</code><code>FD_ZERO</code><code>FD_SET</code><code>timeval</code><code>FD_ISSET</code><code>FD_CLR</code></span></div>
  <div class="pb">
 <p><code>select</code> is the older form of <code>poll</code> (L26). Instead of an array of structs it uses <strong>sets</strong> of descriptors (<code>fd_set</code>), and it <mark>overwrites the set you pass in</mark> with only the ready ones. That's why the set must be rebuilt before every call. This server watches the listening socket (a new client connecting) and every connected client (a client sent something) at the same time. That is the shape of the S19 auction question. The listening socket comes from <a href="#pat-sock-server">the socket server pattern</a>.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;sys/select.h&gt;    /* select, fd_set, FD_* */
 #include &lt;sys/socket.h&gt;    /* accept, recv */
@@ -1955,6 +2016,7 @@ void serve( int listen_sock ) {           /* already bound + listening */
 <article class="pat" id="pat-curl-easy" data-group="cURL">
  <header><h3>Download one URL with the cURL easy interface</h3>
   <p class="used">Used in <a href="#curl">S19 Q1</a><a href="#curl">F24 Q6.1</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>fprintf</code></span><span class="rp"><b>p1</b> General: <code>malloc</code><code>free</code></span><span class="rp"><b>p2</b> Network: <code>curl_global_init</code><code>CURL_GLOBAL_DEFAULT</code><code>CURL</code><code>curl_easy_init</code><code>curl_easy_setopt</code><code>CURLcode</code><code>curl_easy_perform</code><code>curl_easy_strerror</code> <span class="rmore">+4 more</span></span><span class="rp"><b>p3</b> Network (cURL, continued): <code>CURLOPT_URL</code><code>CURLOPT_WRITEFUNCTION</code><code>CURLOPT_WRITEDATA</code><code>CURLE_OK</code></span></div>
  <div class="pb">
 <p>libcurl does HTTP for you. The <strong>easy interface</strong> (L08) handles one transfer at a time: make a handle, set options on it, call <code>curl_easy_perform</code>, which <mark>blocks until the whole download is done</mark>, then clean up. You never receive the body directly. cURL hands it to your <strong>write callback</strong> in chunks (next card), and the callback stores it wherever <code>CURLOPT_WRITEDATA</code> points.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;curl/curl.h&gt;     /* everything curl_* */
 #include &lt;stdio.h&gt;
@@ -1987,6 +2049,7 @@ int download( const char *url ) {
 <article class="pat" id="pat-curl-callback" data-group="cURL">
  <header><h3>Write a cURL write callback that appends safely</h3>
   <p class="used">Used in <a href="#curl">F24 Q6.1</a><a href="#curl">S19 Q1</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>memcpy</code><code>realloc</code></span><span class="rp"><b>p3</b> Network (cURL, continued): <code>write_callback</code></span></div>
  <div class="pb">
 <p>cURL delivers the response body in pieces, calling your callback once per piece. Your job each time is to copy the piece out (cURL reuses its memory afterwards) and remember how much you've stored, so <mark>the next piece goes after the previous one</mark>. The callback must return how many bytes it handled; anything else tells cURL to abort the transfer.</p><div class="code"><div class="ch"><span>Template (fixed-size buffer, as in the F24 fix)</span></div><pre><code>#include &lt;string.h&gt;        /* memcpy */
 #include &lt;stdlib.h&gt;        /* realloc */
@@ -2028,6 +2091,7 @@ size_t grow_cb( char *ptr, size_t size, size_t nmemb, void *userdata ) {  <b cla
 <article class="pat" id="pat-curl-multi" data-group="cURL">
  <header><h3>Download many URLs at once with cURL multi</h3>
   <p class="used">Used in <a href="#curl">F24 Q6.1</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>fcntl</code><code>open</code><code>O_WRONLY</code><code>O_CREAT</code><code>O_APPEND</code><code>fprintf</code><code>write</code><code>close</code></span><span class="rp"><b>p1</b> General: <code>malloc</code><code>free</code></span><span class="rp"><b>p2</b> Network: <code>curl_global_init</code><code>CURL_GLOBAL_DEFAULT</code><code>CURLM</code><code>curl_multi_init</code><code>CURL</code><code>curl_easy_init</code><code>curl_easy_setopt</code><code>curl_multi_add_handle</code> <span class="rmore">+11 more</span></span><span class="rp"><b>p3</b> Network (cURL, continued): <code>CURLOPT_URL</code><code>CURLOPT_WRITEFUNCTION</code><code>CURLOPT_WRITEDATA</code><code>CURLOPT_PRIVATE</code><code>CURLMsg</code><code>curl_multi_info_read</code><code>CURLMSG_DONE</code><code>CURLE_OK</code> <span class="rmore">+2 more</span></span></div>
  <div class="pb">
 <p>The <strong>multi interface</strong> (L27) runs many easy handles at the same time in one thread. You add one easy handle per URL to a multi handle, then repeatedly call <code>curl_multi_perform</code>, which makes whatever progress is possible without blocking. Between calls, <code>curl_multi_wait</code> sleeps until there's network activity. When <code>still_running</code> reaches 0, every transfer has finished, and you read one message per finished transfer with <code>curl_multi_info_read</code>. This template is the F24 Q6.1 program with all of its bugs fixed; it uses the callback from the previous card.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;curl/curl.h&gt;
 #include &lt;stdio.h&gt;
@@ -2091,6 +2155,7 @@ int main( int argc, char **argv ) {          /* argv[1..] are URLs */
 <article class="pat" id="pat-aio-read" data-group="Asynchronous I/O">
  <header><h3>Start a read with aio_read, do other work, then collect it</h3>
   <p class="used">Used in <a href="#aio">F24 Q6.2</a><a href="#aio">S19 Q7.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>memset</code></span><span class="rp"><b>p4</b> AIO, Libevent: <code>aiocb</code><code>aio_fildes</code><code>aio_buf</code><code>aio_nbytes</code><code>aio_offset</code><code>aio_read</code><code>aio_error</code><code>aio_suspend</code> <span class="rmore">+6 more</span></span><span class="rp"><b>p4</b> Select, Poll: <code>timespec</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>EINPROGRESS</code></span></div>
  <div class="pb">
 <p>Normal <code>read</code> blocks until the data arrives. POSIX <strong>asynchronous I/O</strong> (L28) splits that into two steps: <code>aio_read</code> <mark>queues the request and returns immediately</mark>, and you collect the result later. Everything about the request lives in a <strong>control block</strong>, a <code>struct aiocb</code>. Because the read happens "in the background", the control block and the buffer must stay valid until it has finished.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;aio.h&gt;           /* struct aiocb, aio_* */
 #include &lt;errno.h&gt;         /* EINPROGRESS */
@@ -2123,6 +2188,7 @@ ssize_t read_async( int fd, char *buf, size_t len, off_t where ) {
 <article class="pat" id="pat-aio-thread" data-group="Asynchronous I/O">
  <header><h3>Write with AIO and clean up in a SIGEV_THREAD callback</h3>
   <p class="used">Used in <a href="#aio">F22 Q4.3</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>free</code><code>calloc</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_attr_t</code></span><span class="rp"><b>p4</b> AIO, Libevent: <code>aiocb</code><code>sival_ptr</code><code>aio_error</code><code>aio_return</code><code>aio_buf</code><code>aio_fildes</code><code>aio_nbytes</code><code>aio_offset</code> <span class="rmore">+9 more</span></span></div>
  <div class="pb">
 <p>Instead of checking on the request yourself, you can ask to be <strong>called back</strong> when it's done. With <code>SIGEV_THREAD</code>, the system starts a new thread that runs your function, passing it one value of your choice. Pass the control block itself, and the callback has everything it needs to finish the job: call <code>aio_return</code>, then free the buffer and the control block. This is the corrected F22 Q4.3 answer: the caller returns immediately, so both must be on the heap.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;aio.h&gt;
 #include &lt;signal.h&gt;        /* union sigval, SIGEV_THREAD */
@@ -2154,6 +2220,7 @@ void write_async( int fd, char *data, int len ) {  /* data is malloc'd */
 <article class="pat" id="pat-aio-signal" data-group="Asynchronous I/O">
  <header><h3>Get a signal when an AIO request finishes</h3>
   <p class="used">Used in <a href="#aio">F24 Q6.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>fcntl</code><code>open</code><code>O_RDONLY</code><code>close</code></span><span class="rp"><b>p1</b> General: <code>memset</code><code>sleep</code><code>printf</code></span><span class="rp"><b>p2</b> Signals: <code>sigemptyset</code><code>sigset_t</code></span><span class="rp"><b>p4</b> AIO, Libevent: <code>aiocb</code><code>sival_ptr</code><code>aio_error</code><code>aio_return</code><code>aio_fildes</code><code>aio_buf</code><code>aio_nbytes</code><code>aio_offset</code> <span class="rmore">+7 more</span></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>sigaction</code><code>SA_SIGINFO</code><code>SIGUSR1</code></span></div>
  <div class="pb">
 <p>With <code>SIGEV_SIGNAL</code>, completion is announced by a signal, and your signal handler runs. To get the control block in the handler, install it with <code>sigaction</code> and <code>SA_SIGINFO</code>: the handler then receives a <code>siginfo_t</code> whose <code>si_value</code> carries the pointer you put in <code>sigev_value</code>. This is the F24 Q6.2 program, changed so that it <mark>waits for completion before closing the file</mark> and doesn't call <code>printf</code> inside the handler. The full <code>sigaction</code> explanation is in <a href="#pat-signal">installing a signal handler</a>.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;aio.h&gt;
 #include &lt;signal.h&gt;        /* sigaction, siginfo_t, SIGUSR1 */
@@ -2209,6 +2276,7 @@ int main( void ) {
 <article class="pat" id="pat-lio" data-group="Asynchronous I/O">
  <header><h3>Submit several AIO requests at once with lio_listio</h3>
   <p class="used">Used in <a href="#aio">S19 Q7.2</a><a href="#aio">F24 Q6.2</a></p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>memset</code></span><span class="rp"><b>p4</b> AIO, Libevent: <code>aiocb</code><code>aio_fildes</code><code>aio_buf</code><code>aio_nbytes</code><code>aio_offset</code><code>aio_lio_opcode</code><code>lio_listio</code><code>aio_error</code> <span class="rmore">+2 more</span></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>LIO_READ</code><code>LIO_WAIT</code></span></div>
  <div class="pb">
 <p><code>lio_listio</code> (L28) queues a whole list of requests in one call, instead of one <code>aio_read</code>/<code>aio_write</code> per request. Each control block says what it is with <code>aio_lio_opcode</code>. With <code>LIO_WAIT</code> the call blocks until all of them are done; with <code>LIO_NOWAIT</code> it returns as soon as they're queued. This also shows the F24 Q6.2 part 6 answer: several requests can share one file descriptor safely, as long as their byte ranges don't overlap.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;aio.h&gt;
 #include &lt;string.h&gt;
@@ -2242,6 +2310,7 @@ int read_two_halves( int fd, char *first, char *second, size_t half ) {
 <article class="pat" id="pat-libevent" data-group="libevent">
  <header><h3>Run callbacks when sockets are ready with libevent</h3>
   <p class="used">Lecture pattern (L29). Not on any of the four finals.</p></header>
+ <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p4</b> AIO, Libevent: <code>evutil_socket_t</code><code>EV_READ</code><code>event_base</code><code>event_base_new</code><code>event_new</code><code>EV_PERSIST</code><code>event_add</code><code>event_base_dispatch</code> <span class="rmore">+2 more</span></span><span class="rp"><b>p4</b> Select, Poll: <code>timeval</code></span></div>
  <div class="pb">
 <p>libevent wraps the <code>select</code>/<code>poll</code> loop for you. You create an <strong>event base</strong> (the loop), register an <strong>event</strong> for each descriptor with a callback, and call <code>event_base_dispatch</code>, which runs the loop and calls your callbacks when their descriptors are ready.</p><div class="code"><div class="ch"><span>Template</span></div><pre><code>#include &lt;event2/event.h&gt;  /* libevent */
 
@@ -2263,6 +2332,25 @@ void run( evutil_socket_t sock ) {
  </div>
 </article>
 </div></section>
+<section class="topic" id="refsheet"><div class="wrap">
+ <div class="th"><div><p class="lecs"><span>4 pages</span><span>44 names to memorize</span></p><h2>Reference sheet map</h2></div></div>
+ <div class="read">
+  <p class="lede">The exam comes with a four-page reference sheet: the one in <code>lectures/referencesheet/</code>. It lists prototypes, struct fields and a few flags. It does not show how calls fit together, and it leaves out many constants the answers need. Every exam card and code pattern on this page now has a <span class="rsh">Reference sheet</span> line that says which page and section to open, and which names you must already know.</p>
+  <p>Pages and sections are taken from the compiled PDF in the repo. S22 was set with an older version of the sheet, so for S22 questions the pointers tell you where to look on <em>today's</em> sheet, not on the one those students had.</p>
+ </div>
+ <h3>What is on each page</h3>
+ <div class="rpgs"><div class="rpg"><p class="rpn">Page 1</p><p class="rps"><b>General</b>malloc, free, memcpy(dest, src, n), memset, printf, sprintf, strlen, sleep, rand</p><p class="rps"><b>Files</b>open, read, write, close, flock, fcntl + struct flock, inotify_init / add_watch / rm_watch, struct inotify_event, the fopen modes table and the open flags table (O_RDONLY … O_EXCL)</p><p class="rps"><b>Process Management</b>fork, getpid, wait, waitpid, WEXITSTATUS, execlp, exit</p></div><div class="rpg"><p class="rpn">Page 2</p><p class="rps"><b>Signals</b>kill, raise, signal, pause, sigemptyset / sigaddset / …, sigprocmask, pthread_sigmask</p><p class="rps"><b>Message Queues</b>msgget, msgsnd, msgrcv, msgctl</p><p class="rps"><b>Pipes and Shared Memory</b>pipe, shmget, shmat, shmdt, shmctl (IPC_RMID), mmap</p><p class="rps"><b>Network</b>socket, hton*/ntoh*, getaddrinfo, connect, bind, listen, accept, send, recv, struct addrinfo, struct sockaddr_in, then cURL: curl_global_init, curl_easy_*, curl_multi_* up to curl_multi_wait</p></div><div class="rpg"><p class="rpn">Page 3</p><p class="rps"><b>Network (cURL, continued)</b>curl_multi_info_read, struct CURLMsg, curl_multi_fdset / timeout / cleanup, and the curl_easy_setopt options table (CURLOPT_URL, CURLOPT_WRITEFUNCTION, CURLOPT_WRITEDATA, CURLOPT_PRIVATE …)</p><p class="rps"><b>Threads and Concurrency</b>pthread_create / join / detach / exit, mutex, rwlock, sem_init / wait / trywait / post / destroy, pthread_cond_*</p><p class="rps"><b>Atomic Types</b>__sync_fetch_and_add, __sync_bool_compare_and_swap, …</p></div><div class="rpg"><p class="rpn">Page 4</p><p class="rps"><b>Select, Poll</b>select, FD_ZERO / FD_SET / FD_ISSET / FD_CLR, struct timeval, pselect, poll, struct pollfd</p><p class="rps"><b>AIO, Libevent</b>struct aiocb, struct sigevent, union sigval, aio_read / write / error / return / suspend / cancel, lio_listio, event_base_new, event_new, event_add, event_base_dispatch, bufferevent_*</p></div></div>
+ <h3>Question type → where to look</h3>
+ <div class="scroll"><table class="tbl rtbl"><thead><tr><th>Question type</th><th>Open the sheet at</th><th>Not on the sheet: memorize</th><th>Past questions</th></tr></thead><tbody><tr><td><a href="#proc">fork / wait / zombie traces</a></td><td>p1 <i>Process Management</i></td><td><code>WNOHANG</code>; what a zombie is</td><td>S22 Q1a, F24 Q1.1</td></tr><tr><td><a href="#proc">Signal handler, block/unblock</a></td><td>p2 <i>Signals</i></td><td><code>sigaction</code>, <code>SA_SIGINFO</code>, every <code>SIG…</code> name, <code>sigsuspend</code></td><td>F24 Q6.2</td></tr><tr><td><a href="#shm">Shared memory across fork()</a></td><td>p2 <i>Pipes and Shared Memory</i> for shmget/shmat/shmdt/shmctl, then p3 <i>Threads and Concurrency</i> for <code>sem_init</code>, then p1 for fork/wait</td><td>the <code>IPC_CREAT | 0666</code> idiom; that <code>sem_init</code>'s 2nd argument must be 1</td><td>F24 Q2.2, F22 Q4.1, S22 Q1b/f</td></tr><tr><td><a href="#net">Socket server or client</a></td><td>p2 <i>Network</i> (socket, bind, listen, accept, send/recv, htonl/ntohl, struct sockaddr_in), plus p3 for the thread per connection</td><td>which calls a server makes (socket, bind, listen, accept) versus a client (getaddrinfo, socket, connect); the sheet lists them all together with no recipe</td><td>F22 Q3, S22 Q1d/e</td></tr><tr><td><a href="#thr">Thread create/join/detach, passing arguments</a></td><td>p3 <i>Threads and Concurrency</i></td><td><code>pthread_self</code>; the malloc-the-argument habit</td><td>S22 Q2a, F24 Q1.2, Q3.1, Q3.2</td></tr><tr><td><a href="#adv">Semaphore puzzles: barbershop, pizza, readers–writers, bounded buffer</a></td><td>p3 <i>Threads and Concurrency</i> has the call names only</td><td>the whole structure: mutex + counting semaphores, lightswitch, try semantics. Learn them from the pattern library</td><td>F22 Q2.1, F24 Q3.4, S22 Q2d, F24 Q4.1, S22 Q2e, S22 Q4</td></tr><tr><td><a href="#cv">Condition variables</a></td><td>p3 <i>Threads and Concurrency</i> (pthread_cond_wait / signal / broadcast)</td><td><code>PTHREAD_*_INITIALIZER</code>; the <code>while</code> loop around wait</td><td>F22 Q2.3, S22 Q2b, S22 Q5, F24 Q3.3</td></tr><tr><td><a href="#thr">Atomic counters</a></td><td>p3 <i>Atomic Types</i></td><td>nothing</td><td></td></tr><tr><td><a href="#dl">Deadlock: RAG, banker's, recovery</a></td><td>nothing</td><td>everything</td><td>S22 Q2c, F24 Q4.2–4.4</td></tr><tr><td><a href="#byz">Amdahl, Helgrind output, Byzantine/leader election, inode size</a></td><td>nothing</td><td>everything</td><td>S22 Q3, F24 Q2.1, F24 Q5.1/5.2</td></tr><tr><td><a href="#fs">Lock files, fcntl locks, inotify</a></td><td>p1 <i>Files</i> (open flags table, fcntl + struct flock, inotify_* and struct inotify_event)</td><td><code>IN_*</code> masks, <code>F_SETLK</code>/<code>F_SETLKW</code>, <code>access</code>, <code>unlink</code>, open()'s 3rd (mode) argument</td><td>F22 Q2.2</td></tr><tr><td><a href="#sel">select / poll loops</a></td><td>p4 <i>Select, Poll</i></td><td><code>POLLIN</code>, <code>POLLOUT</code>, <code>POLLERR</code>, <code>POLLHUP</code></td><td>S22 Q6</td></tr><tr><td><a href="#curl">cURL easy and multi</a></td><td>bottom of p2 <i>Network</i> (curl_easy_*, curl_multi_* up to curl_multi_wait), then the top of p3 (curl_multi_info_read, struct CURLMsg, the setopt options table)</td><td><code>CURLM_OK</code>, <code>CURL_GLOBAL_ALL</code> (the sheet has <code>CURL_GLOBAL_DEFAULT</code>)</td><td>F22 Q1, F24 Q6.1, S22 Q6</td></tr><tr><td><a href="#aio">POSIX AIO</a></td><td>p4 <i>AIO, Libevent</i> (struct aiocb, struct sigevent, aio_*, lio_listio)</td><td><code>EINPROGRESS</code>, <code>LIO_WAIT</code>/<code>LIO_NOWAIT</code>, <code>LIO_READ</code>/<code>WRITE</code>/<code>NOP</code></td><td>F24 Q6.2, F22 Q4.3</td></tr><tr><td><a href="#lev">libevent</a></td><td>p4 <i>AIO, Libevent</i></td><td>how the calls fit together (the callback type <code>event_callback_fn</code> is on the sheet)</td><td></td></tr></tbody></table></div>
+ <h3 id="ref-memo">Names the answers use that are not on the sheet</h3>
+ <div class="read"><p>Each name below is used in a lecture walkthrough or a worked exam answer on this page but appears nowhere on the sheet. The ones a past exam answer needed come first. If you need one and can't recall it, the sheet won't rescue you. The last column links to where it is used.</p></div>
+ <div class="scroll"><table class="tbl rtbl"><thead><tr><th>Name</th><th>What it means</th><th>Used in</th></tr></thead><tbody><tr><td><code>POLLIN</code></td><td>poll(): "there is data to read"; the bit you set in pollfd.events and test in revents</td><td><a href="#sel">S22 Q6</a>, <a href="#pat-poll">Keep several requests in flight with poll()</a></td></tr><tr><td><code>POLLERR</code></td><td>poll(): error on the fd (revents only)</td><td><a href="#sel">S22 Q6</a>, <a href="#pat-poll">Keep several requests in flight with poll()</a></td></tr><tr><td><code>POLLHUP</code></td><td>poll(): other side hung up (revents only)</td><td><a href="#sel">S22 Q6</a>, <a href="#pat-poll">Keep several requests in flight with poll()</a></td></tr><tr><td><code>IN_DELETE_SELF</code></td><td>inotify mask: the watched file itself was deleted (F22 Q2.2's lock file)</td><td><a href="#fs">F22 Q2.2</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a>, <a href="#pat-lockfile-inotify">Use a lock file, and wait for it with inotify without a lost wakeup</a></td></tr><tr><td><code>sigaction</code></td><td>the full-featured way to install a signal handler (F24 Q6.2 uses it; the sheet only has signal())</td><td><a href="#aio">F24 Q6.2</a>, <a href="#pat-signal">Install a signal handler (signal and sigaction)</a>, <a href="#pat-aio-signal">Get a signal when an AIO request finishes</a></td></tr><tr><td><code>SA_SIGINFO</code></td><td>sigaction flag: the handler takes (int, siginfo_t*, void*) so it can read si_value</td><td><a href="#aio">F24 Q6.2</a>, <a href="#pat-signal">Install a signal handler (signal and sigaction)</a>, <a href="#pat-aio-signal">Get a signal when an AIO request finishes</a></td></tr><tr><td><code>SIGUSR1</code></td><td>user-defined signal 1 (F24 Q6.2's AIO completion signal)</td><td><a href="#aio">F24 Q6.2</a>, <a href="#pat-signal">Install a signal handler (signal and sigaction)</a>, <a href="#pat-aio-signal">Get a signal when an AIO request finishes</a></td></tr><tr><td><code>SIGCHLD</code></td><td>sent to a parent when a child ends</td><td><a href="#proc">F24 Q1.1</a>, <a href="#pat-signal">Install a signal handler (signal and sigaction)</a></td></tr><tr><td><code>WNOHANG</code></td><td>waitpid option: don't block if no child has finished</td><td><a href="#proc">F24 Q1.1</a>, <a href="#pat-fork-wait">Fork a child, then reap it with wait</a></td></tr><tr><td><code>pthread_self</code></td><td>returns the calling thread's own id (S22 Q2a: pthread_detach(pthread_self()))</td><td><a href="#thr">S22 Q2a</a>, <a href="#pat-thread-detach">Detach a thread nobody will join, and let main end without killing it</a></td></tr><tr><td><code>access</code></td><td>check whether a file exists: access(name, F_OK) == 0</td><td><a href="#fs">F22 Q2.2</a>, <a href="#pat-lockfile-inotify">Use a lock file, and wait for it with inotify without a lost wakeup</a></td></tr><tr><td><code>perror</code></td><td>print a message plus the errno text</td><td><a href="#aio">F24 Q6.2</a>, <a href="#pat-ckey">C notation key: read any line of exam code</a>, <a href="#pat-fileio">Open, read, write and close a file descriptor</a></td></tr><tr><td><code>usleep</code></td><td>sleep in microseconds</td><td><a href="#cv">S22 Q5</a></td></tr><tr><td><code>EINVAL</code></td><td>invalid argument</td><td><a href="#fs">F22 Q2.2</a>, <a href="#aio">F24 Q6.2</a></td></tr><tr><td><code>EBADF</code></td><td>bad file descriptor</td><td><a href="#curl">F24 Q6.1</a></td></tr><tr><td><code>IN_MODIFY</code></td><td>inotify mask: file contents changed</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>IN_CREATE</code></td><td>inotify mask: a file was created in a watched directory</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>IN_DELETE</code></td><td>inotify mask: a file in a watched directory was deleted</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>IN_CLOSE_WRITE</code></td><td>inotify mask: a file opened for writing was closed</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>IN_ACCESS</code></td><td>inotify mask: file was read</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>IN_ATTRIB</code></td><td>inotify mask: metadata changed</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>IN_OPEN</code></td><td>inotify mask: file was opened</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>IN_ALL_EVENTS</code></td><td>inotify mask: every event</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>F_SETLK</code></td><td>fcntl command: take/release a lock, fail at once if busy</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-fcntl-lock">Lock a file (or part of one) with fcntl or flock</a></td></tr><tr><td><code>F_SETLKW</code></td><td>fcntl command: take a lock, wait (W) until free</td><td><a href="#fs">File systems: inodes, file locks and inotify</a>, <a href="#pat-fcntl-lock">Lock a file (or part of one) with fcntl or flock</a></td></tr><tr><td><code>F_SETFL</code></td><td>fcntl command: set file status flags (e.g. O_NONBLOCK)</td><td><a href="#sel">select() and poll(): one thread, many sockets</a></td></tr><tr><td><code>O_NONBLOCK</code></td><td>open/fcntl flag: calls return at once instead of blocking</td><td><a href="#sel">select() and poll(): one thread, many sockets</a>, <a href="#aio">POSIX AIO: start the I/O now, find out later</a>, <a href="#pat-fileio">Open, read, write and close a file descriptor</a></td></tr><tr><td><code>SIGINT</code></td><td>Ctrl-C</td><td><a href="#proc">Processes, fork, zombies and signals</a>, <a href="#pat-signal">Install a signal handler (signal and sigaction)</a></td></tr><tr><td><code>SIGTERM</code></td><td>polite "please terminate"</td><td><a href="#proc">Processes, fork, zombies and signals</a></td></tr><tr><td><code>SIGKILL</code></td><td>uncatchable kill</td><td><a href="#proc">Processes, fork, zombies and signals</a></td></tr><tr><td><code>sigsuspend</code></td><td>atomically unblock signals and wait (fix for the pause() race)</td><td><a href="#proc">Processes, fork, zombies and signals</a>, <a href="#pat-signal">Install a signal handler (signal and sigaction)</a></td></tr><tr><td><code>EINPROGRESS</code></td><td>aio_error() result while the request is still running</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a>, <a href="#pat-aio-read">Start a read with aio_read, do other work, then collect it</a></td></tr><tr><td><code>EAGAIN</code></td><td>"try again": e.g. sem_trywait found 0, non-blocking call would block</td><td><a href="#sel">select() and poll(): one thread, many sockets</a>, <a href="#pat-sem-api">Create and use a semaphore</a>, <a href="#pat-fcntl-lock">Lock a file (or part of one) with fcntl or flock</a></td></tr><tr><td><code>EWOULDBLOCK</code></td><td>same meaning as EAGAIN for sockets</td><td><a href="#sel">select() and poll(): one thread, many sockets</a></td></tr><tr><td><code>LIO_WAIT</code></td><td>lio_listio mode: block until every request is done</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a>, <a href="#pat-lio">Submit several AIO requests at once with lio_listio</a></td></tr><tr><td><code>LIO_NOWAIT</code></td><td>lio_listio mode: return at once</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a>, <a href="#pat-lio">Submit several AIO requests at once with lio_listio</a></td></tr><tr><td><code>LIO_READ</code></td><td>aio_lio_opcode: this entry is a read</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a>, <a href="#pat-aio-read">Start a read with aio_read, do other work, then collect it</a>, <a href="#pat-lio">Submit several AIO requests at once with lio_listio</a></td></tr><tr><td><code>LIO_WRITE</code></td><td>aio_lio_opcode: this entry is a write</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a>, <a href="#pat-aio-read">Start a read with aio_read, do other work, then collect it</a>, <a href="#pat-lio">Submit several AIO requests at once with lio_listio</a></td></tr><tr><td><code>LIO_NOP</code></td><td>aio_lio_opcode: skip this entry</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a>, <a href="#pat-aio-read">Start a read with aio_read, do other work, then collect it</a>, <a href="#pat-lio">Submit several AIO requests at once with lio_listio</a></td></tr><tr><td><code>PTHREAD_MUTEX_INITIALIZER</code></td><td>static initializer instead of pthread_mutex_init</td><td><a href="#sem">Race conditions, atomics and semaphores</a>, <a href="#pat-mutex">Protect a shared variable with a mutex</a>, <a href="#pat-cv-wait">Sleep until a condition is true (condition variable)</a></td></tr><tr><td><code>IPC_NOWAIT</code></td><td>message-queue flag: don't block</td><td><a href="#shm">Pipes, message queues and shared memory</a></td></tr><tr><td><code>AIO_ALLDONE</code></td><td>aio_cancel result: already finished</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a></td></tr><tr><td><code>AIO_CANCELED</code></td><td>aio_cancel result: cancelled</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a></td></tr><tr><td><code>AIO_NOTCANCELED</code></td><td>aio_cancel result: still running</td><td><a href="#aio">POSIX AIO: start the I/O now, find out later</a></td></tr></tbody></table></div>
+ <h4>Lower priority: names that appear only in the pattern library</h4>
+ <div class="read"><p>Only the pattern cards use these, mostly as alternatives or in reference lists. Recognize them; memorize them only if you have time left.</p></div>
+ <div class="scroll"><table class="tbl rtbl"><thead><tr><th>Name</th><th>What it means</th><th>Used in</th></tr></thead><tbody><tr><td><code>POLLOUT</code></td><td>poll(): ready to write</td><td><a href="#pat-poll">Keep several requests in flight with poll()</a></td></tr><tr><td><code>POLLPRI</code></td><td>poll(): urgent data</td><td><a href="#pat-poll">Keep several requests in flight with poll()</a></td></tr><tr><td><code>IN_CLOSE_NOWRITE</code></td><td>inotify mask: read-only file closed</td><td><a href="#pat-inotify">Wait for a file to change with inotify</a></td></tr><tr><td><code>LOCK_NB</code></td><td>flock flag: don't block (combine with LOCK_EX)</td><td><a href="#pat-fcntl-lock">Lock a file (or part of one) with fcntl or flock</a></td></tr><tr><td><code>SIGUSR2</code></td><td>user-defined signal 2</td><td><a href="#pat-signal">Install a signal handler (signal and sigaction)</a></td></tr><tr><td><code>SIGALRM</code></td><td>timer signal</td><td><a href="#pat-signal">Install a signal handler (signal and sigaction)</a></td></tr><tr><td><code>SIG_IGN</code></td><td>signal(): ignore this signal</td><td><a href="#pat-signal">Install a signal handler (signal and sigaction)</a></td></tr><tr><td><code>SIG_DFL</code></td><td>signal(): default action</td><td><a href="#pat-signal">Install a signal handler (signal and sigaction)</a></td></tr><tr><td><code>SIG_ERR</code></td><td>signal()'s error return</td><td><a href="#pat-signal">Install a signal handler (signal and sigaction)</a></td></tr><tr><td><code>PTHREAD_COND_INITIALIZER</code></td><td>static initializer instead of pthread_cond_init</td><td><a href="#pat-cv-wait">Sleep until a condition is true (condition variable)</a></td></tr><tr><td><code>F_OK</code></td><td>access() mode: test for existence</td><td><a href="#pat-lockfile-inotify">Use a lock file, and wait for it with inotify without a lost wakeup</a></td></tr><tr><td><code>unlink</code></td><td>delete a file by name (same effect as remove())</td><td><a href="#pat-lockfile-inotify">Use a lock file, and wait for it with inotify without a lost wakeup</a></td></tr><tr><td><code>CURL_GLOBAL_ALL</code></td><td>curl_global_init flag (CURL_GLOBAL_DEFAULT is on the sheet)</td><td><a href="#pat-curl-easy">Download one URL with the cURL easy interface</a></td></tr><tr><td><code>CURLM_OK</code></td><td>CURLMcode meaning success</td><td><a href="#pat-curl-multi">Download many URLs at once with cURL multi</a></td></tr><tr><td><code>EBUSY</code></td><td>resource busy (e.g. trylock failed)</td><td><a href="#pat-mutex">Protect a shared variable with a mutex</a></td></tr><tr><td><code>EACCES</code></td><td>permission denied</td><td><a href="#pat-fcntl-lock">Lock a file (or part of one) with fcntl or flock</a></td></tr></tbody></table></div>
+ <h3>Lines on the sheet that can mislead you</h3>
+ <ul class="rtrip"><li><p><b><code>sem_init(sem, shared, value)</code> says “0 for shared OK”.</b></p><p>That is true for threads only. Between processes (a semaphore living in shared memory after <code>fork()</code>) the second argument must be <b>1</b>. F24 Q2.2 and F22 Q4.1 both need 1.</p></li><li><p><b><code>int open(const char *filename, int flags)</code> shows two arguments.</b></p><p>With <code>O_CREAT</code> you must pass a third, the permissions: <code>open(name, O_WRONLY | O_CREAT, 0644)</code>. The sheet never shows it. F22 Q2.2's key misses it too.</p></li><li><p><b><code>memcpy(void *destination, const void *source, size_t num_bytes)</code></b></p><p>Destination comes first. The sheet settles the F24 Q6.1 argument: <code>memcpy(p, d, …)</code> copies <i>into</i> <code>p</code>, so the order in that question is right.</p></li><li><p><b><code>shmget</code>: “shmflag = UNIX permissions, can combine with IPC_CREAT”.</b></p><p>In code that means <code>IPC_CREAT | 0666</code> (or 0600). Writing only <code>IPC_CREAT</code> creates a segment nobody may attach.</p></li><li><p><b><code>waitpid(pid, &amp;status, options)</code> says “0 for options fine”.</b></p><p>0 blocks. To reap zombies without blocking you need <code>WNOHANG</code>, which is not on the sheet.</p></li><li><p><b><code>inotify_rm_watch(int fd, uint32_t wd)</code></b></p><p><code>fd</code> is the descriptor from <code>inotify_init()</code>, not the watched file's descriptor. F22's key passes the lock file's fd.</p></li><li><p><b>Only <code>signal()</code> is listed.</b></p><p>F24 Q6.2's answer installs a handler with <code>sigaction</code> and <code>SA_SIGINFO</code> to read the AIO pointer. Neither is on the sheet. Learn it from the <a href="#pat-signal">signal pattern</a>.</p></li><li><p><b><code>CURLINFO_PRIVATE (char**)</code></b></p><p>Pass the <i>address</i> of your pointer: <code>curl_easy_getinfo(h, CURLINFO_PRIVATE, &amp;p)</code>. Passing <code>p</code> itself still compiles, because the function takes <code>...</code>, and then fails at run time.</p></li><li><p><b>The cURL block is split across pages 2 and 3.</b></p><p><code>curl_multi_wait</code> ends page 2; <code>curl_multi_info_read</code> and the <code>CURLMsg</code> struct start page 3. Look on both pages before deciding something is missing.</p></li></ul>
+</div></section>
 <section class="topic band" id="proc"><div class="wrap">
  <div class="th">
   <div><p class="lecs"><span>L04</span><span>L05</span><span>L06</span></p><h2>Processes, fork, zombies and signals</h2></div>
@@ -2270,6 +2358,7 @@ void run( evutil_socket_t sock ) {
  </div>
  <div class="read">
   <p class="lede">A process is a program in execution, and the OS tracks each one in a Process Control Block until its parent collects its exit status. Finals test this in two ways. One is short-answer questions on <strong>zombies</strong> (F24 Q1.1 was 5 marks, S22 Q1a was 1). The other is fork mechanics hiding inside bigger questions: who runs which branch, what gets copied, and who has to call <code>wait</code> (F24 Q2.2 and S22 Q1b, both worked in <a href="#shm">Shared memory</a>).</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>Files</i>; p1 <i>General</i>; p1 <i>Process Management</i>; p2 <i>Signals</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>A process is the program plus its state plus its resources</h3>
   <p>The notes define a process as three things: the program's instructions and data, its current state, and the resources it needs to run. The OS keeps all of it in a <strong>Process Control Block</strong> (PCB). The PCB holds an identifier (the pid), state, priority, a saved program counter and registers (saved only when the process is switched out), memory pointers, I/O status and accounting information. Two running copies of Word are two processes with two PCBs.</p>
@@ -2403,7 +2492,8 @@ while ( waitpid( -1, NULL, WNOHANG ) &gt; 0 ) {
 
  <article class="exam">
   <header><span class="xtag">S22 Q1a</span><span class="xm">1 mark</span><h4>What is a zombie process?</h4></header>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Process Management: <code>wait</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>A process that has <strong>terminated</strong> but whose return value <strong>has not yet been collected</strong> by its parent with <code>wait()</code>. Both halves are needed for the mark: "dead process" alone isn't enough.</p>
   </div>
  </article>
@@ -2411,7 +2501,8 @@ while ( waitpid( -1, NULL, WNOHANG ) &gt; 0 ) {
  <article class="exam">
   <header><span class="xtag">F24 Q1.1</span><span class="xm">5 marks</span><h4>Zombies pile up until the app shuts down: is that a problem?</h4></header>
   <div class="xq"><p>Zombie processes build up while the application runs and disappear only when it shuts down. Alex says the application has to change; Dana says nothing is wrong. Who is correct? Your answer should cover what zombie processes are, where they come from, and how they could be cleaned up.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Process Management: <code>waitpid</code><code>fork</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>WNOHANG</code><code>SIGCHLD</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>The key accepts either side with a justification. The marks go for the three things the question lists, so make sure each one appears.</p>
    <ol>
     <li><strong>What they are.</strong> Child processes that have terminated but whose exit status the parent has not collected with <code>wait</code>/<code>waitpid</code>.</li>
@@ -2505,6 +2596,7 @@ sigprocmask( SIG_SETMASK, &amp;old, NULL );</code></pre></div>
  </div>
  <div class="read">
   <p class="lede">A socket is a file descriptor whose bytes travel over the network. Finals test it three ways. One is short "why" questions about the API (S22 Q1d on <code>getaddrinfo</code>'s <code>**</code>, Q1e on why one send can need many receives). Another is writing a server loop from memory: F22 Q3 was 17 marks for <code>accept</code>, a detached thread per connection, and <code>recv</code>/<code>send</code> with byte-order conversion. The third is socket code mixed with <code>select()</code>, as in S19 Q7.1, covered under <a href="#sel">select/poll</a>. cURL basics from L08 are under <a href="#curl">cURL</a>.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>Files</i>; p1 <i>General</i>; p2 <i>Network</i>; p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>A stream socket is a phone call; a datagram is a letter</h3>
   <p><code>socket()</code> creates a socket and returns an <code>int</code>: a <strong>file descriptor</strong>, the same kind of number <code>open()</code> gives you for a file. You send and receive through it, and close it with plain <code>close()</code>, like any other file. It takes three arguments, and you fill each one with a named constant (a <code>#define</code> from the system headers, really just a number with a readable name):</p>
@@ -2643,7 +2735,8 @@ freeaddrinfo( res );                    <b class="n">5</b></code></pre></div>
 
  <article class="exam">
   <header><span class="xtag">S22 Q1d</span><span class="xm">2 marks</span><h4>Why is the last parameter of getaddrinfo() a struct addrinfo **?</h4></header>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p2</b> Network: <code>getaddrinfo</code><code>addrinfo</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>A domain name can resolve to several IP addresses, so <code>getaddrinfo</code> allocates a <strong>linked list</strong> of results. It returns the list by storing a pointer to the first node in the caller's <code>struct addrinfo*</code>, and to modify the caller's pointer it must receive that pointer's address, hence <code>**</code>.</p>
    <p class="scheme"><b>Where the marks go:</b> the official answer is "returns a pointer to the first node in a linked list of addresses". Saying both "list" and "pointer to the caller's pointer so the function can set it" covers both marks.</p>
   </div>
@@ -2698,7 +2791,8 @@ freeaddrinfo( res );                    <b class="n">5</b></code></pre></div>
 
  <article class="exam">
   <header><span class="xtag">S22 Q1e</span><span class="xm">1 mark</span><h4>Why can one write to a socket need several reads at the other end?</h4></header>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>The protocol layers (TCP, IP, the link layer) may divide the data into smaller units for delivery, and <code>recv</code> returns whatever has arrived so far. One <code>send</code> can therefore show up as several partial <code>recv</code>s.</p>
   </div>
  </article>
@@ -2741,7 +2835,8 @@ void loop( int socket ) {
 }
 int get_current_price( int service_id );</code></pre></div>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>close</code></span><span class="rp"><b>p1</b> General: <code>malloc</code><code>free</code></span><span class="rp"><b>p2</b> Network: <code>socket</code><code>accept</code><code>recv</code><code>ntohl</code><code>htonl</code><code>send</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_detach</code><code>pthread_t</code><code>pthread_create</code><code>pthread_exit</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>The loop needs four concepts from above. <code>accept</code> gives a new socket per client. That socket goes to the thread through a <em>heap</em> copy, so the next <code>accept</code> can't overwrite it. <code>pthread_detach</code> means no one joins. Inside the thread, both 4-byte integers cross the wire, so both get converted.</p>
    <div class="code"><div class="ch"><span>Model answer</span></div><pre><code>void loop( int socket ) {
   while ( !quit ) {
@@ -2797,6 +2892,7 @@ void* handle_request( void* a ) {
  </div>
  <div class="read">
   <p class="lede">This section covers how two processes on the same machine exchange data. Finals ask it two ways. Short answers compare the mechanisms: pipes vs shared memory (S22 Q1c), why you must remove a segment (Q1f), and which pages are shared after a fork (Q1b). Long questions have you write the setup code: <code>shmget</code>, <code>shmat</code>, semaphores <em>inside</em> the segment, then <code>fork</code>. That was F24 Q2.2 (15 marks) and F22 Q4.1 (15 marks). The code is short and the marks go to specific lines, so learn those lines exactly.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>Files</i>; p1 <i>General</i>; p2 <i>Message Queues</i>; p2 <i>Pipes and Shared Memory</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>A pipe is a one-way kernel buffer with two file descriptors</h3>
   <p><code>pipe(fd)</code> creates a circular buffer in kernel memory and gives you two descriptors: <code>fd[0]</code> is the <strong>read end</strong> and <code>fd[1]</code> is the <strong>write end</strong>. Call it <em>before</em> <code>fork</code> and both processes inherit both ends. Each side then closes the end it doesn't use. The pipe carries a byte stream, so the receiver needs a terminator or a length to know where a message ends. A plain pipe is <mark>one-directional</mark> (two-way talk needs two pipes) and exists only while the processes use it. A <strong>named pipe</strong> (<code>mkfifo</code>) has a name on disk, so unrelated processes can open it, and it outlives its creator.</p>
@@ -2973,7 +3069,8 @@ if ( pid &gt; 0 ) {            /* parent */
 8   shmctl( shmid, IPC_RMID, NULL );
 9 }</code></pre></div>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Process Management: <code>fork</code></span><span class="rp"><b>p2</b> Pipes and Shared Memory: <code>shmget</code><code>IPC_PRIVATE</code><code>IPC_CREAT</code><code>shmat</code><code>shmctl</code><code>IPC_RMID</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Use the widget above, which steps through the same four states. The answer comes down to two rules: pages are shared until written (copy-on-write), and a <code>shmat</code> segment is shared regardless.</p>
    <div class="scroll"><table class="tbl">
     <thead><tr><th>Segment</th><th>After line 5</th><th>After line 8</th><th>Why</th></tr></thead>
@@ -3004,7 +3101,8 @@ if ( pid &gt; 0 ) {            /* parent */
 
  <article class="exam">
   <header><span class="xtag">S22 Q1c</span><span class="xm">2 marks</span><h4>One advantage and one disadvantage of pipes compared with shared memory</h4></header>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p><strong>Advantage:</strong> implicit synchronization. The reader blocks until data is there and the kernel handles the buffer, so you need no semaphores and can't race on the bytes.</p>
    <p><strong>Disadvantage:</strong> slower, because every byte goes through the kernel with a system call per read or write. It's also simplex: one direction only, so two-way traffic needs a second pipe. Either point earns the mark.</p>
   </div>
@@ -3012,7 +3110,8 @@ if ( pid &gt; 0 ) {            /* parent */
 
  <article class="exam">
   <header><span class="xtag">S22 Q1f</span><span class="xm">2 marks</span><h4>Why is it important for an application to remove shared memory when it's done?</h4></header>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p2</b> Pipes and Shared Memory: <code>shmctl</code><code>IPC_RMID</code><code>shmget</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Shared memory is <strong>persistent</strong>. Unlike heap memory, it is not freed when the process exits. It stays until someone calls <code>shmctl(…, IPC_RMID, …)</code> or the machine reboots. Leaked segments use up the kernel's limited shared-memory space, so later <code>shmget</code> requests can fail.</p>
   </div>
  </article>
@@ -3047,7 +3146,8 @@ if ( pid &gt; 0 ) {            /* parent */
 void consume_item( );
 void produce_item( );</code></pre></div>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Process Management: <code>fork</code></span><span class="rp"><b>p2</b> Pipes and Shared Memory: <code>shmget</code><code>IPC_PRIVATE</code><code>IPC_CREAT</code><code>shmat</code><code>shmdt</code><code>shmctl</code><code>IPC_RMID</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_init</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Follow the recipe: create a segment the size of the whole struct, attach it, initialize both semaphores as process-shared with the bounded-buffer starting values (no items yet, every slot free), fork, then split into the two loops. The wait/post calls are already inside the given functions, so you don't write them.</p>
    <div class="code"><div class="ch"><span>Model answer</span></div><pre><code>shared_buf* buf;  /* global so produce_item/consume_item can reach it */
 
@@ -3094,7 +3194,8 @@ typedef struct {
   void* mem;
 } shmem;</code></pre></div>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>malloc</code><code>memset</code></span><span class="rp"><b>p2</b> Pipes and Shared Memory: <code>IPC_PRIVATE</code><code>shmget</code><code>IPC_CREAT</code><code>shmat</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_init</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>This is the F24 recipe split across three functions. The struct needs a <code>spaces</code>/<code>items</code> semaphore pair, because the consumer must block when the buffer is empty and the producer when it's full. The array goes in the struct so everything is in one segment.</p>
    <div class="code"><div class="ch"><span>Model answer</span></div><pre><code>typedef struct {
   sem_t spaces;
@@ -3141,6 +3242,7 @@ void initialize_shared( shared* s ) {
  </div>
  <div class="read">
   <p class="lede">A thread is a second line of execution inside the same process: it has its own stack and registers, and shares everything else. Every final has asked about threads. The questions come in four shapes: why each thread needs its own stack and what goes wrong when you hand a thread a pointer into yours (F24 Q1.2), what happens to a thread when <code>main</code> ends (S22 Q2a), Amdahl arithmetic (S22 Q3), and reasoning about output order and lock cost (F24 Q3.1, Q3.2).</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>General</i>; p1 <i>Process Management</i>; p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>A thread is a program counter and a stack inside a shared process</h3>
   <p>A process is the executable, its data, and its execution context (open files, allocated resources). It starts with one thread, the one running <code>main</code>, and that thread can create more. The lecture lists exactly what each thread owns on its own:</p>
@@ -3352,7 +3454,8 @@ int main( int argc, char** argv ) {
     /* The rest of p's initialization is not shown, but assume it's valid */
     pthread_create( &amp;threads[i], NULL, function, &amp;p );
 }</code></pre></div></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>malloc</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_create</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p><b>Part i.</b> The stack holds a thread's local variables and its call context: one frame per active call, containing locals, saved registers and the return address, with the stack pointer marking the top. Threads run different call sequences at the same time. If they shared one stack they would push and pop frames on top of each other, overwrite each other's locals and return addresses, and move the stack pointer out from under each other. The stack only works as a record of a single sequence of calls, so each thread needs its own.</p>
    <p><b>Part ii.</b> <code>p</code> is a <mark>stack-allocated local in <code>main</code>'s loop, and every thread is given its address</mark>. There are two consequences, and you need at least one of them plus the fix:</p>
    <figure class="dia wide"><svg viewBox="0 0 720 230" role="img" aria-label="All four threads hold the address of the same stack slot p, which main overwrites each iteration and which goes out of scope after the loop.">
@@ -3397,7 +3500,8 @@ int main(int argc, char *argv[]) {
   pthread_t tid;
   pthread_create(&amp;tid, NULL, slowPrint, NULL);
 }</code></pre></div></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>sleep</code><code>printf</code></span><span class="rp"><b>p1</b> Process Management: <code>exit</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_detach</code><code>pthread_t</code><code>pthread_create</code><code>pthread_exit</code><code>pthread_join</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>pthread_self</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Apply the lifecycle rule from the bottom row of the timeline: <code>main</code> falls off its end right after creating the thread, which is <code>exit()</code>, and the whole process (including the sleeping thread) is torn down before the <code>sleep(1)</code> finishes.</p>
    <div class="code"><div class="ch"><span>Add one line at the end of main</span></div><pre><code>  pthread_create(&amp;tid, NULL, slowPrint, NULL);
 <span class="good">  pthread_exit(0);     /* main thread ends; process lives on until slowPrint ends */</span>
@@ -3419,7 +3523,8 @@ int main(int argc, char *argv[]) {
   writeResultToFile(argv[3]);
 }</code></pre></div>
   <p>With <code>amdahl 1 input.dat result.dat</code> total time is 10 s, of which <code>processData()</code> takes 9 s. (a, 2) Speedup for n = 3? (b, 2) Assuming <code>processData()</code> parallelizes perfectly, the maximum speedup? (c, 1) If creating and joining threads costs 0.01 s per thread, the new speedup equation? (d, 1) For which n is that maximized?</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>atoi</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_t</code><code>pthread_create</code><code>pthread_join</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Read the times off the program: reading the file and writing the result are serial (1 s); <code>processData</code> is the parallel part (9 s). So S = 1 ⁄ 10 = 0.1.</p>
    <ol>
     <li><b>(a)</b> T(3) = 1 + 9 ⁄ 3 = 4 s, so speedup = 10 ⁄ 4 = <b>2.5</b>.</li>
@@ -3435,7 +3540,8 @@ int main(int argc, char *argv[]) {
  <article class="exam">
   <header><span class="xtag">F24 Q3.1</span><span class="xm">4 marks</span><h4>World, Hello</h4></header>
   <div class="xq"><p>A server builds "Hello, world!" by splitting it among up to 13 threads; each computes its part, then immediately prints it. A run printed <code>world!Hello, Hello, Hello, world! world!world!Hello</code>. (1, 1 mark) Why is the output not "Hello, world!"? (2, 3 marks) Can you fix this while keeping the benefits of multithreading? Discuss.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>printf</code><code>free</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_wait</code><code>sem_post</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p><b>Part 1.</b> We have no guarantee about when each thread runs or finishes. Each thread prints as soon as its own computation is done, so the parts come out in completion order, which the scheduler decides.</p>
    <p><b>Part 2.</b> The key accepts either answer with a reasonable justification. The strongest answer is <mark>yes: keep the computation parallel and serialize only the printing</mark>, using the signalling pattern from L14 chained across threads:</p>
    <figure class="dia wide"><svg viewBox="0 0 720 200" role="img" aria-label="Four threads compute in parallel for different lengths of time, then print one after another in order; threads that finish early wait their turn.">
@@ -3481,7 +3587,8 @@ for ( int i = 0; i &lt; NUM_THREADS; i++ ) {
   pthread_mutex_unlock( &amp;lock );
 }</code></pre></div></div>
   <p>(1, 3 marks) Do both produce correct results? Justify. (2, 2 marks) If both are correct, which is likely faster and why; otherwise what must change?</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>free</code><code>malloc</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_join</code><code>pthread_mutex_lock</code><code>pthread_mutex_unlock</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p><b>Part 1: yes, both are correct.</b> Approach 1 has no shared write at all during the computation: each thread counts into its own local, returns a pointer to it, and only <code>main</code> touches <code>total</code>, after each join. Approach 2 does share <code>total</code>, but every <code>total++</code> (a read-modify-write) happens inside the mutex, so no increment is lost. Addition is commutative, so the order the counts arrive in doesn't matter.</p>
    <p><b>Part 2: approach 1 is faster.</b> Approach 2 takes the lock once per solution found. That is thousands of lock and unlock calls, and every time two threads find solutions close together one of them blocks and has to be woken. In Amdahl terms the critical section is serial work. Approach 1 never makes a thread block on another; the only coordination is <code>n</code> joins at the end.</p>
    <div class="why"><b>A nit the key ignores</b><p><code>pthread_join</code> wants a <code>void**</code>; passing <code>&amp;c</code> with <code>int* c</code> compiles with a warning. Cleaner: <code>void* c; pthread_join(threads[i], &amp;c); total += *(int*)c; free(c);</code>, assuming the thread returned a <code>malloc</code>'d count.</p></div>
@@ -3499,6 +3606,7 @@ for ( int i = 0; i &lt; NUM_THREADS; i++ ) {
  </div>
  <div class="read">
   <p class="lede">This is the single heaviest topic on the final, and it underlies the other big ones: producer–consumer, barbershop, pizza and the Lab 3 shared buffer are all built from the semaphore patterns in L14. On its own it shows up as semaphore traces (S22 Q2e), "fix this code with semaphores" (S22 Q4's sieve), and every <code>sem_init</code> you write in a shared-memory question. If you can say what each semaphore's value <em>means</em>, the rest of the course gets much easier.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>General</i>; p3 <i>Atomic Types</i>; p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>count++ is three steps, and a switch between them loses an update</h3>
   <p>The OS decides when threads switch, and it doesn't care whether the moment is convenient. A statement like <code>count++</code> looks like one step but compiles to three: <strong>read</strong> the value, <strong>add</strong> one, <strong>write</strong> it back. L12's example is an event counter with a reset button handled by an interrupt:</p>
@@ -3683,7 +3791,8 @@ wait sem2           wait sem1           wait sem1
 wait sem3           wait sem3           wait sem2
 print "B1"          print "B2"          print "B3"</code></pre></div>
   <p>What are all of the possible values of sem1 after printing "A1 A2 A3 B1"?</p></div>
-  <div class="xa"><p class="xa-h">Worked answer: 0, 1 or 2</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer: 0, 1 or 2</p>
    <p>Don't simulate every interleaving. <mark>Count the posts and waits on sem1 that must, can, or can't have happened</mark> by the time the output reads exactly "A1 A2 A3 B1".</p>
    <ol>
     <li><b>Posts on sem1.</b> Only thread 1 posts sem1, twice. Both posts come before its <code>print "B1"</code> in its own code, and B1 has printed, so <b>exactly 2 posts</b> have happened.</li>
@@ -3756,7 +3865,8 @@ int main() {
       while(!done);
     }
 }</code></pre></div></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>malloc</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_post</code><code>sem_wait</code><code>sem_init</code><code>pthread_create</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p><b>Diagnose with patterns.</b> Each round is two signals. <code>main</code> tells the workers "go: factor is ready", and every worker tells <code>main</code> "done with my slice". With one worker, a boolean (busy-waited) sort of works. With ten, <code>done = true</code> from the <em>first</em> finisher releases <code>main</code> while nine threads are still sieving, and <code>main</code> then changes <code>factor</code> under them. <code>go = false</code> from the first finisher can also clear the flag before slower threads ever saw it. On top of that, the flags are racy shared variables and the spinning wastes CPU.</p>
    <p><b>Fix.</b> Replace each boolean with the signalling pattern, and count to ten where there are ten signals:</p>
    <div class="code"><div class="ch"><span>Model answer (changes highlighted)</span></div><pre><code><span class="good">sem_t go[N_THREAD];   /* one "go" per worker, init 0 */</span>
@@ -3816,6 +3926,7 @@ int main() {
  </div>
  <div class="read">
   <p class="lede">A fixed-size buffer, threads (or processes) that put items in, and threads that take them out. It's the most common synchronization problem, and F22 built a quarter of its exam on it: Q4.2 has you write the producer and consumer threads (15 marks), and Q1 asks you to redesign Lab 3's buffer (10 marks). F24 Q2.2 runs the same pattern across <code>fork</code> and shared memory, and S22 Q2b redoes it with a condition variable. One template covers all of them.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>General</i>; p1 <i>Process Management</i>; p3 <i>Network (cURL, continued)</i>; p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>Two rules, and one counting semaphore to enforce each</h3>
   <p>The buffer has capacity <code>BUFFER_SIZE</code>. A producer must not write into a full buffer, and a consumer must not read from an empty one. L15 builds the solution in three steps:</p>
@@ -4000,7 +4111,8 @@ typedef struct {
   log_msg messages[ARRAY_SIZE];
 } shared;</code></pre></div>
   <p>The producer gets events from <code>log_msg get_next_event()</code> and adds them to shared memory. The consumer takes items out and calls <code>void write_to_log_file(int fd, char* log_line, int log_line_length)</code>, which (Q4.3) writes asynchronously with AIO and frees the line when the write completes. Complete <code>producer</code> and <code>consumer</code>; each starts with <code>shared* s = (shared*) arg;</code>, the producer has <code>int current = 0;</code> and loops <code>while(!quit)</code>.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>memcpy</code><code>malloc</code><code>free</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_t</code><code>sem_wait</code><code>sem_post</code><code>pthread_exit</code><code>sem_init</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>This is version 2 from above: <mark>exactly one producer and one consumer, so no mutex is needed</mark>. Each side owns its own index (<code>current</code>) as a local variable. The two decisions that need thought are where data gets copied, and when.</p>
    <div class="code"><div class="ch"><span>Model answer</span></div><pre><code>void* producer( void* arg ) {
   shared* s = (shared*) arg;
@@ -4066,7 +4178,8 @@ void* consumer( void* arg ) {
    <line class="ln dash" x1="490" y1="47" x2="436" y2="70" marker-end="url(#pc-ar3)"/><line class="ln dash" x1="490" y1="123" x2="436" y2="100" marker-end="url(#pc-ar3)"/>
   </svg></figure>
   <p>Identify one memory inefficiency of this design and propose a better approach. Use a diagram to illustrate your design and pseudocode to explain the synchronization that controls access to the shared buffer.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>memcpy</code></span><span class="rp"><b>p3</b> Network (cURL, continued): <code>CURLOPT_WRITEDATA</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p><b>The inefficiency.</b> Every producer keeps a private, strip-sized <code>RECV_BUF</code> on top of the shared buffer, so the same data sits in memory twice (once per producer, plus the slot). Every strip also costs an extra full <code>memcpy</code> from the local buffer into the shared one. Either of these is the "one inefficiency".</p>
    <p><b>The better approach.</b> <mark>Download straight into a slot of the shared buffer</mark> by pointing cURL's <code>CURLOPT_WRITEDATA</code> at the slot. The catch is that a download is slow, so a producer must <em>not</em> hold the buffer lock while it fills its slot, or producers can't download in parallel. The fix is one level of indirection: keep the slots fixed and move small <em>slot indices</em> between two shared stacks, "free" and "full". A producer takes ownership of a free slot, fills it without any lock held, then publishes the index as full.</p>
    <figure class="dia wide"><svg viewBox="0 0 720 270" role="img" aria-label="Producers pop a free slot index, download directly into that slot, and push the index onto the full stack; consumers pop full indices, process the slot, and push the index back onto the free stack.">
@@ -4126,6 +4239,7 @@ Consumer:
  </div>
  <div class="read">
   <p class="lede">Many threads may read shared data at once, but a writer needs the data to itself. It has only been tested once, as a 3-mark deadlock question on F24 (Q4.1). The two ideas worth having are the <strong>light switch</strong> and the difference between <strong>starvation</strong> and <strong>deadlock</strong>.</p>
+  <p class="rsec"><b>Reference sheet:</b> p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
   <h3>The first reader in locks the room; the last reader out unlocks it</h3>
   <p>The rules: any number of readers can be in the critical section together, and a writer can enter only when nobody (reader or writer) is in it. A plain mutex would be correct but would make readers queue for no reason. L16 uses a counter <code>readers</code>, a <code>mutex</code> protecting it, and a semaphore <code>roomEmpty</code> (initialized to 1):</p>
  </div>
@@ -4167,7 +4281,8 @@ post( mutex )</code></pre></div>
  <article class="exam">
   <header><span class="xtag">F24 Q4.1</span><span class="xm">3 marks</span><h4>One writer, ten readers: can it deadlock?</h4></header>
   <div class="xq"><p>Suppose a system has only ever one writer but 10 reader threads. Is it possible for a deadlock to occur in this scenario? Explain your reasoning or show an example that demonstrates the problem.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer: no</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer: no</p>
    <p>Check each way a thread can block, and ask whether whatever it's waiting for is guaranteed to happen:</p>
    <ul>
     <li><b>A reader blocks</b> only at <code>wait(roomEmpty)</code> (as the first reader), or on <code>mutex</code> behind that reader. Either way the cause is that <mark>the writer is in the room</mark>. The writer needs nothing else to finish, so it writes, posts <code>roomEmpty</code>, and the readers continue.</li>
@@ -4185,6 +4300,7 @@ post( mutex )</code></pre></div>
  </div>
  <div class="read">
   <p class="lede">Deadlock questions are short and quick to mark: is this graph deadlocked, does this change keep the system safe, write the recovery loop. F24 spent 16 marks here across four questions (Q4.1 to Q4.4), and S22 and S19 asked you to read or draw resource allocation graphs. You need one picture (the resource allocation graph) and one algorithm (find a process that can finish, give its resources back, repeat). Nearly every question reduces to those two.</p>
+  <p class="rsec"><b>Reference sheet:</b> p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>Deadlock is permanent blocking, where each process waits on another blocked one</h3>
   <p>The notes' definition is <strong>the permanent blocking of a set of processes that compete for resources or communicate with each other</strong>. The word that matters is <mark>permanent</mark>. Everyone being stuck while one of them waits for the disk is not deadlock, because the disk will answer. It is deadlock when each process in the set is blocked on an event that only another blocked process in the set could cause, so nothing ever happens.</p>
@@ -4312,7 +4428,8 @@ post( a )</code></pre></div>
  <article class="exam">
   <header><span class="xtag">S22 Q2c</span><span class="xm">2 marks</span><h4>Indicate whether each resource allocation graph shows deadlock</h4></header>
   <div class="xq"><p>Two graphs were given. The figures aren't in the text we have, but the key says <strong>left: not deadlocked; right: deadlocked</strong>.</p></div>
-  <div class="xa"><p class="xa-h">How to answer any graph like this in 30 seconds</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">How to answer any graph like this in 30 seconds</p>
    <ol>
     <li>Look for a cycle by following arrows (P → R is a request, R → P is held). No cycle means no deadlock, and you're done.</li>
     <li>Found a cycle? Check whether every resource on it has one dot. If so, it's deadlocked.</li>
@@ -4460,7 +4577,8 @@ post( chopstick[first] );</code></pre></div>
   <header><span class="xtag">F24 Q4.2</span><span class="xm">6 marks</span><h4>Banker's algorithm when resources change</h4></header>
   <div class="xq"><p>The banker's algorithm assumes resources are constant, but things break or get added. Can each change be made <em>without introducing the possibility of deadlock</em>? Answer yes or no, with a one-sentence explanation stating any assumptions.</p>
    <p>1. Increase total available resources. 2. Decrease available resources. 3. Increase the max a process P might want. 4. Decrease the max a process Q might want. 5. Add a new process. 6. Remove a process.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer: ask "does this make the safety check easier or harder?"</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer: ask "does this make the safety check easier or harder?"</p>
    <p>Run the safety check in your head. Anything that <strong>grows Work or shrinks some process's Need</strong> can only keep a safe sequence valid, so it's safe to apply. Anything that <strong>shrinks Work or grows Need</strong> might break the only safe sequence, so it can't be applied blindly.</p>
    <div class="scroll"><table class="tbl stack">
     <thead><tr><th>Change</th><th>Answer</th><th>One-sentence reason</th></tr></thead>
@@ -4496,7 +4614,8 @@ post( chopstick[first] );</code></pre></div>
  <article class="exam">
   <header><span class="xtag">F24 Q4.4</span><span class="xm">3 marks</span><h4>Recovery that kills only as many processes as necessary</h4></header>
   <div class="xq"><p>Given <code>detect_deadlock()</code>, which returns an array of the PIDs involved in a deadlock, and <code>kill( int processID )</code>, write pseudocode for deadlock recovery that kills only as many processes as needed to break the deadlock.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer: this is the "Murder" strategy, as a loop</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer: this is the "Murder" strategy, as a loop</p>
    <p>"Only as many as necessary" rules out mass murder. Kill one victim, then <mark>run detection again</mark>, because killing one process may already have freed enough resources for the rest. Stop when detection comes back empty.</p>
    <div class="code"><div class="ch"><span>Recovery loop</span></div><pre><code>while true
   processes = detect_deadlock()
@@ -4520,7 +4639,8 @@ end while</code></pre></div>
   <div class="xq"><p>Resources: 2 identical GPUs, 8 identical CPUs, and 16 GB of RAM allocated in 4 GB chunks (so 4 chunks). Requests arrive and are granted in order:</p>
    <p>USER1 requests 1 GPU, 6 CPUs, 12 GB. USER2 requests 1 GPU, 3 CPUs, 4 GB. USER3 requests 0 GPUs, 8 CPUs, 16 GB.</p>
    <p>Part 1 (3): draw the resource allocation graph. Part 2 (1): is there a deadlock?</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Keep a running count of free instances as you grant each request:</p>
    <div class="scroll"><table class="tbl">
     <thead><tr><th>After</th><th class="n">GPU free (of 2)</th><th class="n">CPU free (of 8)</th><th class="n">RAM chunks free (of 4)</th><th>What happened</th></tr></thead>
@@ -4579,6 +4699,7 @@ end while</code></pre></div>
  </div>
  <div class="read">
   <p class="lede">Every final has one big "write the pseudocode for every thread type" question, and it's always a variation on the two L20 problems: S19 Q3.1 barbershop open/closed (17 marks), F22 Q2.1 priority barbershop (18), S22 Q2d pizza makers with trywait (8), and F24 Q3.4 pizza workers (16). They're the highest-value questions on the paper. Each one is marked on a recipe you can learn: a globals table with initial values, one block of pseudocode per thread type, and an argument that it can't deadlock.</p>
+  <p class="rsec"><b>Reference sheet:</b> p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>The recipe: a scoreboard, a mutex, and one queue per kind of waiting</h3>
   <div class="key"><b>Key idea: how to build any of these solutions</b>
@@ -4669,7 +4790,8 @@ cut_hair()</code></pre></div>
    </ul>
    <p><em>Hint:</em> reverse some semaphore uses. For example, the worker waits on a semaphore called <code>worker</code> that the other thread types post to wake it. Write pseudocode for all three thread types.</p>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer: build it from the barbershop one change at a time</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer: build it from the barbershop one change at a time</p>
    <ol>
     <li><strong>Who wakes the worker?</strong> Both requester types, so there's one shared <code>worker</code> semaphore (initially 0). Every arrival posts it once, and the worker waits on it once per job.</li>
     <li><strong>Whom does the worker call forward?</strong> It needs to pick a queue, so there are two queue semaphores, <code>priority</code> and <code>requester</code> (both 0). Choosing between them means reading the scoreboard under the mutex.</li>
@@ -4825,7 +4947,8 @@ post( host )</code></pre></div>
  <article class="exam">
   <header><span class="xtag">S22 Q2d</span><span class="xm">8 marks</span><h4>chef_d with try semantics</h4></header>
   <div class="xq"><p>Semaphores: <code>supply = 1</code>, <code>dough = sauce = cheese = 0</code>. The supplier loops: <code>wait supply</code>, then randomly does one of (post dough; post sauce), (post dough; post cheese), or (post sauce; post cheese). <code>chef_d</code> has unlimited dough. Write <code>chef_d</code> using <code>trywait x</code> (true on success) so it can't deadlock. Call <code>makePizza()</code>.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer: block on one, try the other, and give back on failure</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer: block on one, try the other, and give back on failure</p>
    <div class="cols">
     <div class="code"><div class="ch"><span>chef_d</span></div><pre><code>loop:
   wait sauce                 <b class="n">1</b>
@@ -4852,7 +4975,8 @@ post( host )</code></pre></div>
    <p>Dough, Sauce and Toppings Workers each prepare one unit of their resource, and each can <em>store exactly one</em>: they can't start another while one is ready and undelivered. This happens when the Pizza Maker already has their ingredient and they've made another. The Pizza Maker needs exactly one of each, <strong>cannot store extras</strong>, and can't accept from two workers at the same time. After assembling, the Pizza Maker signals the workers to go again.</p>
    <p><strong>Part 1 (12):</strong> design a solution with semaphores and mutexes, one thread per worker and one for the Pizza Maker. Give the globals and their initial values. <strong>Part 2 (4):</strong> describe at least two changes to let workers store a finite quantity <em>K</em>.</p>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer: one "slot is empty" and one "slot is full" semaphore per ingredient</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Threads and Concurrency: <code>sem_wait</code></span><span class="rm">The rest is pseudocode: from memory.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer: one "slot is empty" and one "slot is full" semaphore per ingredient</p>
    <p>Think of the Pizza Maker's hands as three one-item buffers: a producer/consumer setup (L15) with capacity 1 per ingredient. Each buffer needs a "space" semaphore (starting at 1) and an "item" semaphore (starting at 0). A mutex handles "one handoff at a time".</p>
    <div class="scroll"><table class="tbl">
     <thead><tr><th>Global</th><th class="n">Initial</th><th>Meaning</th></tr></thead>
@@ -4909,6 +5033,7 @@ post( host )</code></pre></div>
  </div>
  <div class="read">
   <p class="lede">Condition variables were 17.5% of S22: a bounded buffer rewritten with a condvar (Q2b, 8 marks) and a broken program fixed with condvars (Q5, 10). F22 Q2.3 (9) had you make <code>main</code> wait for N workers, and F24 Q3.3 (5) asked about a pizza eater. Every one of these is marked on the same four habits: hold the mutex, check the condition in a <code>while</code>, wait, and have the other side change the data and then signal or broadcast under the same mutex.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>General</i>; p3 <i>Atomic Types</i>; p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>A condition variable lets a thread sleep until the data says go</h3>
   <p>A semaphore counts. A <strong>condition variable</strong> is an <strong>event</strong>: "wake me when something about the shared data changes". Without one, you'd lock, check the variable, unlock, and repeat, which is polling. With one, the thread sleeps until another thread says "I changed it, look again".</p>
@@ -5047,7 +5172,8 @@ pthread_mutex_unlock( &amp;lock );</code></pre></div>
  <article class="exam">
   <header><span class="xtag">F22 Q2.3</span><span class="xm">9 marks</span><h4>main() must not call clean_up() until tasks_done == total_tasks</h4></header>
   <div class="xq"><p>Given <code>pthread_cond_t cv; pthread_mutex_t lock; int tasks_done = 0; int total_tasks = 10;</code>, workers call <code>do_task(task)</code> and then <code>pthread_exit</code>. Complete <code>worker</code> and <code>main</code> using the condition variable.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_cond_t</code><code>pthread_mutex_t</code><code>pthread_exit</code><code>pthread_mutex_lock</code><code>pthread_cond_signal</code><code>pthread_mutex_unlock</code><code>pthread_cond_wait</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>The shared data is <code>tasks_done</code>. Workers change it, and main waits on a predicate about it. Apply the pattern: each worker increments under the lock and signals once the count reaches the total, and main checks under the lock in a loop.</p>
    <div class="cols">
     <div class="code"><div class="ch"><span>worker</span></div><pre><code>void* worker( void* task ) {
@@ -5094,7 +5220,8 @@ clean_up();</code></pre></div>
   unlock mutex                   unlock mutex
   post filled                    post empty
                                  return data</code></pre></div></div>
-  <div class="xa"><p class="xa-h">Worked answer: each semaphore wait becomes "while the count says no, cond_wait"</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer: each semaphore wait becomes "while the count says no, cond_wait"</p>
    <p><code>wait empty</code> meant "block while the buffer is full", so it becomes <code>while filled == n</code>. <code>wait filled</code> meant "block while the buffer is empty", so it becomes <code>while filled == 0</code>. The posts become <code>filled++</code> or <code>filled--</code> plus a wake-up. All of it now happens <em>inside</em> the mutex, because <code>filled</code> is shared data.</p>
    <div class="cols">
     <div class="code"><div class="ch"><span>put</span></div><pre><code>put(data):
@@ -5132,7 +5259,8 @@ clean_up();</code></pre></div>
  <article class="exam">
   <header><span class="xtag">S22 Q5</span><span class="xm">10 marks</span><h4>groups.c: stop threads taking a resource someone else holds</h4></header>
   <div class="xq"><p>Four workers share resources in <code>N_GROUP</code> groups of two. Each worker picks a random group, then should take an <em>unused</em> resource in it. The given code picks <code>rand() % 2</code>, so it sometimes takes one that's in use ("t3 → group[1][1] ** conflict with t2"). Fix it with condition variables (<code>groupMutex[i]</code> and <code>groupCond[i]</code> exist and are initialized): if both resources in the group are busy, wait until one is free.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer: the predicate is "both busy", one condvar per group</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>rand</code></span><span class="rp"><b>p3</b> Threads and Concurrency: <code>pthread_mutex_lock</code><code>pthread_cond_wait</code><code>pthread_mutex_unlock</code><code>pthread_cond_broadcast</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>usleep</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer: the predicate is "both busy", one condvar per group</p>
    <div class="code"><div class="ch"><span>worker loop body (changes highlighted)</span></div><pre><code>int index = rand() % N_GROUP;                 /* pick group */
 pthread_mutex_lock( &amp;groupMutex[index] );
 <span class="bad">int subIndex = rand() % 2;                    /* the bug */</span>
@@ -5172,7 +5300,8 @@ post( table )
 eat( )</code></pre></div>
    <p>Part 1 (3): what changes must the Pizza Makers make for this to work? Part 2 (2): is a condition variable the right tool? Justify.</p>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Pseudocode: the sheet has no patterns, only the call names on p3 <i>Threads and Concurrency</i> (<code>sem_wait</code>, <code>sem_post</code>, <code>sem_trywait</code>, <code>pthread_cond_wait</code>). The structure is from memory.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p><strong>Part 1.</strong> The maker is the "signaller" half of the pattern, so it needs all three steps:</p>
    <ol>
     <li>Acquire <code>table</code> before touching the shared count.</li>
@@ -5208,6 +5337,7 @@ type __sync_lock_test_and_set( type *ptr, type value );  /* atomic set */</code>
  </div>
  <div class="read">
   <p class="lede">L22 is mostly in-class demos, and only S19 has examined it: a 3-mark short answer, "Helgrind mutex identity". Know what each tool detects, how Helgrind decides something is a race or a lock-order problem, and why its reports can surprise you. You run the program under the tool (<code>valgrind --tool=helgrind ./prog</code>). It runs much slower, and you compile with <code>-g</code> so stack traces show line numbers.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>General</i>; p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
   <h3>Memcheck watches every memory access and every malloc/free</h3>
   <p><code>valgrind ./prog</code> runs <strong>memcheck</strong> by default. It reports uninitialised reads, reads off the end of an array, leaks, double or mismatched frees, use-after-free, misuse of functions like overlapping <code>memcpy</code>, and nonsense allocation sizes. Add <code>--leak-check=full</code> to see <em>where</em> leaked memory was allocated. It can't tell you where the <code>free</code> should go.</p>
  </div>
@@ -5263,6 +5393,7 @@ type __sync_lock_test_and_set( type *ptr, type value );  /* atomic set */</code>
  </div>
  <div class="read">
   <p class="lede">Distributed agreement was 11 marks on F24 (Q2.1, a leader-election protocol in three parts) and 5 on S19 (Q3.3, Byzantine vectors). No code is involved. Marks go for spotting the interleaving or the lie that breaks a protocol, and for the rule of thumb about how many traitors a system can tolerate.</p>
+  <p class="rsec"><b>Reference sheet:</b> nothing for this lecture. It is tested from memory.</p>
 
   <h3>The setup: a general, lieutenants, and some who may be faulty</h3>
   <p>A <strong>general</strong> sends an order (attack or retreat) to <code>n</code> <strong>lieutenants</strong>, who must all act together. Any participant, <em>including the general</em>, may be <strong>disloyal</strong>. In computer terms that means faulty, not evil: a bug, a flipped bit, or a broken node. Faults can be temporary. A disloyal general sends different orders to different lieutenants, and a disloyal lieutenant lies about what it was told. If the vote is tied, everyone takes the <strong>default</strong> action, usually retreat.</p>
@@ -5388,7 +5519,8 @@ type __sync_lock_test_and_set( type *ptr, type value );  /* atomic set */</code>
    <p>N identical processes on N computers over a <em>reliable</em> network. Protocol: on loading, a process sends a message to every computer. If it receives no responses, it becomes leader. If it receives any response, it wasn't first, so it's not the leader.</p>
    <p><strong>A (5):</strong> can a leader always be chosen unambiguously? <strong>B (2):</strong> now each process has a unique integer ID. It broadcasts its ID, and a running process with a <em>lower</em> ID responds (higher IDs don't). No response means leader. Does that change A? <strong>C (4):</strong> now the network is unreliable and messages can be lost. Does that change A or B?</p>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p><strong>A: No.</strong> Nothing stops a second process from starting while the first is still waiting to hear back. Two processes load within one message delay of each other, as in the timeline. Each one's broadcast arrives while the other is undecided. If undecided processes don't respond, both hear nothing and both become leader. If they do respond, both hear something and neither becomes leader. "No responses" can't distinguish "I'm first" from "the others haven't answered yet". For full marks, describe the concrete interleaving, not just "race condition".</p>
    <p><strong>B: No, for the same reason.</strong> IDs settle <em>who should</em> win, but the decision is still "no reply within my wait means I'm leader". Say P5 loads and broadcasts. P3 loads just after P5's message passed its machine, so it never answered. P3 broadcasts, and P5 stays silent because it has the higher ID. Both get no responses and both claim leadership. Unique IDs would help only if a leader that later hears a lower ID steps down, and that's a different protocol from the one given.</p>
    <p><strong>C: Yes, it gets worse.</strong> In A and B a second leader needs unlucky timing. Now even well-separated starts fail: if the single reply that should tell a newcomer "you're not first" is lost, the newcomer wrongly declares itself leader. That breaks both protocols. Retransmitting doesn't fully fix it, because the acknowledgements can be lost too (the Two Generals problem), so the answer from A and B stays "no" and is now true even without concurrent starts.</p>
@@ -5404,6 +5536,7 @@ type __sync_lock_test_and_set( type *ptr, type value );  /* atomic set */</code>
  </div>
  <div class="read">
   <p class="lede">File systems come up on the final in three ways. The first is a <strong>calculation</strong>: how big can a file be with UNIX inodes? That was F24 Q5.1–5.2, 7 marks. The second is <strong>lock-file reasoning</strong>: using a file's existence as a lock, then finding the race. That was F22 Q2.2, 6 marks. The third is <strong>short locking or inotify code</strong>, like S19's <code>flock</code> write lock and inotify config watcher. The inode arithmetic is free marks if you can draw the tree. The inotify race is the same lost-wakeup idea you'll meet again with condition variables.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>Files</i>; p1 <i>General</i>; p1 <i>Process Management</i>; p3 <i>Threads and Concurrency</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>An inode is an index: 12 pointers to data, then three levels of pointers to pointers</h3>
   <p>A file can't simply be stored in consecutive blocks. That's <strong>contiguous allocation</strong>, and it's hard to find room for big files or to know in advance how big a file will get. A <strong>linked list of blocks</strong> fixes that, but then reaching block <em>i</em> means following <em>i</em> pointers. <strong>Indexed allocation</strong> puts all the block pointers in one <em>index block</em>, so block <em>i</em> is just <code>index[i]</code>.</p>
@@ -5506,7 +5639,8 @@ type __sync_lock_test_and_set( type *ptr, type value );  /* atomic set */</code>
  <article class="exam">
   <header><span class="xtag">F24 Q5.1</span><span class="xm">3 marks</span><h4>Maximum file size with UNIX inodes</h4></header>
   <div class="xq"><p>A file system uses UNIX inodes. Disk blocks are 4 KB and a disk pointer is 32 bits. An inode has 12 direct disk blocks, and single, double and triple indirect disk blocks. What is the maximum size of a file that can be stored in this file system? Show your work.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <ol>
     <li><strong>Pointers per block:</strong> 4096 B ÷ 4 B = <mark>1024</mark>.</li>
     <li><strong>Direct:</strong> 12 × 4 KB = 48 KB.</li>
@@ -5523,7 +5657,8 @@ type __sync_lock_test_and_set( type *ptr, type value );  /* atomic set */</code>
  <article class="exam">
   <header><span class="xtag">F24 Q5.2</span><span class="xm">4 marks</span><h4>Two ways to raise the maximum file size</h4></header>
   <div class="xq"><p>Assume the inode above is full and cannot grow by simply having more pointers or more indirection. Come up with two different ideas for how you could increase the maximum file size in the file system.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rm">Nothing on the sheet helps here. This one is from memory and the lectures.</span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>The constraint rules out "add a quadruple-indirect pointer" and "add more direct pointers". Look at the formula (12 + P + P² + P³) × B instead. The only levers left are <em>B</em> and <em>P</em>, or changing the structure entirely.</p>
    <ul>
     <li><strong>Bigger blocks.</strong> Going from 4 KB to 8 KB helps twice. Each pointer now covers 8 KB, and each index block holds 2048 pointers instead of 1024. The triple-indirect term becomes 2048³ × 8 KB = 64 TiB, <mark>16 times bigger</mark>, not 2 times. Try it in the calculator above. The cost is more internal fragmentation, since small files waste more of their last block.</li>
@@ -5641,7 +5776,8 @@ int unlock_file( int fd ) {
 33      }
 34  }</code></pre></div>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>open</code><code>O_CREAT</code><code>O_EXCL</code><code>O_TRUNC</code><code>inotify_init</code><code>inotify_add_watch</code><code>inotify_event</code><code>read</code> <span class="rmore">+5 more</span></span><span class="rp"><b>p1</b> General: <code>printf</code><code>strlen</code><code>malloc</code><code>free</code><code>memset</code><code>sprintf</code></span><span class="rp"><b>p1</b> Process Management: <code>getpid</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>IN_DELETE_SELF</code><code>access</code><code>EINVAL</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>This is the <mark>check-then-wait gap</mark>, the same shape as a lost wakeup with condition variables. The "check" (line 4: the file exists) and the "start waiting" (line 8: register interest in its deletion) are two separate steps. The event we're waiting for can happen between them.</p>
    <figure class="dia wide"><svg viewBox="0 0 860 230" role="img" aria-label="Timeline: process B finds the lock file at line 4, process A deletes it before B adds the watch at line 8, so B's read at line 14 waits for an event that already happened and blocks forever.">
     <defs><marker id="fs-ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker>
@@ -5681,6 +5817,7 @@ int unlock_file( int fd ) {
  </div>
  <div class="read">
   <p class="lede">When this topic shows up, it is the biggest coding question on the paper. S22 Q6 (20 of 80 marks) had you rewrite a one-at-a-time HTTP client so <mark>up to four requests are in flight</mark>, using <code>poll()</code>. S19 Q7.1 (25 marks) was a sockets + <code>select()</code> auction server. You don't need clever algorithms. You need the loop shape: track which slots are busy, block in one call until <em>something</em> is ready, then check every descriptor to see which.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>Files</i>; p1 <i>General</i>; p2 <i>Network</i>; p4 <i>Select, Poll</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>Blocking on one socket wastes time; spinning on all of them wastes the CPU</h3>
   <p><code>read</code> and <code>recv</code> block until data arrives. With one socket that's fine. With several, blocking on socket 1 means you can't serve socket 2 even if its data is already sitting there. Threads solve this, but they cost stacks and bring races, and some systems limit how many you can have. L26's alternative keeps one thread.</p>
@@ -5802,7 +5939,8 @@ while ( !quit ) {
   <div class="xq">
    <p>A simple HTTP client requests a sequence of 8 pages, one at a time: <code>httpRequest()</code> sends a request, <code>httpReceive()</code> waits for the response, it prints the URL and the page title, then <code>httpClose()</code>. Modify it so that <strong>up to four requests are in progress at a time</strong>, using <code>poll()</code> to find out when responses are ready. <code>int httpGetFd(HTTP *http)</code> gives the descriptor of a request. The expected output prints several URLs first, then titles in whatever order the server finishes them: "page=0 … page=3, Page 2, page=4, Page 1, page=5, Page 0, …".</p>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>sprintf</code><code>printf</code></span><span class="rp"><b>p4</b> Select, Poll: <code>poll</code><code>pollfd</code></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>POLLIN</code><code>POLLHUP</code><code>POLLERR</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Turn "one at a time" into a <mark>pool of four slots</mark>. Each pass of the outer loop does three things. (1) Fill every free slot with a new request, as long as pages remain. (2) Block in <code>poll</code> until at least one in-flight request has a response. (3) Collect every response that's ready, close it, and free its slot. Two counters keep it honest: <code>i</code> = requests <em>sent</em>, <code>k</code> = responses <em>collected</em>. The loop runs <code>while (k &lt; nPage)</code>, because finishing sending isn't finishing.</p>
    <div class="code"><div class="ch"><span>S22 Q6 official solution, annotated</span></div><pre><code>int main( int argc, char *argv[] ) {
     const int nPage = 8;
@@ -5925,6 +6063,7 @@ while ( !quit ) {
  </div>
  <div class="read">
   <p class="lede">cURL questions are big and come in two styles. S19 Q1 (20 marks) was <em>write</em> code: an <code>authenticate()</code> function with the easy interface. F24 Q6.1 (15 marks) was a <em>code review</em>: find five bugs in a multi-cURL program, and for each say what's wrong, what it causes, and how to fix it. Both reward the same thing: knowing the lifecycle of every handle and the exact contract of the write callback. This section walks through both, then reviews the F24 code line by line. That includes a bug the official answer key gets backwards.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>Files</i>; p1 <i>General</i>; p2 <i>Network</i>; p3 <i>Network (cURL, continued)</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>Every handle is a matched pair: init it, use it, clean it up</h3>
   <p>The easy interface is one blocking transfer per handle. Everything network-related is bracketed by <code>curl_global_init(CURL_GLOBAL_DEFAULT)</code> and <code>curl_global_cleanup()</code>. Inside that, each transfer gets its own <code>CURL*</code> handle from <code>curl_easy_init()</code>, which returns <code>NULL</code> on failure. You configure the handle with <code>curl_easy_setopt</code>; the URL is the only mandatory option. Then <code>curl_easy_perform()</code> runs the transfer and blocks until it finishes. Check that it returned <code>CURLE_OK</code>, and finish with <code>curl_easy_cleanup()</code>.</p>
@@ -6097,7 +6236,8 @@ size_t callback( char *d, size_t s, size_t n, void *p ) {
 53    return 0;
 54  }</code></pre></div>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>open</code><code>O_APPEND</code><code>fprintf</code><code>write</code><code>O_RDONLY</code><code>O_CREAT</code><code>O_WRONLY</code><code>close</code></span><span class="rp"><b>p1</b> General: <code>memcpy</code><code>malloc</code><code>memset</code><code>free</code></span><span class="rp"><b>p2</b> Network: <code>CURLM</code><code>curl_multi_init</code><code>CURL</code><code>curl_easy_init</code><code>curl_easy_setopt</code><code>curl_multi_add_handle</code><code>curl_multi_perform</code><code>easy_handle</code> <span class="rmore">+9 more</span></span><span class="rp"><b>p3</b> Network (cURL, continued): <code>CURLOPT_WRITEFUNCTION</code><code>CURLOPT_WRITEDATA</code><code>CURLOPT_PRIVATE</code><code>CURLOPT_URL</code><code>CURLMsg</code><code>curl_multi_info_read</code><code>CURLMSG_DONE</code><code>CURLE_OK</code> <span class="rmore">+1 more</span></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>EBADF</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Read it against the multi flow diagram, one box at a time. Five errors are enough for full marks. Pick the five you can explain most clearly. Findings 2 to 5 are the official ones, and the official first one (the callback) is discussed in the box after the list.</p>
    <ol class="notes">
     <li><b class="n">2</b><span><strong>One easy handle reused for every URL (line 13).</strong> <em>Wrong:</em> <code>curl_easy_init</code> runs once, outside the loop, so every iteration re-configures and re-adds the same handle. <em>Consequence:</em> the re-adds fail, the options are overwritten, and only the last URL is downloaded (into the last buffer). The other buffers stay empty. <em>Fix:</em> move <code>CURL *eh = curl_easy_init();</code> inside the loop, after line 16, so each URL gets its own handle.</span></li>
@@ -6184,6 +6324,7 @@ int main( int argc, char** argv ) {
  </div>
  <div class="read">
   <p class="lede">AIO showed up on three of the four finals, each time in a different form. F22 Q4.3 (10 marks) had you <em>write</em> an asynchronous log write that cleans up in a <code>SIGEV_THREAD</code> callback. F24 Q6.2 (15 marks) had you <em>analyze</em> an <code>aio_read</code> with a signal handler, in six short parts. S19 Q7.2 (3 marks) asked how <code>aio_read</code> differs from <code>lio_listio</code>. The ideas that earn the marks are the same each time. The control block and buffer belong to the kernel until the operation completes. <code>aio_error</code> tells you the status. <code>aio_return</code> gives the result, and you call it exactly once.</p>
+  <p class="rsec"><b>Reference sheet:</b> p1 <i>Files</i>; p1 <i>General</i>; p1 <i>Process Management</i>; p4 <i>AIO, Libevent</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>Files need AIO because "non-blocking" means nothing for a file</h3>
   <p>L26 showed that <code>O_NONBLOCK</code> on a regular file doesn't help: a file always "has data", it's just slow to fetch from disk, so <code>read</code> still waits. AIO is the POSIX way to really overlap disk I/O with work. You describe the operation in a <strong>control block</strong> (<code>struct aiocb</code>), enqueue it with <code>aio_read</code> or <code>aio_write</code>, which <mark>return immediately</mark>, carry on, and later find out it finished. There are three ways to find out: poll <code>aio_error</code>, block in <code>aio_suspend</code>, or be notified by a signal or a new thread. Compile with <code>-lrt</code>.</p>
@@ -6306,7 +6447,8 @@ int main() {
 }</code></pre></div>
    <p>Part 1 [2]: purpose of <code>aio_completion_handler</code>, and when and how it's called. Part 2 [2]: why call <code>aio_error</code> in the handler? Part 3 [2]: what if less than <code>BUFFER_SIZE</code> is read? Part 4 [2]: why is a second <code>aio_return</code> right after the first a bad idea? Part 5 [3]: identify another issue that could <em>potentially</em> cause problems; explain why it's potential, not guaranteed. Part 6 [3]: a friend says a file descriptor in an aiocb can't be reused for another AIO operation until the first completes. Describe a way to use AIO on the same descriptor safely.</p>
   </div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> Files: <code>open</code><code>O_RDONLY</code><code>close</code><code>O_APPEND</code></span><span class="rp"><b>p1</b> General: <code>printf</code><code>strerror</code><code>memset</code><code>sleep</code></span><span class="rp"><b>p1</b> Process Management: <code>exit</code></span><span class="rp"><b>p2</b> Signals: <code>sigemptyset</code></span><span class="rp"><b>p4</b> AIO, Libevent: <code>aiocb</code><code>sival_ptr</code><code>aio_error</code><code>aio_return</code><code>aio_fildes</code><code>aio_buf</code><code>aio_nbytes</code><code>aio_offset</code> <span class="rmore">+8 more</span></span><span class="rn"><a href="#ref-memo">Not on the sheet</a>: <code>perror</code><code>sigaction</code><code>SA_SIGINFO</code><code>SIGUSR1</code><code>EINVAL</code></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <figure class="dia wide"><svg viewBox="0 0 860 220" role="img" aria-label="Two timelines. Case A: the read completes before two seconds, SIGUSR1 interrupts sleep, the handler runs, and close is safe. Case B: the read takes longer than two seconds, main closes fd and returns while the read is still in flight, so the handler never runs and the buffer on main's stack is gone.">
     <defs><marker id="aio-ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker>
     <pattern id="aio-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" class="o"/><line x1="0" y1="0" x2="0" y2="8" class="la"/></pattern></defs>
@@ -6342,7 +6484,8 @@ int main() {
  <article class="exam">
   <header><span class="xtag">F22 Q4.3</span><span class="xm">10 marks</span><h4>Write the log line with AIO and a SIGEV_THREAD cleanup</h4></header>
   <div class="xq"><p>Implement <code>void write_to_log_file(int log_file_descriptor, char* log_line, int log_line_length)</code> using POSIX AIO (<code>struct aiocb</code>) to append the line to the file, which is already open for appending. When the write finishes, the log line is no longer needed and can be deallocated. Remember to call <code>aio_return</code> after the AIO is done. Configure the AIO so a new thread runs <code>void cleanup(union sigval arg)</code> to clean up. Don't close the log file.</p></div>
-  <div class="xa"><p class="xa-h">Worked answer</p>
+  <div class="rsl"><span class="rsh">Reference sheet</span><span class="rp"><b>p1</b> General: <code>free</code><code>calloc</code></span><span class="rp"><b>p4</b> AIO, Libevent: <code>aiocb</code><code>aio_return</code><code>sival_ptr</code><code>aio_buf</code><code>aio_error</code><code>aio_fildes</code><code>aio_nbytes</code><code>aio_offset</code> <span class="rmore">+6 more</span></span></div>
+ <div class="xa"><p class="xa-h">Worked answer</p>
    <p>Three decisions answer the whole question. <strong>(1)</strong> <code>write_to_log_file</code> returns immediately, but the kernel keeps using the control block, so <mark>the aiocb must be on the heap</mark>. A stack aiocb dies when the function returns while the write is still in flight, and the scheme takes 2 marks off for it. <strong>(2)</strong> The cleanup thread needs both the buffer and the control block, so pass the control block itself as <code>sival_ptr</code>. The buffer is reachable from it as <code>cb-&gt;aio_buf</code>. <strong>(3)</strong> The cleanup collects the result once, then frees what was allocated: the line <em>and</em> the control block.</p>
    <div class="code"><div class="ch"><span>F22 Q4.3, corrected model answer</span></div><pre><code>void cleanup( union sigval arg ) {
     struct aiocb *cb = (struct aiocb *) arg.sival_ptr;   <b class="n">1</b>
@@ -6388,6 +6531,7 @@ void write_to_log_file( int log_file_descriptor, char* log_line,
  </div>
  <div class="read">
   <p class="lede">libevent has <mark>not appeared on any of the four finals</mark> (S19, S22, F22, F24). It's the last lecture before review, so it's fair game in principle, but it hasn't earned more than a skim. Know the vocabulary and the lifecycle of an event well enough for a short answer. Don't spend revision time memorizing its API.</p>
+  <p class="rsec"><b>Reference sheet:</b> p4 <i>AIO, Libevent</i>; p4 <i>Select, Poll</i> (<a href="#refsheet">map</a>)</p>
 
   <h3>The idea: you register "when X happens on this fd, call f", and the library runs the loop</h3>
   <p>select, poll, cURL multi and AIO all make <em>you</em> write the wait-then-scan loop. libevent turns that around. It's an event loop you configure with <strong>callbacks</strong>, and it chooses the fastest readiness mechanism the OS has: epoll on Linux, falling back to poll or select. That's why it's the course's answer to "select/poll don't scale past about 100 descriptors" and "Linux AIO is really helper threads".</p>
@@ -6515,10 +6659,10 @@ const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify([...done]))}catc
 /* add a "Covered" toggle to every pattern card and lecture section */
 const mk=(k,label,aria)=>{const l=document.createElement('label');l.className='covl';const i=document.createElement('input');i.type='checkbox';i.className='ckb';i.dataset.k=k;i.setAttribute('aria-label',aria);l.append(i,document.createTextNode(label));return l};
 for(const a of document.querySelectorAll('article.pat')){const h=a.querySelector(':scope>header');const t=h.querySelector('h3').textContent;h.appendChild(mk(a.id,'Covered','Covered: '+t))}
-for(const s of document.querySelectorAll('section.topic')){if(s.id==='patterns')continue;const d=s.querySelector('.th>div');if(!d)continue;d.appendChild(mk(s.id,'Covered this lecture','Covered: '+d.querySelector('h2').textContent))}
+for(const s of document.querySelectorAll('section.topic')){if(s.id==='patterns'||s.id==='refsheet')continue;const d=s.querySelector('.th>div');if(!d)continue;d.appendChild(mk(s.id,'Covered this lecture','Covered: '+d.querySelector('h2').textContent))}
 
 const pats=[...document.querySelectorAll('article.pat')].map(a=>a.id);
-const tops=[...document.querySelectorAll('section.topic')].map(s=>s.id).filter(id=>id!=='patterns');
+const tops=[...document.querySelectorAll('section.topic')].map(s=>s.id).filter(id=>id!=='patterns'&&id!=='refsheet');
 const known=new Set([...pats,...tops]);
 
 function render(){
