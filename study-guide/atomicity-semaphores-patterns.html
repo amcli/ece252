@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atomicity, semaphores, patterns</title>
-<meta name="claude:search" content="An interactive study guide for ECE 252 lectures 12 to 14: atomicity and race conditions, semaphores, and synchronization patterns such as signalling, rendezvous, mutex, multiplex, barrier and the reusable barrier. You play the scheduler in step-through thread simulators, fill blanks in semaphore pseudocode from dropdowns, and answer multiple-choice questions with a running score. It looks like one blue transit line with three stations, in light or dark theme.">
+<meta name="claude:search" content="An interactive study guide for ECE 252 in seven stops: atomicity and race conditions, semaphores, synchronization patterns, deadlock (dining philosophers, the Banker's algorithm, detection), the Byzantine generals problem, libcurl easy and multi, and POSIX AIO. You play the scheduler in step-through thread simulators, run the Banker's check and a Byzantine vote by hand, fill blanks in code from dropdowns, and answer multiple-choice questions with a running score. It looks like a transit line with seven stations in blue, amber and green, in light or dark theme.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* Same system as the ECE 252 Final Prep map: this page is the blue line, three stations (L12, L13, L14).
-   LAYOUT title row with score, sticky line with three stops, then one band per station:
+/* Same system as the ECE 252 Final Prep map: three blue stations (L12, L13, L14), two amber (deadlock, Byzantine), two green (cURL, AIO).
+   LAYOUT title row with score, sticky line with seven stops, then one band per station:
    notes -> simulators where you are the scheduler -> fill in the blanks -> multiple choice. Phone: single column. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#545d69,#a3adbb);--rule:light-dark(#e2e5ea,#272c35);--panel:light-dark(#f4f5f7,#161a21);--code:light-dark(#f2f3f5,#12161c);--blue:light-dark(#0a5cff,#5b95ff);--amber:#ffb400;--amberink:light-dark(#8a5c00,#ffc94d);--ok:light-dark(#00804a,#3ad48c);--bad:light-dark(#c4161c,#ff6b66);--c:var(--blue)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#545d69,#a3adbb);--rule:light-dark(#e2e5ea,#272c35);--panel:light-dark(#f4f5f7,#161a21);--code:light-dark(#f2f3f5,#12161c);--blue:light-dark(#0a5cff,#5b95ff);--amber:#ffb400;--green:light-dark(#00a05a,#23c27c);--amberink:light-dark(#8a5c00,#ffc94d);--ok:light-dark(#00804a,#3ad48c);--bad:light-dark(#c4161c,#ff6b66);--c:var(--blue)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:96px;-webkit-text-size-adjust:100%}
+html{scroll-padding-top:112px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,h3,h4{font-weight:800;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
 h1{font-size:clamp(32px,5vw,50px)}
@@ -41,7 +41,7 @@ code{overflow-wrap:anywhere;background:var(--code);padding:1px 5px;border-radius
 .lede{font-size:17px;max-width:70ch;margin:10px 0 6px}
 .read{max-width:72ch}
 .sh{display:flex;gap:14px;align-items:flex-start}
-.roundel{flex:none;width:30px;height:30px;border-radius:50%;border:7px solid var(--blue);background:var(--bg);margin-top:3px}
+.roundel{flex:none;width:30px;height:30px;border-radius:50%;border:7px solid var(--c);background:var(--bg);margin-top:3px}
 .lec{font-size:14px;font-weight:600;color:var(--mute);margin-top:6px}
 .eyebrow{font-size:14px;font-weight:700;color:var(--blue);letter-spacing:.02em;margin-bottom:8px}
 button{font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;padding:8px 13px;min-height:42px;cursor:pointer}
@@ -69,15 +69,15 @@ th{font-weight:700;font-size:14px}
 .score b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
 /* the line */
 .line{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--rule);padding:10px max(5vw,16px) 8px}
-.line ol{list-style:none;margin:0 auto;padding:0;max-width:1240px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.line ol{list-style:none;margin:0 auto;padding:2px 0 0;max-width:1240px;display:grid;grid-template-columns:repeat(7,minmax(112px,1fr));overflow-x:auto}
 .line li{position:relative}
-.line li::before{content:"";position:absolute;left:0;right:0;top:10px;height:6px;background:var(--blue)}
+.line li::before{content:"";position:absolute;left:0;right:0;top:10px;height:6px;background:var(--c)}
 .line li:last-child::before{right:auto;width:13px}
-.line a{position:relative;display:flex;flex-direction:column;gap:2px;text-decoration:none;padding-bottom:2px;border-radius:6px}
-.line .rd{width:26px;height:26px;border-radius:50%;border:6px solid var(--blue);background:var(--bg)}
+.line a{position:relative;display:flex;flex-direction:column;gap:2px;text-decoration:none;padding:0 8px 2px 0;border-radius:6px}
+.line .rd{width:26px;height:26px;border-radius:50%;border:6px solid var(--c);background:var(--bg)}
 .line b{font-size:15px;font-weight:800;line-height:1.2}
 .line .sc{font-size:13.5px;color:var(--mute);font-variant-numeric:tabular-nums}
-.line li.full .rd{background:var(--blue)}
+.line li.full .rd{background:var(--c)}
 /* simulator */
 .sim{border:1.5px solid var(--rule);border-radius:12px;padding:14px 16px 16px;margin-top:8px}
 .sim .desc{font-size:15px;max-width:80ch}
@@ -160,6 +160,67 @@ th{font-weight:700;font-size:14px}
 .fbnotes{list-style:none;margin:10px 0 0;padding:0;font-size:15px;display:grid;gap:6px}
 .fbnotes li{border-left:3px solid var(--bad);padding-left:10px}
 .fbnotes li.good{border-color:var(--ok)}
+/* pictures inside simulators */
+.vizbox:empty{display:none}
+.viz{display:block;width:100%;max-width:330px;height:auto;margin:0 auto 4px}
+.viz text{font:700 13px Figtree,sans-serif;fill:var(--ink);text-anchor:middle}
+.viz .e{stroke-width:2.2;fill:none}.viz .e.as{stroke:var(--ink)}.viz .e.rq{stroke:var(--bad);stroke-dasharray:6 4}
+.viz .mk.as{fill:var(--ink)}.viz .mk.rq{fill:var(--bad)}
+.viz .res{fill:var(--bg);stroke:var(--ink);stroke-width:2}.viz .dot{fill:var(--ink)}
+.viz .proc,.viz .ph circle{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.viz .proc.blk,.viz .ph.blk circle{stroke:var(--bad);stroke-width:3.5}
+.viz .proc.fin,.viz .ph.fin circle{stroke:var(--mute);stroke-dasharray:3 3}
+.viz .ph{cursor:pointer}
+.viz .ph.eat circle{fill:var(--ok);stroke:var(--ok)}.viz .ph.eat text{fill:var(--bg)}
+.viz .tbl{fill:var(--panel);stroke:var(--rule);stroke-width:2}
+.viz .chop{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.viz .chop.held{stroke:var(--amberink)}
+.viz .want{stroke:var(--bad);stroke-width:2;stroke-dasharray:5 4}
+.viz .cl{font:600 11px "JetBrains Mono",monospace;fill:var(--mute)}
+.cap{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.thr.tight{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.thr.tight .ops{font-size:12.5px}
+.stepper.t5{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
+@media(max-width:1000px){.stepper.t5{grid-template-columns:minmax(0,1fr)}.thr.tight{grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}}
+.thr.wide{grid-template-columns:minmax(0,1fr)}
+.xf{display:grid;gap:6px;margin-bottom:4px}
+.xr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px}
+.xu{font:600 13px "JetBrains Mono",monospace}
+.xb{display:flex;gap:3px}
+.xb i{flex:1;max-width:40px;height:18px;border:1.5px solid var(--ink);border-radius:4px}
+.xb i.arr{background:repeating-linear-gradient(45deg,var(--mute) 0 3px,transparent 3px 6px)}
+.xb i.got{background:var(--green);border-color:var(--green)}
+.xs{color:var(--mute);font-weight:600}
+/* banker's table */
+.bk td,.bk th{white-space:nowrap;vertical-align:middle}
+.bk .vec{font:600 14.5px "JetBrains Mono",monospace;white-space:pre}
+.bk .vec b{color:var(--bad);text-decoration:underline}
+.bk tr.done td{color:var(--mute)}
+.bk button{min-height:36px;padding:5px 11px;font-size:14px}
+.avail{font:800 21px "JetBrains Mono",monospace;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px 12px}
+.avail small{display:block;font:500 12.5px Figtree,sans-serif;color:var(--mute)}
+/* byzantine */
+.byz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px}
+@media(max-width:860px){.byz{grid-template-columns:minmax(0,1fr)}}
+.bctl{display:grid;gap:14px;align-content:start}
+.bctl h4,.bout h4{font-size:14px;margin:0 0 6px}
+.bout h4{margin-top:12px}.bout h4:first-child{margin-top:0}
+.gens,.seg,.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gen{min-height:46px;padding:4px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;font-size:14.5px}
+.gen small{font-size:11.5px;font-weight:600;color:var(--mute)}
+.gen.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--bg))}
+.gen.bad small{color:var(--bad)}
+.seg button{min-height:38px;min-width:40px;padding:5px 13px;font-size:14px}
+select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;padding:6px 8px;min-height:40px;max-width:100%}
+.byzt{width:auto;font:600 14px "JetBrains Mono",monospace;margin:2px 0 6px}
+.byzt th,.byzt td{text-align:center;padding:5px 10px;border:1px solid var(--rule)}
+.byzt th{font:700 12.5px Figtree,sans-serif}
+.byzt th.rh{text-align:left;white-space:nowrap}
+.byzt .own{background:color-mix(in srgb,var(--blue) 15%,transparent)}
+.byzt .dg{color:var(--mute)}
+.byzt tr.liar td,.byzt tr.liar th{color:var(--bad)}
+.byzt tr.maj td,.byzt tr.maj th{border-top:2.5px solid var(--ink);font-weight:800}
+.chip{border:1.5px solid var(--rule);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:600}
+.chip b{font-family:"JetBrains Mono",monospace}
 .foot{font-size:14.5px;color:var(--mute)}
 @media(prefers-reduced-motion:no-preference){.ops li,.opt,.sem{transition:background-color .15s,border-color .15s}}
 </style>
@@ -167,11 +228,11 @@ th{font-weight:700;font-size:14px}
 <body>
 
 <header class="band top"><div class="wrap">
- <div class="eyebrow">ECE 252 · Blue line · Lectures 12 to 14</div>
+ <div class="eyebrow">ECE 252 · Seven stops · L12 to L14, deadlock, Byzantine generals, cURL, AIO</div>
  <div class="titlerow">
   <div>
    <h1>Atomicity, semaphores, patterns</h1>
-   <p class="lede">Three lectures, one idea: you can't control when the OS switches threads, so you make the bad interleavings impossible. In every simulator below <b>you are the scheduler</b>. Then fill in the missing lines and answer the questions. Your first answer is the one that counts.</p>
+   <p class="lede">The first three stops are one idea: you can't control when the OS switches threads, so you make the bad interleavings impossible. The next four cover what happens when threads wait for each other forever, how to agree when some participants lie, and how to stop waiting for I/O. In every simulator <b>you are the scheduler</b>. Then fill in the missing lines and answer the questions. Your first answer is the one that counts.</p>
   </div>
   <div class="score" aria-live="polite">
    <div><b id="tot-right">0</b>right</div>
@@ -185,6 +246,10 @@ th{font-weight:700;font-size:14px}
  <li id="nav-l12"><a href="#l12"><span class="rd"></span><b>L12 Atomicity</b><span class="sc" id="sc-l12"></span></a></li>
  <li id="nav-l13"><a href="#l13"><span class="rd"></span><b>L13 Semaphores</b><span class="sc" id="sc-l13"></span></a></li>
  <li id="nav-l14"><a href="#l14"><span class="rd"></span><b>L14 Patterns</b><span class="sc" id="sc-l14"></span></a></li>
+ <li id="nav-dl" style="--c:var(--amber)"><a href="#dl"><span class="rd"></span><b>Deadlock</b><span class="sc" id="sc-dl"></span></a></li>
+ <li id="nav-byz" style="--c:var(--amber)"><a href="#byz"><span class="rd"></span><b>Byzantine</b><span class="sc" id="sc-byz"></span></a></li>
+ <li id="nav-curl" style="--c:var(--green)"><a href="#curl"><span class="rd"></span><b>cURL</b><span class="sc" id="sc-curl"></span></a></li>
+ <li id="nav-aio" style="--c:var(--green)"><a href="#aio"><span class="rd"></span><b>AIO</b><span class="sc" id="sc-aio"></span></a></li>
 </ol></nav>
 
 <!-- ================= L12 ================= -->
@@ -313,8 +378,160 @@ th{font-weight:700;font-size:14px}
  <div class="qgrid" id="mc-l14"></div>
 </div></section>
 
+<!-- ================= DEADLOCK ================= -->
+<section class="band" id="dl" style="--c:var(--amber)"><div class="wrap">
+ <div class="sh"><span class="roundel"></span><div><h2>Deadlock: everyone waits for someone who is also waiting</h2><div class="lec">L17 deadlock · L18 avoidance · L19 detection and recovery</div></div></div>
+ <p class="lede">Deadlock is the <b>permanent</b> blocking of a set of processes: each is blocked on an event that only another blocked process in the set can cause. You can ignore it, prevent it, avoid it, or detect it and recover.</p>
+
+ <div class="g2" style="margin-top:14px">
+  <div class="card"><h4>The four conditions</h4><ol style="margin:0;padding-left:20px">
+   <li><b>Mutual exclusion</b>: a resource belongs to at most one process at a time.</li>
+   <li><b>Hold-and-wait</b>: a process holding resources may request more and be made to wait.</li>
+   <li><b>No preemption</b>: only the holder can release a resource.</li>
+   <li><b>Circular wait</b>: a cycle in the resource allocation graph.</li></ol>
+   <p style="margin-top:8px">With 1 to 3 (the three pillars) deadlock is <i>possible</i>. It <i>happens</i> only when 4 forms as well.</p></div>
+  <div class="card"><h4>Resource allocation graph</h4><ul>
+   <li>Process: a circle. Resource: a box with one dot per instance.</li>
+   <li><b>Request edge</b> P → R. <b>Assignment edge</b> R → P.</li>
+   <li>No cycle: certainly no deadlock.</li>
+   <li>A cycle: deadlock only if every resource in it has a single instance. With several instances, a process outside the cycle may release one and break it.</li></ul></div>
+ </div>
+
+ <h3>Two locks, two orders</h3>
+ <p class="read">The smallest deadlock there is. P and Q each need both <code>a</code> and <code>b</code>. It only goes wrong on some schedules, which is what makes it nasty. The picture is the resource allocation graph, drawn live.</p>
+ <div class="sim" id="g-pq"></div>
+
+ <h3>Dining philosophers</h3>
+ <p class="read">Five philosophers, five chopsticks (<code>c0</code> to <code>c4</code>), and you need the one on each side to eat. Each tab is one of the fixes from the notes. On the first tab, have everyone pick up one chopstick.</p>
+ <div class="sim" id="g-phil"></div>
+ <div class="g3" style="margin-top:14px">
+  <div class="card"><h4>One lock for the whole table</h4><p>No deadlock and no starvation, but only one philosopher eats at a time with five seats and five chopsticks. Correct and wasteful.</p></div>
+  <div class="card"><h4>Why trylock is needed</h4><p>Two-phase locking means: take everything, or release what you got and start again. Plain <code>wait</code> can't do it, because a blocked thread never gets the chance to release. The try functions return <b>0 when the lock was acquired</b>; <code>sem_trywait</code> returns −1 with <code>errno</code> set to <code>EAGAIN</code> if it would have blocked.</p></div>
+  <div class="card"><h4>Prevention only goes so far</h4><p>Dropping mutual exclusion is a cure worse than the disease. Asking for everything up front is impossible in practice. Preemption needs resource state you can save and restore (a CPU, yes; a printer, no). Most of these make deadlock less likely, not impossible.</p></div>
+ </div>
+
+ <h3>Run the Banker's check, and the detection algorithm</h3>
+ <p class="read">Same move in both: find a process whose remaining need fits in what is available, let it finish, and take back everything it holds. For avoidance the question is whether the state is <b>safe</b>. For detection the question is who is left over. Press a process to run it.</p>
+ <div class="sim" id="g-bank"></div>
+ <div class="g3" style="margin-top:14px">
+  <div class="card"><h4>Avoidance (L18)</h4><ul>
+   <li><b>Resource ordering</b>: number the resources; while holding R<sub>i</sub> you may only request R<sub>j</sub> with a higher number. No cycle can form.</li>
+   <li><b>Safe state</b>: some order exists in which everyone can finish even if all ask for their maximum at once. Unsafe is not deadlock, only the possibility.</li>
+   <li><b>Banker's</b>: pretend to grant the request, run the safety check, and deny or defer if the result is unsafe.</li>
+   <li>With claim edges on a RAG (single instances only): grant only if no cycle appears.</li></ul></div>
+  <div class="card"><h4>Detection (L19)</h4><ul>
+   <li><b>Wait-for graph</b> (single instances): P<sub>i</sub> → P<sub>j</sub> if P<sub>i</sub> wants something P<sub>j</sub> holds. Cycle if and only if deadlock. Θ(n²).</li>
+   <li><b>General algorithm</b>: mark any process whose request row fits in A, add its allocation to A, repeat. Unmarked processes are deadlocked. Θ(m × n²).</li>
+   <li>Run it when a request blocks, periodically, or when CPU use drops.</li>
+   <li>Or just assume: a watchdog timer fires if a task takes too long.</li></ul></div>
+  <div class="card"><h4>Recovery</h4><ul>
+   <li><b>Robbery</b>: preempt a resource from a victim.</li>
+   <li><b>Mass murder</b>: kill every deadlocked process.</li>
+   <li><b>Murder</b>: kill one, re-run detection, repeat.</li>
+   <li><b>Time travel</b>: roll back to a checkpoint.</li>
+   <li><b>Armageddon</b>: reboot.</li></ul>
+   <p style="margin-top:8px">Pick victims by cost. Favour keeping old processes, and count how often each has been chosen so nobody starves. <b>Livelock</b>: threads look busy but no work gets done; limit retries.</p></div>
+ </div>
+
+ <h3>Fill in the blanks</h3>
+ <div id="fb-dl"></div>
+ <h3>Multiple choice</h3>
+ <div class="qgrid" id="mc-dl"></div>
+</div></section>
+
+<!-- ================= BYZANTINE ================= -->
+<section class="band" id="byz" style="--c:var(--amber)"><div class="wrap">
+ <div class="sh"><span class="roundel"></span><div><h2>Byzantine generals: agreeing when some of you lie</h2><div class="lec">L23 · The Byzantine generals problem</div></div></div>
+ <p class="lede">A general sends attack or retreat to n lieutenants, and all the loyal ones must end up doing the same thing. "Disloyal" really means <b>faulty</b>: a loyal general sends everyone the same order, a disloyal one sends different orders to different lieutenants, and a disloyal lieutenant can lie about what it was told.</p>
+
+ <div class="g3" style="margin-top:14px">
+  <div class="card"><h4>How many is enough</h4><p>To tolerate d disloyal participants you need <b>more than 3d</b> participants. With a loyal general that means at least 2d loyal lieutenants; with a disloyal general, 2d + 1.</p></div>
+  <div class="card"><h4>Ties</h4><p>If the votes are tied, everyone takes the <b>default action</b>, usually retreat. It may not be the best action, but everyone does the same thing, and that is the goal.</p></div>
+  <div class="card"><h4>Rounds</h4><p>One possible traitor: each lieutenant collects what the others say the general told them and takes the majority. Two: lieutenants also exchange those vectors and vote column by column. Three: another round. Messages grow as n², worst case dn².</p></div>
+ </div>
+
+ <h3>Be the traitor</h3>
+ <p class="read">Click a participant to make it disloyal. Each scenario is one from the notes. The table is what one loyal lieutenant sees; pick whose view to look at. In a two-round table the diagonal is dropped, and the viewer's own column is replaced with the order it really received.</p>
+ <div class="sim" id="g-byz"></div>
+ <div class="card" style="margin-top:14px"><h4>Signatures</h4><p>Part of the trouble is that a lieutenant can lie about what the general said. A wax seal then, a public-key signature now, lets everyone check that a forwarded order is genuine and disregard one that is not.</p></div>
+
+ <h3>Fill in the blanks</h3>
+ <div id="fb-byz"></div>
+ <h3>Multiple choice</h3>
+ <div class="qgrid" id="mc-byz"></div>
+</div></section>
+
+<!-- ================= CURL ================= -->
+<section class="band" id="curl" style="--c:var(--green)"><div class="wrap">
+ <div class="sh"><span class="roundel"></span><div><h2>cURL: one blocking request, or many at once</h2><div class="lec">L08 libcurl easy interface · L27 asynchronous I/O with the multi interface</div></div></div>
+ <p class="lede">libcurl is a client-side transfer library. The easy interface does one transfer and blocks until it is finished. The multi interface holds many easy handles, starts them all, and lets you check on them.</p>
+
+ <div class="g3" style="margin-top:14px">
+  <div class="card"><h4>Easy lifecycle</h4><ol style="margin:0;padding-left:20px">
+   <li><code>curl_global_init</code></li><li><code>curl_easy_init</code> (NULL on failure)</li><li><code>curl_easy_setopt</code>: the URL is the only mandatory option</li><li><code>curl_easy_perform</code>: blocks; check for <code>CURLE_OK</code></li><li><code>curl_easy_cleanup</code></li><li><code>curl_global_cleanup</code></li></ol></div>
+  <div class="card"><h4>Callbacks are named from curl's side</h4><p>The <b>write</b> callback receives downloaded data. It must return the number of bytes it handled (<code>size * nmemb</code>; size is always 1) or curl treats it as an error.</p><p>The <b>read</b> callback supplies data to upload. Returning 0 means there is no more.</p></div>
+  <div class="card"><h4>Multi lifecycle</h4><ol style="margin:0;padding-left:20px">
+   <li><code>curl_multi_init</code>, then <code>curl_multi_add_handle</code> for each easy handle</li><li><code>curl_multi_perform( cm, &amp;still_running )</code></li><li>Loop: <code>curl_multi_wait</code>, perform again, while <code>still_running</code></li><li><code>curl_multi_info_read</code> until NULL: <code>CURLMSG_DONE</code>, then <code>data.result</code></li><li>Per handle: remove, then easy cleanup</li><li><code>curl_multi_cleanup</code>, <code>curl_global_cleanup</code></li></ol></div>
+ </div>
+
+ <h3>Fetch three URLs both ways</h3>
+ <p class="read">You step <b>main</b> and you step the <b>Network</b>. Each Network step delivers one chunk on every connection that is open. The three transfers need 2, 3 and 1 chunks. Count the network ticks on each tab.</p>
+ <div class="sim" id="g-curl"></div>
+ <div class="g2" style="margin-top:14px">
+  <div class="card"><h4>Details worth a mark</h4><ul>
+   <li>Calling <code>curl_multi_perform</code> again doesn't restart anything; it moves the transfers along and updates the count.</li>
+   <li><code>CURLOPT_PRIVATE</code> attaches your own pointer to a handle; <code>curl_easy_getinfo( eh, CURLINFO_PRIVATE, &amp;p )</code> gets it back.</li>
+   <li>To reuse an easy handle: remove it from the multi handle, change it, add it again.</li></ul></div>
+  <div class="card"><h4>With select or poll</h4><p><code>curl_multi_fdset</code> fills the fd sets and the highest descriptor (you still add 1), and <code>curl_multi_timeout</code> gives a <code>long</code> in milliseconds that you convert to a <code>timeval</code> yourself. The notes recommend against it: use <code>curl_multi_wait</code>. There is no real <code>poll</code> interface.</p></div>
+ </div>
+
+ <h3>Fill in the blanks</h3>
+ <div id="fb-curl"></div>
+ <h3>Multiple choice</h3>
+ <div class="qgrid" id="mc-curl"></div>
+</div></section>
+
+<!-- ================= AIO ================= -->
+<section class="band" id="aio" style="--c:var(--green)"><div class="wrap">
+ <div class="sh"><span class="roundel"></span><div><h2>AIO: queue the read, carry on, collect it later</h2><div class="lec">L28 · Asynchronous I/O with POSIX AIO</div></div></div>
+ <p class="lede">Fill in a control block (<code>struct aiocb</code>) that says what you want, hand it to the OS, and get on with something else. Later you either check on it yourself or have a callback run.</p>
+
+ <div class="g3" style="margin-top:14px">
+  <div class="card"><h4>The control block</h4><ul>
+   <li><code>aio_fildes</code>: file descriptor</li><li><code>aio_offset</code>: where in the file (ignored in append mode)</li><li><code>aio_buf</code>: source or destination</li><li><code>aio_nbytes</code>: how much</li><li><code>aio_sigevent</code>: what to do on completion</li><li><code>aio_lio_opcode</code>: for list I/O</li></ul>
+   <p style="margin-top:8px">Zero it with <code>memset</code> first. Don't touch it or the buffer while the operation is in progress.</p></div>
+  <div class="card"><h4>Asking how it went</h4><ul>
+   <li><code>aio_read</code> / <code>aio_write</code> only queue the request.</li>
+   <li><code>aio_error</code> is really a status call: <code>EINPROGRESS</code>, 0 for done, or an error code.</li>
+   <li><code>aio_return</code> gives the result of the read or write. Call it <b>exactly once</b>, after completion.</li>
+   <li><code>aio_suspend( list, n, timeout )</code> blocks until one finishes.</li></ul></div>
+  <div class="card"><h4>Notification: <code>sigev_notify</code></h4><ul>
+   <li><code>SIGEV_NONE</code>: nothing; you check.</li>
+   <li><code>SIGEV_SIGNAL</code>: the signal in <code>sigev_signo</code> is raised.</li>
+   <li><code>SIGEV_THREAD</code>: <code>sigev_notify_function</code> runs in a new detached thread. Its type is <code>void f( union sigval )</code>, not a pthread start routine.</li></ul></div>
+ </div>
+
+ <h3>Read while you eat</h3>
+ <p class="read">The program wants to process <code>buffer1</code> while the next file is read into <code>buffer2</code>. The Kernel thread needs three steps to do the read. Compare what main is able to do in each version.</p>
+ <div class="sim" id="g-aio"></div>
+ <div class="g2" style="margin-top:14px">
+  <div class="card"><h4>Cancel and list I/O</h4><ul>
+   <li><code>aio_cancel( fd, &amp;cb )</code> <i>tries</i> to cancel; with NULL it tries every request on that fd. Returns <code>AIO_CANCELLED</code>, <code>AIO_NOTCANCELLED</code>, <code>AIO_ALLDONE</code> or −1.</li>
+   <li><code>lio_listio( mode, list, n, &amp;sigev )</code> queues a whole array. <code>LIO_WAIT</code> returns when all are done (and ignores sigev); <code>LIO_NOWAIT</code> returns once they are queued. Each block's opcode is <code>LIO_READ</code>, <code>LIO_WRITE</code> or <code>LIO_NOP</code>.</li></ul></div>
+  <div class="card"><h4>Fine print</h4><ul>
+   <li>Header <code>aio.h</code>; link with <code>-lrt</code>.</li>
+   <li>AIO keeps its own position in the file, separate from blocking <code>read</code> and <code>write</code>. Mixing them may surprise you.</li>
+   <li>On Linux it is implemented with threads doing blocking reads, so it doesn't scale to very many requests. For that, look at libevent.</li></ul></div>
+ </div>
+
+ <h3>Fill in the blanks</h3>
+ <div id="fb-aio"></div>
+ <h3>Multiple choice</h3>
+ <div class="qgrid" id="mc-aio"></div>
+</div></section>
+
 <footer class="band"><div class="wrap row" style="justify-content:space-between">
- <p class="foot" style="margin:0;max-width:70ch">Content follows the ECE 252 lecture notes for L12, L13 and L14. Scores live only on this page and reset when you reload.</p>
+ <p class="foot" style="margin:0;max-width:70ch">Content follows the ECE 252 lecture notes: L12 to L14, L17 to L19 (deadlock), L23 (Byzantine generals), L08 and L27 (cURL) and L28 (AIO). Scores live only on this page and reset when you reload.</p>
  <button id="resetall" class="ghost">Reset every question</button>
 </div></footer>
 
@@ -326,7 +543,7 @@ const CORE=(()=>{
 const S=(label,fn,x)=>Object.assign({label,fn},x);
 const W=(sem,x)=>Object.assign({label:`wait( ${sem} )`,wait:sem},x);
 const P=(sem,x)=>Object.assign({label:`post( ${sem} )`,post:sem},x);
-const SPIN=(label,cond,pass)=>({label,spin:cond,pass});
+const SPIN=(label,cond,pass,x)=>Object.assign({label,spin:cond,pass},x);
 const IF=(label,cond)=>({label,cond});
 const END={label:'end if',skip:true};
 const CS=label=>({label:label||'/* critical section */',cs:true});
@@ -336,7 +553,7 @@ const names=a=>a.map(t=>t.name).join(a.length==2?' and ':', ');
 function init(sc){
   const s={vars:JSON.parse(JSON.stringify(sc.vars||{})),sems:{},th:[],tape:[],log:[],tags:{},flag:null,blocks:0,steps:0,inside:0};
   for(const k in sc.sems||{})s.sems[k]={v:sc.sems[k],q:[]};
-  sc.threads.forEach((t,i)=>s.th.push({i,name:t.name,sub:t.sub||'',ops:t.ops,loop:!!t.loop,pc:0,blocked:null,done:false,spins:0,take:false,arr:0,pass:0}));
+  sc.threads.forEach((t,i)=>s.th.push({i,name:t.name,sub:t.sub||'',ops:t.ops,loop:!!t.loop,pc:0,blocked:null,done:false,spins:0,take:false,arr:0,pass:0,held:[],loc:{},retries:0}));
   return s;
 }
 function adv(t){
@@ -347,30 +564,42 @@ function adv(t){
     if(o.skip||(o.g&&!t.take))t.pc++;else return;
   }
 }
+/* give: one more unit of a semaphore, handed straight to the first waiter if there is one */
+function give(s,n){const m=s.sems[n];m.v++;let w=null;if(m.q.length){w=m.q.shift();w.blocked=null;w.held.push(n);adv(w)}return w}
+function release(s,t,n){const k=t.held.indexOf(n);if(k>=0)t.held.splice(k,1);return give(s,n)}
+const API={give,release};
 function step(s,sc,i){
   const t=s.th[i];
   if((s.flag&&s.flag.end)||t.done||t.blocked)return false;
   const o=t.ops[t.pc];s.steps++;let msg=o.label.trim();
+  const quiet=n=>sc.hideSems&&!(sc.showSems||[]).includes(n);
   if(o.tag)s.tags[o.tag]=(s.tags[o.tag]||0)+1;
   if(o.spin){
     if(o.spin(s,t)){t.spins++;msg+='  → still true, loop again'}
     else{o.pass&&o.pass(s,t);msg+='  → false, falls through';adv(t)}
   }else if(o.wait){
-    const m=s.sems[o.wait];m.v--;
-    if(m.v<0){m.q.push(t);t.blocked=o.wait;s.blocks++;msg+=`  → ${o.wait} = ${m.v}, blocks`}
-    else{msg+=`  → ${o.wait} = ${m.v}, continues`;adv(t)}
+    if(o.fn)o.fn(s,t,API);
+    const n=o.wait,m=s.sems[n];m.v--;
+    if(m.v<0){m.q.push(t);t.blocked=n;s.blocks++;msg+='  → '+(o.bm||(quiet(n)?`${n} is taken, blocks`:`${n} = ${m.v}, blocks`))}
+    else{t.held.push(n);msg+='  → '+(o.pm||(quiet(n)?`picks up ${n}`:`${n} = ${m.v}, continues`));adv(t)}
+  }else if(o.try){
+    const n=o.try,m=s.sems[n];
+    if(m.v>0){m.v--;t.held.push(n);t.loc[o.as]=0;msg+=`  → returns 0: has ${n}`}
+    else{t.loc[o.as]=1;msg+=`  → ${n} is taken: returns non-zero at once`}
+    adv(t);
   }else if(o.post){
-    const m=s.sems[o.post];m.v++;let w=null;
-    if(m.q.length){w=m.q.shift();w.blocked=null;adv(w)}
-    msg+=`  → ${o.post} = ${m.v}`+(w?`, wakes ${w.name}`:'');adv(t);
+    if(o.fn)o.fn(s,t,API);
+    const n=o.post,w=release(s,t,n);
+    msg+='  → '+(quiet(n)?`puts ${n} down`+(w?`, ${w.name} picks it up`:''):`${n} = ${s.sems[n].v}`+(w?`, wakes ${w.name}`:''));adv(t);
   }else if(o.cond){
     t.take=!!o.cond(s,t);msg+=t.take?'  → true':'  → false';adv(t);
   }else{
-    if(o.fn){const r=o.fn(s,t);if(r)msg+='  → '+r}
+    if(o.fn){const r=o.fn(s,t,API);if(r)msg+='  → '+r}
     if(o.ev)s.tape.push(o.ev);
     if(o.arr)t.arr++;
     if(o.crit)t.pass++;
-    adv(t);
+    const j=o.jump?o.jump(s,t):null;
+    if(j!=null)t.pc=j;else adv(t);
   }
   s.log.unshift(t.name+': '+msg);
   judge(s,sc);
@@ -539,7 +768,176 @@ const G_RBAR=[
    {check:s=>{const r=round(s);return r?{k:'ok',m:`Round ${r} complete. All three crossed the critical point together, turnstile1 is locked again and turnstile2 is open: exactly the starting state. Keep stepping to run another round, or try to get one thread ahead.`}:null}}),
 ];
 
-return {init,step,judge,runnable,chain,G:{'g-x':G_X,'g-count':G_COUNT,'g-flags':G_FLAGS,'g-sem':G_SEM,'g-list':G_LIST,'g-sig':G_SIG,'g-rdv':G_RDV,'g-bar':G_BAR,'g-rbar':G_RBAR}};
+
+/* ---------- deadlock ---------- */
+const pq=(tab,desc,q,x)=>Object.assign({tab,desc,viz:'rag',sems:{a:1,b:1},
+  threads:[{name:'P',ops:[W('a'),W('b'),S('[critical section]'),P('a'),P('b')]},{name:'Q',ops:q}],
+  end:()=>({k:'ok',m:'Both threads got through.'})},x);
+const G_PQ=[
+ pq('Opposite order','P takes a then b. Q takes b then a.',[W('b'),W('a'),S('[critical section]'),P('b'),P('a')],
+   {demos:[{label:'Play the deadlock',seq:[0,1,0,1]}],
+    stuck:'Deadlock. P holds a and waits for b; Q holds b and waits for a. Follow the arrows: P → b → Q → a → P is a cycle, and each resource has one instance.',
+    end:()=>({k:'info',m:'That schedule got away with it. Reset, let P take a, then switch to Q before P takes b.'})}),
+ pq('Same order','Both take a first, then b. Whoever gets a first also gets b; the other waits at a holding nothing.',[W('a'),W('b'),S('[critical section]'),P('a'),P('b')],
+   {demos:[{label:'Try the same switch',seq:[0,1,0,0,0,0,1,1,1,1]}],
+    end:()=>({k:'ok',m:'No schedule can deadlock this. With one agreed order, a thread waiting for a holds nothing, so no cycle can close. That is resource ordering.'})}),
+];
+const NP=5,cL=k=>'c'+k,cR=k=>'c'+((k+1)%NP);
+const eat=S('eat( )',null,{eat:true});
+const chopSems=x=>{const o={};for(let k=0;k<NP;k++)o['c'+k]=1;return Object.assign(o,x)};
+const phil=(tab,desc,ops,x)=>Object.assign({tab,desc,viz:'table',tight:true,hideSems:true,sems:chopSems(),
+  threads:Array.from({length:NP},(_,k)=>({name:'P'+(k+1),ops:ops(k)})),
+  end:()=>({k:'ok',m:'All five philosophers ate.'})},x);
+const tryOps=k=>{const L=cL(k),R=cR(k);return[
+  {label:`l = trylock( ${L} )`,try:L,as:'l'},
+  {label:`r = trylock( ${R} )`,try:R,as:'r'},
+  S('if one only: unlock it',(s,t,api)=>{if(t.loc.l==0&&t.loc.r!=0){api.release(s,t,L);return 'puts '+L+' back'}if(t.loc.l!=0&&t.loc.r==0){api.release(s,t,R);return 'puts '+R+' back'}return t.loc.l==0?'has both':'has neither'}),
+  S('if not both: go to 1',(s,t)=>{if(t.loc.l==0&&t.loc.r==0)return 'has both, carries on';t.retries++;return 'tries again'},{jump:(s,t)=>t.loc.l==0&&t.loc.r==0?null:0}),
+  eat,P(L,{label:`unlock( ${L} )`}),P(R,{label:`unlock( ${R} )`})]};
+const G_PHIL=[
+ phil('Left, then right','One binary semaphore per chopstick. Everyone takes the left one first.',k=>[W(cL(k)),W(cR(k)),eat,P(cL(k)),P(cR(k))],
+   {demos:[{label:'Everyone grabs left',seq:[0,1,2,3,4,0,1,2,3,4]}],
+    stuck:'Deadlock. Every philosopher holds the chopstick on the left and waits for the one on the right, which the neighbour holds. All four conditions are met: one owner per chopstick, holding while waiting, nobody can take a chopstick away, and the waiting goes round in a circle.'}),
+ phil('Only four at the table','A general semaphore, seats = 4, around the same code. By the pigeonhole principle, five chopsticks among four philosophers means someone can get two.',k=>[W('seats'),W(cL(k)),W(cR(k)),eat,P(cL(k)),P(cR(k)),P('seats')],
+   {sems:chopSems({seats:4}),showSems:['seats'],demos:[{label:'Try the same thing',ms:260,seq:[0,1,2,3,4,0,1,2,3,0,1,2,3,3,3,3,3,2,2,2,2,1,1,1,1,0,0,0,0,4,4,4,4,4,4]}],
+    end:()=>({k:'ok',m:'All five ate. The fifth philosopher had to wait for a seat, so at most four chopsticks were ever held by people still waiting, and a cycle needs five.'})}),
+ phil('Numbered chopsticks','Chopsticks must be taken in ascending order. Only P5 changes: it sits between c4 and c0, so it takes c0 first.',k=>{const a=Math.min(k,(k+1)%NP),b=Math.max(k,(k+1)%NP);return[W('c'+a),W('c'+b),eat,P('c'+a),P('c'+b)]},
+   {demos:[{label:'Try the same thing',ms:300,seq:[0,1,2,3,4,0,1,2,3,3,3,3,2,2,2,1,1,1,0,0,0,4,4,4,4]}],
+    end:()=>({k:'ok',m:'All five ate. P5 competes with P1 for c0 before touching c4, so c4 stays free for P4 and the circle can never close.'})}),
+ phil('Two-phase locking','trylock never blocks. Take both or put back what you got, so nobody ever waits while holding a chopstick.',tryOps,
+   {tight:false,demos:[{label:'Play it in lock-step',ms:170,seq:rep([0,1,2,3,4],8).flat()}],
+    check:s=>{const r=s.th.reduce((a,t)=>a+t.retries,0);return r>=10&&!s.th.some(t=>t.done||(t.ops[t.pc].eat))?{k:'bad',m:`Livelock. ${r} retries and nobody has eaten. No thread is blocked, so it doesn't look stuck, but in perfect lock-step everyone picks up one chopstick, fails to get the other, and puts it back. Break the rhythm: step one philosopher several times in a row.`}:null},
+    end:()=>({k:'ok',m:'All five ate, and nobody ever waited while holding a chopstick. Hold-and-wait never happened, so deadlock could not.'})}),
+];
+const BANK=[
+ {tab:'One resource type',cols:['units'],avail:[3],rows:[['A',[3],[6]],['B',[2],[2]],['C',[2],[5]]],
+  desc:'10 units exist. A holds 3 and may need up to 9, B holds 2 of at most 4, C holds 2 of at most 7. Is this state safe?'},
+ {tab:'A is granted one more',cols:['units'],avail:[2],rows:[['A',[4],[5]],['B',[2],[2]],['C',[2],[5]]],
+  desc:'The same system after A asks for one more unit and gets it.',
+  note:'Granting A that one unit moved the system from safe to unsafe. That is exactly the request the Banker\'s algorithm denies or defers.'},
+ {tab:"Banker's, four types",cols:['tape','plotter','printer','CD'],avail:[1,0,2,0],
+  rows:[['A',[3,0,1,1],[1,1,0,0]],['B',[0,1,0,0],[0,1,1,2]],['C',[1,1,1,0],[3,1,0,0]],['D',[1,1,0,1],[0,0,1,0]],['E',[0,0,0,0],[2,1,1,0]]],
+  desc:'The multi-resource figure from the notes. E = ( 6 3 4 2 ) exist in total, ( 5 3 2 2 ) are handed out, so ( 1 0 2 0 ) are available.'},
+ {tab:'Detection example',mode:'detect',cols:['R1','R2','R3','R4'],avail:[2,1,0,0],
+  rows:[['P1',[0,0,1,0],[2,0,0,1]],['P2',[2,0,0,1],[1,0,1,0]],['P3',[0,1,2,0],[2,1,0,0]]],
+  desc:'The worked example from L19. E = [ 4 2 3 1 ]. Mark a process when its whole request row fits in A.'},
+ {tab:'Detection, my variation',mode:'detect',cols:['R1','R2','R3','R4'],avail:[2,1,0,0],
+  rows:[['P1',[0,0,1,0],[2,0,0,1]],['P2',[2,0,0,1],[1,0,3,0]],['P3',[0,1,2,0],[2,1,0,0]]],
+  desc:'Not from the notes: the same example with one number changed (P2 now requests three of R3) so that you can see what a deadlocked result looks like.'},
+];
+
+/* ---------- Byzantine generals ---------- */
+function byz(c){
+  const n=c.nL,L=Array.from({length:n},(_,i)=>i+1),bad=new Set(c.bad),half=Math.ceil(n/2);
+  const got=i=>c.gLoyal?c.order:(i<=half?'A':'R');
+  const lie=(x,to)=>{if(c.strat=='A'||c.strat=='R')return c.strat;if(c.strat=='flip')return got(x)=='A'?'R':'A';
+    const o=L.filter(k=>k!=x);return o.indexOf(to)<Math.floor(o.length/2)?'A':'R'};
+  const says=(x,to)=>bad.has(x)?lie(x,to):got(x);
+  const vec=i=>L.map(j=>j==i?got(i):says(j,i));
+  const row=(x,i)=>x==i?vec(i):bad.has(x)?L.map(()=>lie(x,i)):vec(x);
+  const maj=a=>{const A=a.filter(v=>v=='A').length,R=a.filter(v=>v=='R').length;return A>R?'A':R>A?'R':'?'};
+  const cell=(x,j,i)=>x==j?'':j==i?got(i):row(x,i)[j-1];
+  const cols=i=>L.map(j=>j==i?got(i):maj(L.filter(x=>x!=j).map(x=>row(x,i)[j-1])));
+  const decide=i=>{const v=c.rounds==2?cols(i):vec(i),m=maj(v);return{i,v,act:m=='?'?'R':m,tie:m=='?',A:v.filter(q=>q=='A').length,R:v.filter(q=>q=='R').length}};
+  return{L,bad,half,got,vec,cell,cols,decide,loyal:L.filter(i=>!bad.has(i)),d:bad.size+(c.gLoyal?0:1)};
+}
+const BYZ=[
+ {name:'3 in total, lying lieutenant',c:{nL:2,gLoyal:true,order:'A',bad:[2],strat:'R',rounds:1},
+  desc:'The general is loyal and orders attack. L2 tells L1 the order was retreat.'},
+ {name:'3 in total, disloyal general',c:{nL:2,gLoyal:false,order:'A',bad:[],strat:'R',rounds:1},
+  desc:'Now the general lies instead. Look at what L1 hears: it is exactly what L1 heard in the previous scenario. L1 cannot tell which of the other two is the liar.'},
+ {name:'4 in total, one liar',c:{nL:3,gLoyal:true,order:'A',bad:[3],strat:'R',rounds:1},
+  desc:'One more loyal lieutenant, and the majority outvotes the liar. 4 is more than 3 × 1.'},
+ {name:'7 in total, two lying lieutenants',c:{nL:6,gLoyal:true,order:'A',bad:[5,6],strat:'R',rounds:2},
+  desc:'Loyal general, attack. L5 and L6 always say retreat. Two rounds: the lieutenants exchange what they heard, then vote on each column.'},
+ {name:'8 in total, general and L4 collude',c:{nL:7,gLoyal:false,order:'A',bad:[4],strat:'split',rounds:1},
+  desc:'The general tells half attack and half retreat. L4 tells each half what it wants to hear. With one round of messages this goes badly. Then switch to two rounds.'},
+];
+
+/* ---------- cURL ---------- */
+const xfers=()=>[2,3,1].map((z,i)=>({url:'url'+(i+1),size:z,arrived:0,got:0,st:'idle'}));
+const more=s=>s.vars._x.some(x=>x.arrived<x.size);
+const perf=s=>{let n=0;s.vars._x.forEach((x,i)=>{if(x.st=='ready'){x.st='flying';n++}if(x.st=='flying'){x.got=x.arrived;if(x.got>=x.size){x.st='done';s.vars._msgs.push(i)}}});
+  s.vars.still_running=s.vars._x.filter(x=>x.st=='flying').length;return(n?`starts ${n} transfers, `:'')+'still_running = '+s.vars.still_running};
+const G_CURL=[
+ {tab:'Easy: one at a time',viz:'xfer',wide:true,hideSems:true,blk:{done:'blocked in curl_easy_perform'},
+  vars:{i:0,'network ticks':0,_x:xfers()},sems:{done:0},
+  desc:'A loop over three URLs with one easy handle each. curl_easy_perform does not return until its transfer is complete.',
+  threads:[{name:'main',ops:[
+    S('curl_global_init( CURL_GLOBAL_DEFAULT );'),
+    S('curl = curl_easy_init( );',s=>{s.vars._x[s.vars.i].st='ready'}),
+    S('curl_easy_setopt( curl, CURLOPT_URL, urls[i] );'),
+    W('done',{label:'res = curl_easy_perform( curl );',fn:s=>{s.vars._x[s.vars.i].st='flying'},bm:'main blocks until this transfer is complete'}),
+    S('curl_easy_cleanup( curl );',s=>{s.vars._x[s.vars.i].st='cleaned'}),
+    S('if ( ++i < 3 ) go to line 2',s=>{s.vars.i++;return 'i = '+s.vars.i},{jump:s=>s.vars.i<3?1:null}),
+    S('curl_global_cleanup( );')]},
+   {name:'Network',sub:'servers and kernel',ops:[
+    S('deliver one chunk',(s,t,api)=>{const x=s.vars._x.find(x=>x.st=='flying');if(!x)return 'nothing is in flight';s.vars['network ticks']++;x.arrived++;x.got=x.arrived;
+      if(x.arrived>=x.size){x.st='done';api.give(s,'done');return x.url+' is complete'}return x.url+': '+x.arrived+' of '+x.size},{jump:s=>more(s)?0:null})]}],
+  demos:[{label:'Play it',ms:330,seq:rep(0,4,1,2,0,5,1,3,0,5,1,1,0,3)}],
+  end:s=>({k:'info',m:`All three fetched in ${s.vars['network ticks']} network ticks, strictly one after another, and main could do nothing while it was blocked. Now run the multi tab and compare.`})},
+ {tab:'Multi: all at once',viz:'xfer',wide:true,hideSems:true,blk:{activity:'blocked in curl_multi_wait'},
+  vars:{still_running:0,msgs_left:0,'network ticks':0,_x:xfers(),_added:0,_msgs:[],_eh:null},sems:{activity:0},
+  desc:'The same three URLs in one multi handle. curl_multi_perform starts or advances all of them and returns straight away; still_running is refreshed each time you call it.',
+  threads:[{name:'main',ops:[
+    S('curl_global_init( CURL_GLOBAL_ALL );'),
+    S('cm = curl_multi_init( );'),
+    S('init( cm, i );  /* easy_init, setopt, curl_multi_add_handle */',s=>{const x=s.vars._x[s.vars._added++];x.st='ready';return x.url+' added'},{jump:s=>s.vars._added<3?2:null}),
+    S('curl_multi_perform( cm, &still_running );',perf),
+    {label:'do {',skip:true},
+    W('activity',{label:'    curl_multi_wait( cm, NULL, 0, MAX_WAIT_MSECS, &numfds );',bm:'nothing has happened yet, so main blocks',pm:'something has happened on a socket, returns'}),
+    S('    curl_multi_perform( cm, &still_running );',perf),
+    S('} while( still_running );',null,{jump:s=>s.vars.still_running?5:null}),
+    S('while ( ( msg = curl_multi_info_read( cm, &msgs_left ) ) ) {',s=>{const m=s.vars._msgs.length?s.vars._msgs.shift():null;s.vars._eh=m;s.vars.msgs_left=s.vars._msgs.length;return m==null?'NULL, no more messages':`message for ${s.vars._x[m].url}, msgs_left = ${s.vars.msgs_left}`},{jump:s=>s.vars._eh==null?13:null}),
+    S('    if ( msg->msg == CURLMSG_DONE )  /* then msg->data.result */',()=>'finished, and the result is CURLE_OK'),
+    S('    curl_multi_remove_handle( cm, eh );',s=>{s.vars._x[s.vars._eh].st='removed'}),
+    S('    curl_easy_cleanup( eh );',s=>{s.vars._x[s.vars._eh].st='cleaned'}),
+    S('}',null,{jump:()=>8}),
+    S('curl_multi_cleanup( cm );'),
+    S('curl_global_cleanup( );')]},
+   {name:'Network',sub:'servers and kernel',ops:[
+    S('deliver a chunk on every open connection',(s,t,api)=>{const f=s.vars._x.filter(x=>x.st=='flying'&&x.arrived<x.size);if(!f.length)return 'nothing is in flight';
+      s.vars['network ticks']++;f.forEach(x=>x.arrived++);api.give(s,'activity');return 'data waiting for '+f.map(x=>x.url).join(', ')},{jump:s=>more(s)?0:null})]}],
+  demos:[{label:'Play it',ms:300,seq:rep(0,7,1,1,0,3,1,1,0,3,1,1,0,20)}],
+  end:s=>({k:'ok',m:`All three fetched in ${s.vars['network ticks']} network ticks instead of 6: the transfers overlapped. Main only blocked when it chose to, in curl_multi_wait.`})},
+];
+
+/* ---------- AIO ---------- */
+const kernel={name:'Kernel',sub:'does the actual I/O',ops:[
+  S('read one block from disk',(s,t,api)=>{if(s.vars.request!='in progress')return s.vars.request=='complete'?'nothing left to do':'no request has been queued';
+    s.vars['blocks read']++;if(s.vars['blocks read']>=3){s.vars.request='complete';api.give(s,'completion');return 'block 3 of 3: the request is complete'}return `block ${s.vars['blocks read']} of 3`},{jump:s=>s.vars.request=='complete'?null:0})]};
+const queue=s=>{s.vars.request='in progress';return 'queued; the call returns at once'};
+const aio=(tab,desc,main,x)=>Object.assign({tab,desc,wide:true,hideSems:true,vars:{request:'not submitted','blocks read':0},sems:{completion:0},
+  threads:[{name:'main',ops:main},kernel]},x);
+const tail=[S('close( nextFD );'),S('swap buffer1 and buffer2')];
+const G_AIO=[
+ aio('Blocking read','For comparison: an ordinary read. Nothing else can happen in main until the data is there.',
+   [W('completion',{label:'read( nextFD, buffer2, MAX_SIZE );',fn:queue,bm:'main is blocked until the data has been read'}),S('process( buffer1 );',()=>'only now can the processing start'),...tail],
+   {blk:{completion:'blocked in read'},demos:[{label:'Play it',seq:rep(0,1,1,3,0,3)}],
+    end:()=>({k:'info',m:'It works, but process( buffer1 ) had to wait for the whole read. The two could have overlapped.'})}),
+ aio('aio_read, then poll','The version in the notes: queue the read, process the previous buffer, then check aio_error in a loop.',
+   [S('aio_read( &cb );',queue),S('process( buffer1 );',s=>s.vars.request=='complete'?'done':'done while the read was still going on'),
+    SPIN('while ( aio_error( &cb ) == EINPROGRESS ) sleep( 1 );',s=>s.vars.request!='complete'),
+    S('aio_return( &cb );',()=>'returns the byte count; allowed exactly once'),...tail],
+   {demos:[{label:'Play it',seq:rep(0,4,1,3,0,4)}],
+    end:s=>{const n=s.th[0].spins;return{k:'ok',m:`aio_read returned immediately and process( buffer1 ) overlapped with the read. ${n?`Main then checked aio_error ${n} time${n>1?'s':''} and slept in between: it works, but it either wakes for nothing or oversleeps.`:'By the time main checked, the read had finished.'}`}}}),
+ aio('aio_read, then aio_suspend','Same idea, but when main has nothing left to do it blocks until the operation completes instead of sleeping and checking.',
+   [S('aio_read( &cb );',queue),S('process( buffer1 );',s=>s.vars.request=='complete'?'done':'done while the read was still going on'),
+    W('completion',{label:'aio_suspend( list, 1, NULL );',bm:'main blocks until the request completes',pm:'the request had already completed, so it does not block'}),
+    S('aio_return( &cb );',()=>'returns the byte count; allowed exactly once'),...tail],
+   {blk:{completion:'blocked in aio_suspend'},demos:[{label:'Play it',seq:rep(0,3,1,3,0,3)}],
+    end:s=>({k:'ok',m:s.blocks?'The processing overlapped with the read, and main was woken at the moment the read completed. No polling.':'The read was already complete when main called aio_suspend, so it returned without blocking.'})}),
+ Object.assign(aio('Callback thread','SIGEV_THREAD: when the read completes, worker runs in a new detached thread. Main does not wait for anything.',
+   [S('cb.aio_sigevent.sigev_notify = SIGEV_THREAD;'),S('cb.aio_sigevent.sigev_notify_function = worker;'),S('cb.aio_sigevent.sigev_value.sival_ptr = buffer;'),
+    S('aio_read( &cb );',queue),S('pthread_exit( NULL );',()=>'main ends; the process lives on for the worker')],
+   {blk:{completion:'not created yet'},demos:[{label:'Play it',seq:rep(0,5,1,3,2,4)}],
+    end:()=>({k:'ok',m:'Main never waited or polled. The worker was created by the completion itself and received the buffer through sigval.sival_ptr.'})}),{}),
+];
+G_AIO[3].threads.push({name:'worker',sub:'void worker( union sigval argument )',ops:[
+  W('completion',{label:'/* starts when the read completes */',bm:'this thread does not exist until the request completes',pm:'the request is complete: the thread is created'}),
+  S('char* buffer = (char*) argument.sival_ptr;'),S('printf( "Buffer contains: %s\\n", buffer );'),S('free( buffer );')]});
+
+return {init,step,judge,runnable,chain,byz,BYZ,BANK,G:{'g-pq':G_PQ,'g-phil':G_PHIL,'g-curl':G_CURL,'g-aio':G_AIO,'g-x':G_X,'g-count':G_COUNT,'g-flags':G_FLAGS,'g-sem':G_SEM,'g-list':G_LIST,'g-sig':G_SIG,'g-rdv':G_RDV,'g-bar':G_BAR,'g-rbar':G_RBAR}};
 })();
 if(typeof module!=='undefined')module.exports=CORE;
 
@@ -619,6 +1017,122 @@ const MCQ=[
  why:'The turnstile stays open until the last thread leaves. A fast thread can finish, loop round, and pass again. The fix is a second turnstile so that both are never open together.'},
 {st:'l14',q:'Why is the two-turnstile reusable barrier called a <b>two-phase</b> barrier?',o:['Every thread waits twice, once at each turnstile','It uses two mutexes','It only works for two threads','The nth thread posts twice'],
  why:'Phase one: everyone gathers at turnstile1 until the nth arrives. Phase two: everyone gathers at turnstile2 until the last one has left the critical point.'},
+/* ---- deadlock ---- */
+{st:'dl',q:'Which of these is <b>not</b> one of the four conditions for deadlock?',o:['Starvation','Hold-and-wait','No preemption','Circular wait'],
+ why:'The four are mutual exclusion, hold-and-wait, no preemption and circular wait. Starvation is a different failure: one thread never gets its turn while others carry on.'},
+{st:'dl',q:'Mutual exclusion, hold-and-wait and no preemption all hold in a system. What does that tell you?',o:['Deadlock is possible. It actually happens only if a circular wait also forms','The system is deadlocked','Deadlock is impossible, because circular wait is missing','The system is in an unsafe state'],
+ why:'The first three are the pillars: necessary, not sufficient. The cycle is what turns "possible" into "happening".'},
+{st:'dl',q:'In a resource allocation graph, what does an edge from R<sub>2</sub> to P<sub>1</sub> mean?',o:['P<sub>1</sub> holds an instance of R<sub>2</sub>','P<sub>1</sub> is requesting R<sub>2</sub>','P<sub>1</sub> may request R<sub>2</sub> in the future','R<sub>2</sub> is waiting for P<sub>1</sub> to terminate'],
+ why:'Resource → process is an assignment edge. Process → resource is a request edge. The dashed "may request later" edge is the claim edge used for avoidance.'},
+{st:'dl',q:'A resource allocation graph contains a cycle, and some of its resources have more than one instance. What can you conclude?',o:['Some process may be deadlocked, but you can\'t be sure','The system is definitely deadlocked','No process is deadlocked','Exactly two processes are deadlocked'],
+ why:'No cycle means certainly no deadlock. A cycle is conclusive only when each resource has a single instance; otherwise a process outside the cycle may hold another instance and release it.'},
+{st:'dl',q:'Five chopsticks, but a semaphore lets only four philosophers sit down at once. Why can\'t this deadlock?',o:['Pigeonhole: five chopsticks among four philosophers means at least one can get two','Four philosophers never get hungry at the same moment','The semaphore makes them eat strictly one at a time','A philosopher who waits too long has a chopstick taken away'],
+ why:'With four at the table there are not enough requests to complete the circle. The notes call it suitable but not generalisable to every deadlock situation.'},
+{st:'dl',q:'Two-phase locking (try to take everything; if you don\'t get it all, release what you got and try again) knocks down which condition?',o:['Hold-and-wait','Mutual exclusion','No preemption','Circular wait'],
+ why:'A thread never waits while holding something. It can\'t be built from plain <code>wait</code>, because a blocked thread gets no chance to release; it needs the non-blocking try functions.'},
+{st:'dl',q:'<code>pthread_mutex_trylock</code> returns 0. What does that mean?',o:['The lock was acquired','The lock was busy and the call gave up','The call blocked and then timed out','The mutex was never initialised'],
+ why:'0 is success, and checking it is the only way to know, because the call carries on either way. <code>sem_trywait</code> returns −1 with <code>errno</code> set to <code>EAGAIN</code> when it would have blocked.'},
+{st:'dl',q:'Resources are numbered by f. A process holds R<sub>i</sub> and wants R<sub>j</sub>. Under resource ordering, when may it ask?',o:['Only if f(R<sub>j</sub>) &gt; f(R<sub>i</sub>)','Only if f(R<sub>j</sub>) &lt; f(R<sub>i</sub>)','Any time, as long as it asks for one resource at a time','Only after releasing every resource it holds'],
+ why:'A cycle would need f(R<sub>0</sub>) &lt; f(R<sub>1</sub>) &lt; … &lt; f(R<sub>n</sub>) &lt; f(R<sub>0</sub>), which is impossible. To get a lower-numbered resource you first release everything numbered at or above it.'},
+{st:'dl',q:'Chopsticks are numbered 0 to 4 and must be taken in ascending order. The last philosopher sits between chopstick 4 and chopstick 0. What does that philosopher do?',o:['Takes 0 first, then 4','Takes 4 first, then 0, like everyone else','Takes both in a single request','Waits until a neighbour has finished eating'],
+ why:'4 then 0 would be descending. Because this philosopher competes for 0 first, chopstick 4 stays free for the neighbour and the circle cannot close.'},
+{st:'dl',q:'What does it mean for a state to be <b>unsafe</b>?',o:['No order is guaranteed to let every process finish, so deadlock is possible','The system is deadlocked','At least one request has already been denied','There are more processes than resource instances'],
+ why:'Safe means some order works even if everyone asks for their maximum at once. Unsafe is the worst-case warning, not a deadlock: the processes may never actually ask for that much.'},
+{st:'dl',q:'One resource type, 10 instances. A holds 3 (max 9), B holds 2 (max 4), C holds 2 (max 7), so 3 are free. A asks for one more. What does the Banker\'s algorithm do?',o:['Denies or defers it: afterwards only B could finish, leaving 4 free while A and C each still need 5','Grants it: 3 are free and A asked for only 1','Grants it: A has the largest maximum, so it has priority','Denies it: A would hold more than B and C combined'],
+ why:'Do the what-if. After the grant 2 are free; B (needs 2) finishes and returns 4; A needs 5 and C needs 5. No way forward, so the state would be unsafe.'},
+{st:'dl',q:'Why is the Banker\'s algorithm rarely usable in practice?',o:['Processes rarely know their maximum needs in advance, and the set of processes and resources keeps changing','Its safety check takes exponential time','It only works when every resource has a single instance','It requires the OS to preempt resources'],
+ why:'Three reasons in the notes: unknown maximums, a changing number of processes, and resources that vanish. The single-instance restriction belongs to the RAG algorithm with claim edges.'},
+{st:'dl',q:'In a wait-for graph, there is an edge P<sub>i</sub> → P<sub>j</sub> when…',o:['P<sub>i</sub> is requesting a resource that P<sub>j</sub> holds','P<sub>i</sub> holds a resource that P<sub>j</sub> is requesting','both have requested the same resource','P<sub>i</sub> was started before P<sub>j</sub>'],
+ why:'It is the RAG with the resource boxes removed. For single-instance resources a cycle exists if and only if there is a deadlock, and finding one is Θ(n²).'},
+{st:'dl',q:'The general detection algorithm (allocation matrix C, request matrix R, available vector A) has finished. Which processes are deadlocked?',o:['The ones still unmarked','The ones that were marked','Only the one marked last','None; the algorithm prevents deadlock'],
+ why:'It repeatedly marks a process whose request row fits in A and adds that process\'s allocation to A. Whatever can\'t be marked is deadlocked. If nothing is, A ends up equal to E.'},
+{st:'dl',q:'Which recovery strategy do the notes call "time travel"?',o:['Rolling a process back to a checkpoint','Taking a resource away from a process','Killing processes one at a time and re-running detection','Rebooting the system'],
+ why:'Robbery is preemption, murder is selective killing, mass murder kills every deadlocked process, and Armageddon is the reboot (the Spirit rover does that).'},
+{st:'dl',q:'When choosing a victim, why do the notes favour sparing <b>older</b> processes?',o:['Restarting an old process throws away more work','Old processes hold fewer resources','Young processes cannot be rolled back','The oldest process is never part of the cycle'],
+ why:'The cost function also counts how many times a process has already been the victim, so that the same one isn\'t picked every time and starved.'},
+{st:'dl',q:'Philosophers using two-phase locking move in perfect lock-step: each picks up one chopstick, fails to get the other, puts it down, repeats. What is this, and why is it harder to spot than deadlock?',o:['Livelock. No thread is blocked, so everything looks busy, but no work gets done','Deadlock. Every thread is blocked on a mutex','Starvation of one philosopher, visible because that thread is blocked','A data race, which only a tool such as Helgrind can find'],
+ why:'In a deadlock a debugger shows you blocked threads and where. In livelock the threads are running. The mitigation is to limit retries and then change strategy.'},
+{st:'dl',q:'Detection wrongly reports a deadlock and an innocent process is killed and restarted. When is that acceptable?',o:['When restarting it has no unexpected side effects, so only time is lost','Never: detection has to be exact','Only if the victim was the youngest process','Only if the system is rebooted afterwards'],
+ why:'The algorithm is conservative: it assumes processes hold everything until they terminate. A compiler that is killed and re-run produces the same binary, just later.'},
+/* ---- byzantine ---- */
+{st:'byz',q:'In the Byzantine generals problem, what does a "disloyal" participant really stand for?',o:['A faulty component, whatever the cause','A process controlled by an attacker','A lieutenant that received no order','The participant with the lowest priority'],
+ why:'Loyal means functioning, disloyal means faulty. It need not be permanent either: a unit can be damaged, repaired, or hit by a transient error.'},
+{st:'byz',q:'How does a disloyal general behave?',o:['Sends different orders to different lieutenants','Sends no orders at all','Sends the default order to everyone','Sends the correct order, but late'],
+ why:'A loyal general sends everyone the same message. A disloyal one sends mixed orders so that the lieutenants act out of step.'},
+{st:'byz',q:'You want to tolerate d disloyal participants. How many participants do you need in total?',o:['More than 3d','At least 2d','Exactly 2d + 1','More than d²'],
+ why:'For d = 1 that is 4. With a loyal general you need at least 2d loyal lieutenants; with a disloyal general, 2d + 1.'},
+{st:'byz',q:'The votes come out tied. What do the loyal lieutenants do?',o:['Take the default action, usually retreat','Follow the general\'s original order','Vote again until the tie breaks','Each follows the order it personally received'],
+ why:'The default exists so that everyone does the same thing even when no decision can be reached.'},
+{st:'byz',q:'Why does each lieutenant record who reported what, instead of just counting attack and retreat votes?',o:['So that the traitor can be identified later','Because counting would be slower','Because votes from traitors must be stored separately','So that the general can verify the result'],
+ why:'A plain count would give the same decision, but it would make it harder to work out afterwards who lied.'},
+{st:'byz',q:'In the second round, v<sub>i,j</sub> means "lieutenant i says lieutenant j reports the general said v". Why are the diagonal entries removed?',o:['They are redundant: each lieutenant agrees with itself','They always come from traitors','They hold the general\'s own vote','They would cause ties'],
+ why:'v<sub>i,i</sub> is a lieutenant reporting on itself, which adds nothing.'},
+{st:'byz',q:'Lieutenant 1 overwrites the entire L1 column of its table. With what, and why?',o:['With the order it actually received: it doesn\'t care what others think it said','With question marks, because it can\'t trust itself','With the default action, to be safe','With the majority of the other columns'],
+ why:'L1 knows first-hand what the general told it. Second-hand reports about L1 can only be the same or wrong.'},
+{st:'byz',q:'Eight participants. The general and L4 are disloyal: the general sends attack to some and retreat to others, and L4 tells each group what it wants to hear. After the second round, what do the loyal lieutenants do?',o:['Each finds a 3 to 3 draw and takes the default action','L1 to L3 attack while L5 to L7 retreat','All attack, because L4\'s vote is thrown out','They wait for a third round'],
+ why:'L4\'s column is itself a tie, so the result is A A A ? R R R. Everyone retreats. Not the best outcome, but nobody charges in alone, which is what one round of messages would have produced.'},
+{st:'byz',q:'If three disloyal participants are possible, what changes?',o:['Another round is needed: lieutenants send each other their second-round tables','Nothing: two rounds always suffice','The default action becomes attack','The general has to be replaced first'],
+ why:'More possible traitors means more rounds and more data per round. Communication grows as n², worst case dn², which is why tolerating many is impractical.'},
+{st:'byz',q:'How do signed messages help?',o:['A forwarded order can be checked, and one that isn\'t genuine is disregarded','They stop the general from being disloyal','They remove the need for a default action','They make messages arrive sooner'],
+ why:'Signatures take away a lieutenant\'s ability to lie about what the general said. A disloyal general can still send different signed orders to different lieutenants.'},
+/* ---- curl ---- */
+{st:'curl',q:'Which option must be set on an easy handle before <code>curl_easy_perform</code>?',o:['<code>CURLOPT_URL</code>','<code>CURLOPT_WRITEFUNCTION</code>','<code>CURLOPT_HTTPGET</code>','<code>CURLOPT_PRIVATE</code>'],
+ why:'The URL is the only mandatory one out of roughly 200 options. GET is the default request; <code>CURLOPT_POST, 1L</code> changes it.'},
+{st:'curl',q:'You forget <code>curl_global_init</code>. What happens, according to the notes?',o:['<code>curl_easy_init</code> calls it for you, which is dangerous because calling it more than once is a problem','Every later curl call fails','Nothing: it is optional and has no effect','The program does not link'],
+ why:'Call it yourself, once, before any other curl code, and pair it with <code>curl_global_cleanup</code> at the very end.'},
+{st:'curl',q:'Your program uploads data with POST. Which callback supplies the data?',o:['The read callback: curl <i>reads</i> your data in order to send it','The write callback: you are writing to the server','Both, alternately','Neither: POST data has to be a string option'],
+ why:'The names are from curl\'s point of view. Read is for uploading, write is for what comes back from the server.'},
+{st:'curl',q:'A write callback is handed 1000 bytes and returns 600. What does curl do?',o:['Treats it as a write error','Calls the callback again with the other 400 bytes','Keeps the 400 bytes for the next call','Nothing: the return value is ignored'],
+ why:'The callback must return the number of bytes it took care of. Anything other than the amount it was given is an error.'},
+{st:'curl',q:'A read callback returns 0. What does that tell curl?',o:['That there is no more data to upload','That an error occurred','That it should call again later','That the buffer was too small'],
+ why:'The read callback can be called several times, each time filling up to size × nitems bytes. Returning 0 is end of data.'},
+{st:'curl',q:'What is the key difference between <code>curl_easy_perform</code> and <code>curl_multi_perform</code>?',o:['easy_perform blocks until its transfer is done; multi_perform starts or advances every transfer in the multi handle and returns','multi_perform runs each easy handle in its own thread','multi_perform blocks until every transfer is done','None: multi_perform is a loop around easy_perform'],
+ why:'That is the point of the multi handle: start the transfers, then check on them, rather than wait for each one in turn.'},
+{st:'curl',q:'After <code>curl_multi_perform( cm, &amp;still_running )</code>, <code>still_running</code> is 2. What does that mean?',o:['Two easy handles in this multi handle have not finished yet','Two transfers have failed','Two messages are waiting to be read','Two handles have been added so far'],
+ why:'When it reaches 0 they are all done. Whether they succeeded is a separate question for <code>curl_multi_info_read</code>.'},
+{st:'curl',q:'You call <code>curl_multi_perform</code> again while transfers are in progress. What happens to them?',o:['Nothing bad: it doesn\'t restart or disturb anything, and you get an updated count','They restart from the beginning','The call fails unless curl_multi_wait was called first','Each request is sent a second time'],
+ why:'You are expected to call it repeatedly. The idea is to do something useful between calls.'},
+{st:'curl',q:'What does <code>curl_multi_wait</code> do?',o:['Blocks the calling thread until something happens on a transfer or the timeout runs out','Blocks until every transfer has finished','Returns immediately with the number of finished transfers','Sleeps for exactly the timeout'],
+ why:'It is for when you have run out of other things to do. In this course the extra file descriptor arguments are always NULL and 0.'},
+{st:'curl',q:'<code>curl_multi_info_read</code> gives you a message with <code>msg-&gt;msg == CURLMSG_DONE</code>. Did the transfer succeed?',o:['Not necessarily. Done only means finished; check that <code>msg-&gt;data.result</code> is <code>CURLE_OK</code>','Yes: done means success','Only if <code>msgs_left</code> is 0','Only if <code>still_running</code> is 0'],
+ why:'Two separate facts: the status of the request (done or not) and its result (OK or an error code).'},
+{st:'curl',q:'A transfer in a multi handle has finished. What is the right order of cleanup calls?',o:['<code>curl_multi_remove_handle</code>, then <code>curl_easy_cleanup</code>; at the very end <code>curl_multi_cleanup</code>, then <code>curl_global_cleanup</code>','<code>curl_easy_cleanup</code>, then <code>curl_multi_remove_handle</code>','<code>curl_multi_cleanup</code>, then <code>curl_easy_cleanup</code> for each handle','<code>curl_global_cleanup</code> first, then the rest'],
+ why:'Take the easy handle out of the multi handle before destroying it. The multi handle goes once all its easy handles are dealt with, and global cleanup is last.'},
+{st:'curl',q:'The multi example sets <code>CURLOPT_PRIVATE</code> to the URL string. Why?',o:['To attach its own pointer to the handle and read it back later with <code>CURLINFO_PRIVATE</code>','To keep the URL out of the server\'s log','To force the transfer to use HTTPS','To stop other threads from using the handle'],
+ why:'When a message arrives, all you have is the easy handle. <code>curl_easy_getinfo( eh, CURLINFO_PRIVATE, &amp;szUrl )</code> tells you which request it was.'},
+{st:'curl',q:'You want to reuse an easy handle that is in a multi handle. What do the docs say?',o:['Remove it from the multi handle, change what you need, and add it again','Just call curl_multi_perform again','It can\'t be reused; create a new one','Call curl_easy_reset while it is still attached'],
+ why:'Because handles can be re-added, a multi handle may never run out of messages. That is fine.'},
+{st:'curl',q:'You insist on using <code>select()</code> with curl. Which call fills in the fd sets and the highest descriptor for you?',o:['<code>curl_multi_fdset</code>','<code>curl_multi_wait</code>','<code>curl_multi_timeout</code>','<code>curl_multi_info_read</code>'],
+ why:'You zero the sets first and still add 1 to the maximum. <code>curl_multi_timeout</code> gives a <code>long</code> in milliseconds that you convert to a <code>timeval</code>. The notes\' advice: use <code>curl_multi_wait</code> instead.'},
+/* ---- aio ---- */
+{st:'aio',q:'<code>aio_read( &amp;cb )</code> returns 0. What do you know?',o:['The request was queued. The read itself may not have happened yet','The read finished and 0 bytes were read','End of file was reached','The buffer is ready to use'],
+ why:'The return value of <code>aio_read</code> is not the return value of the I/O. That comes later, from <code>aio_return</code>.'},
+{st:'aio',q:'What does <code>aio_error( &amp;cb )</code> return while the operation is still queued or running?',o:['<code>EINPROGRESS</code>','0','−1','<code>EAGAIN</code>'],
+ why:'0 means completed successfully, −1 means the call itself failed (see <code>errno</code>), and any other value is the operation\'s error code. The notes say it should have been called <code>aio_status</code>.'},
+{st:'aio',q:'How many times may you call <code>aio_return</code> for one operation, and when?',o:['Exactly once, after it has completed','As often as you like, at any time','Once, at any time, even while it is in progress','Never, if a callback was set'],
+ why:'Calling it while the operation is in progress gives undefined results. Calling it frees internal structures, so do it even if you don\'t need the value.'},
+{st:'aio',q:'After <code>aio_read( &amp;cb )</code>, what must you avoid while the operation is in progress?',o:['Changing the control block or the buffer','Calling aio_error','Doing other work on the same thread','Opening another file'],
+ why:'The OS is using both. Change them and you may get inconsistent results. Doing other work in the meantime is the whole idea.'},
+{st:'aio',q:'<code>sigev_notify</code> is <code>SIGEV_THREAD</code>. What happens when the operation completes?',o:['The notify function runs in a new, detached thread','The signal in <code>sigev_signo</code> is raised','Nothing: you have to check for yourself','The thread that called aio_read is interrupted to run the function'],
+ why:'<code>SIGEV_SIGNAL</code> raises the signal and <code>SIGEV_NONE</code> does nothing. The thread\'s attributes can be overridden through <code>sigev_notify_attributes</code>.'},
+{st:'aio',q:'What is the type of a <code>SIGEV_THREAD</code> notify function?',o:['<code>void f( union sigval )</code>','<code>void* f( void* )</code>','<code>int f( struct aiocb* )</code>','<code>void f( int signo )</code>'],
+ why:'It is not a pthread start routine: it returns nothing and takes a <code>union sigval</code>, which is either an <code>int</code> (<code>sival_int</code>) or a <code>void*</code> (<code>sival_ptr</code>).'},
+{st:'aio',q:'<code>aio_suspend( list, n, timeout )</code> is called when every request in the list has already finished. What happens?',o:['It returns at once without blocking','It blocks until the timeout','It returns −1','It runs the requests again'],
+ why:'It blocks until one of the listed operations completes (returns 0) or the timeout passes (returns −1). If there is nothing to wait for, it doesn\'t wait.'},
+{st:'aio',q:'Why is <code>aio_suspend</code> better than <code>while ( aio_error( &amp;cb ) == EINPROGRESS ) sleep( 1 );</code>?',o:['The thread is woken when an operation completes, instead of waking up for nothing or oversleeping','It makes the read itself faster','It cancels the request if it takes too long','It makes aio_return unnecessary'],
+ why:'It is the same argument as busy-waiting versus semaphores: if you have nothing to do, get blocked and be woken, don\'t poll.'},
+{st:'aio',q:'What does <code>aio_cancel( fd, NULL )</code> do?',o:['Tries to cancel every outstanding AIO request on that file descriptor','Nothing: NULL is an error','Closes the file descriptor','Cancels only the most recent request'],
+ why:'With a control block it targets that one request. Either way it only <i>tries</i>.'},
+{st:'aio',q:'<code>aio_cancel</code> returns <code>AIO_ALLDONE</code>. What does that mean?',o:['Everything had already finished before it could be cancelled','All the requests were cancelled','At least one request could not be cancelled','The call failed and <code>errno</code> is set'],
+ why:'<code>AIO_CANCELLED</code>: cancelled. <code>AIO_NOTCANCELLED</code>: at least one could not be. −1: the call failed.'},
+{st:'aio',q:'<code>lio_listio( LIO_WAIT, list, n, &amp;sigev )</code>: when does it return, and what happens to <code>sigev</code>?',o:['When all the operations are complete; <code>sigev</code> is ignored','As soon as the requests are queued; <code>sigev</code> fires when they complete','When the first operation completes; <code>sigev</code> fires for the rest','Immediately; <code>sigev</code> fires once per operation'],
+ why:'<code>LIO_NOWAIT</code> is the one that returns once everything is queued and uses <code>sigev</code> when all are done. Each control block says what it is with <code>aio_lio_opcode</code>.'},
+{st:'aio',q:'The same descriptor is used with both <code>aio_read</code> and ordinary <code>read</code>. What do the notes warn about?',o:['They don\'t share one position in the file, so you may not get the behaviour you want','The second call always fails','The descriptor is closed automatically','The data is delivered twice'],
+ why:'AIO advances its own pointer into the file. Also, <code>aio_offset</code> does nothing if the file was opened in append mode.'},
+{st:'aio',q:'In "read while you eat", the first file is read with a plain blocking <code>read</code>. Why?',o:['There is no earlier file to process in the meantime, so asynchronous I/O gains nothing','AIO can\'t read the first file a process opens','The blocking read initialises the AIO subsystem','aio_read needs a non-zero offset'],
+ why:'The pattern is: start the read for file n + 1, process file n while it runs. For the first file there is nothing to process yet.'},
+{st:'aio',q:'How is POSIX AIO implemented on Linux, according to the notes?',o:['With threads that do blocking reads, so it does not scale to very large numbers of requests','Entirely inside the kernel, without threads','On top of select()','With signals only'],
+ why:'What you write is still portable POSIX and works. For very many asynchronous requests the notes point to libevent.'},
 ];
 
 /* Fill in the blanks. Each blank: o[0] is right; why[i] explains wrong option i. */
@@ -695,6 +1209,114 @@ const FB=[
   {o:['0','1'],why:[,'turnstile1 is the entrance. It has to start locked or the first thread walks straight to the critical point.']},
   {o:['1','0'],why:[,'The nth thread does wait( turnstile2 ) on line 4 while holding mutex. If it started at 0 that wait would block and deadlock everything.']},
  ]},
+/* ---- deadlock ---- */
+{st:'dl',title:'Two-phase locking for one philosopher',intro:'<code>pthread_mutex_trylock</code> never blocks and returns 0 when it got the lock. Finish the four cases.',
+ blocks:[{lines:['int locked_both = 0;','while( locked_both == 0 ) {','  int locked1 = pthread_mutex_trylock( chopstick1 );','  int locked2 = pthread_mutex_trylock( chopstick2 );','  if ( locked1 != 0 && locked2 == 0 ) {','    {0}','  } else if ( locked1 == 0 && locked2 != 0 ) {','    {1}','  } else if ( locked1 != 0 && locked2 != 0 ) {','    {2}','  } else {','    {3}','  }','}','eat( );','pthread_mutex_unlock( chopstick1 );','pthread_mutex_unlock( chopstick2 );']}],
+ blanks:[
+  {o:['pthread_mutex_unlock( chopstick2 );','pthread_mutex_unlock( chopstick1 );','pthread_mutex_lock( chopstick1 );'],why:[,'locked1 != 0 means chopstick1 was not acquired. The one you are holding is chopstick2.','That is a blocking wait while holding chopstick2: hold-and-wait is back, and deadlock with it.']},
+  {o:['pthread_mutex_unlock( chopstick1 );','pthread_mutex_unlock( chopstick2 );','locked_both = 1;'],why:[,'In this branch you got chopstick1 and failed on chopstick2. Release the one you hold.','You would go on to eat with one chopstick, and later unlock a mutex you never locked.']},
+  {o:['/* Do nothing */','pthread_mutex_unlock( chopstick1 ); pthread_mutex_unlock( chopstick2 );','locked_both = 1;'],why:[,'You hold neither. Unlocking mutexes you don\'t own is an error.','You got neither chopstick. This would send you off to eat with none.']},
+  {o:['locked_both = 1;','pthread_mutex_unlock( chopstick1 );','/* Do nothing */'],why:[,'This is the case where both were acquired. Releasing one means you never eat.','locked_both stays 0, so the loop runs again and tries to lock two mutexes you already hold. You never get out.']},
+ ]},
+{st:'dl',title:'Resource ordering',intro:'Remove the deadlock from the P and Q example by ordering, then apply the same rule to the last philosopher, who sits between chopsticks 4 and 0.',
+ blocks:[{h:'Thread P',lines:['1. wait( a )','2. wait( b )','3. [critical section]','4. post( a )','5. post( b )']},{h:'Thread Q',lines:['1. {0}','2. {1}','3. [critical section]','4. post( b )','5. post( a )']},{h:'Philosopher 5',lines:['wait( chopstick[ {2} ] )','wait( chopstick[ {3} ] )','eat( )']}],
+ blanks:[
+  {o:['wait( a )','wait( b )'],why:[,'That is the original bug: P can hold a and want b while Q holds b and wants a.']},
+  {o:['wait( b )','wait( a )'],why:[,'Q needs both a and b, each once.']},
+  {o:['0','4'],why:[,'4 then 0 is descending order. It is exactly the request that closes the circle.']},
+  {o:['4','0'],why:[,'The higher-numbered chopstick comes second.']},
+ ]},
+{st:'dl',title:"The Banker's safety check",intro:'Columns are tape drives, plotters, printers and CD-ROMs. Run the check by hand.',
+ blocks:[{h:'State',lines:['      holds      still needs','A    3 0 1 1     1 1 0 0','B    0 1 0 0     0 1 1 2','C    1 1 1 0     3 1 0 0','D    1 1 0 1     0 0 1 0','E    0 0 0 0     2 1 1 0','','Available = ( 1 0 2 0 )']},{h:'Safety check',lines:['Step 1: the only process that can finish is {0}','        Available becomes {1}','Step 2: A can now finish.','        Available becomes {2}','B, C and E follow in turn.','The starting state was {3}']}],
+ blanks:[
+  {o:['D','A','E'],why:[,'A still needs a plotter and none is available.','E still needs two tape drives and only one is available.']},
+  {o:['( 2 1 2 1 )','( 1 0 3 0 )','( 1 0 1 0 )'],why:[,'That adds D\'s "still needs" row. A process that finishes gives back what it holds: ( 1 1 0 1 ).','That only subtracts what D needs. D then finishes and returns everything, including that printer.']},
+  {o:['( 5 1 3 2 )','( 3 2 2 1 )','( 2 1 2 1 )'],why:[,'That adds A\'s needs. Add what A holds: ( 3 0 1 1 ).','A releases its ( 3 0 1 1 ) when it finishes, so Available must grow.']},
+  {o:['safe','unsafe','deadlocked'],why:[,'Unsafe would mean reaching a point where no remaining process fits. Here every process finished.','Nothing is blocked. Safe and unsafe describe what could happen from here.']},
+ ]},
+{st:'dl',title:'The detection algorithm',intro:'Mark a process when its whole request row fits in A, then add what it holds to A.',
+ blocks:[{h:'State',lines:['E = [ 4 2 3 1 ]      A = [ 2 1 0 0 ]','','       C (holds)     R (requests)','P1     0 0 1 0       2 0 0 1','P2     2 0 0 1       1 0 1 0','P3     0 1 2 0       2 1 0 0']},{h:'Algorithm',lines:['First process that can be marked: {0}','A = {1}','Next process that can be marked: {2}','A = {3}','Then P1 is marked.','Deadlocked processes: {4}']}],
+ blanks:[
+  {o:['P3','P1','P2'],why:[,'P1 requests one R4 and A has none.','P2 requests one R3 and A has none.']},
+  {o:['[ 2 2 2 0 ]','[ 4 2 0 0 ]','[ 0 0 0 0 ]'],why:[,'That adds P3\'s request row. Add its allocation row from C: ( 0 1 2 0 ).','The algorithm assumes the process gets what it asked for, finishes, and releases everything it holds.']},
+  {o:['P2','P1'],why:[,'There is still no R4 available. P2 holds the only one.']},
+  {o:['[ 4 2 2 1 ]','[ 3 2 3 0 ]','[ 2 2 2 0 ]'],why:[,'That adds P2\'s request row instead of its allocation ( 2 0 0 1 ).','P2\'s resources come back when it is marked.']},
+  {o:['none','P1','P1 and P2'],why:[,'P1 could be marked once P2 had released the R4 it needed.','Every process was marked. A finishes equal to E, which is the sanity check for no deadlock.']},
+ ]},
+/* ---- byzantine ---- */
+{st:'byz',title:'How many participants',intro:'Apply the counting rules from the notes.',
+ blocks:[{lines:['Disloyal participants to tolerate:  d = 2','','Participants needed: more than {0}, so at least {1}','If the general is loyal:    at least {2} loyal lieutenants','If the general is disloyal: at least {3} loyal lieutenants']}],
+ blanks:[
+  {o:['6','4','3'],why:[,'4 is 2d. The rule is more than 3d.','3 is the multiplier, not the answer: 3 × d = 6.']},
+  {o:['7','6','5'],why:[,'More than 3d is strict: exactly 6 is not enough.','5 is 2d + 1, the number of loyal lieutenants under a disloyal general, not the total.']},
+  {o:['4','5','2'],why:[,'5 is the figure for a disloyal general (2d + 1).','That is d. A loyal general needs 2d loyal lieutenants.']},
+  {o:['5','4','6'],why:[,'4 is the figure for a loyal general (2d).','2d + 1 is 5. Check: 5 loyal lieutenants + 1 disloyal lieutenant + the general = 7.']},
+ ]},
+{st:'byz',title:"Finish lieutenant 1's table",intro:'Eight participants; the general and L4 are disloyal. This is L1\'s table after the diagonal has been dropped and L1\'s own column replaced. Take the majority of each column, then decide.',
+ blocks:[{lines:['from    L1 L2 L3 L4 L5 L6 L7','L1       .  A  A  A  R  R  R','L2       A  .  A  A  R  R  R','L3       A  A  .  A  R  R  R','L4       A  ?  ?  .  ?  ?  ?','L5       A  A  A  R  .  R  R','L6       A  A  A  R  R  .  R','L7       A  A  A  R  R  R  .','','majority {0}  A  A  {1}  R  R  {2}','','Attack: {3}    Retreat: {4}','Decision: {5}']}],
+ blanks:[
+  {o:['A','R','?'],why:[,'L1 was told attack, and its own column is replaced by exactly that.','Every usable entry in the column is A.']},
+  {o:['?','A','R'],why:[,'Three rows say A (L1, L2, L3) and three say R (L5, L6, L7). That is a tie.','Count again: three A and three R.']},
+  {o:['R','A','?'],why:[,'Every honest row reports that L7 was told retreat.','Five rows say R and none says A.']},
+  {o:['3','4','6'],why:[,'L4\'s column is a tie and counts for neither side.','Only L1, L2 and L3 come out as attack.']},
+  {o:['3','4','1'],why:[,'L4\'s column is a tie and counts for neither side.','L5, L6 and L7 all come out as retreat.']},
+  {o:['retreat, the default','attack','wait for another round'],why:[,'3 against 3 is a draw, not a win for attack.','A draw is settled by the default action. Every loyal lieutenant reaches the same draw, so they all do the same thing.']},
+ ]},
+/* ---- curl ---- */
+{st:'curl',title:'One blocking request',intro:'The easy interface from start to finish.',
+ blocks:[{lines:['CURL *curl;','CURLcode res;','','{0}','curl = {1};','if( curl ) {','  curl_easy_setopt( curl, {2}, "https://example.com/" );','  res = {3};','  if( res != {4} ) {','    fprintf( stderr, "failed: %s\\n", curl_easy_strerror( res ) );','  }','  {5}','}','{6}']}],
+ blanks:[
+  {o:['curl_global_init( CURL_GLOBAL_DEFAULT );','curl_global_cleanup();','curl_multi_init();'],why:[,'Cleanup is the last call in the program, not the first.','That creates a multi handle, which one blocking request does not need, and throws away the pointer it returns.']},
+  {o:['curl_easy_init()','curl_multi_init()','curl_easy_perform( curl )'],why:[,'That returns a CURLM*, a multi handle, not a CURL*.','perform needs a handle that has already been created and given a URL.']},
+  {o:['CURLOPT_URL','CURLOPT_WRITEDATA','CURLINFO_PRIVATE'],why:[,'WRITEDATA is the pointer passed to your write callback.','That is a constant for curl_easy_getinfo, not an option to set.']},
+  {o:['curl_easy_perform( curl )','curl_easy_init()','curl_easy_strerror( curl )'],why:[,'That would create a second handle and assign it to a CURLcode.','strerror turns a CURLcode into text. It doesn\'t do the transfer.']},
+  {o:['CURLE_OK','CURLMSG_DONE','NULL'],why:[,'That is a message type from the multi interface.','res is a CURLcode enum value, not a pointer.']},
+  {o:['curl_easy_cleanup( curl );','curl_global_cleanup();','free( curl );'],why:[,'Global cleanup comes last, after the handle has been cleaned up.','The handle is not a plain malloc block. curl has to release what is inside it.']},
+  {o:['curl_global_cleanup();','curl_easy_cleanup( curl );','curl_global_init( CURL_GLOBAL_DEFAULT );'],why:[,'The handle was already cleaned up inside the if, and out here curl may be NULL.','Calling global init a second time is the thing the notes warn about.']},
+ ]},
+{st:'curl',title:'A write callback',intro:'Save what the server sends into a file, and tell curl the data was handled.',
+ blocks:[{lines:['size_t cb( char *ptr, size_t size, size_t nmemb, void *userdata ) {','  FILE *fp = (FILE*) userdata;','  fwrite( ptr, size, nmemb, fp );','  return {0};','}','','/* on easy handle eh, with fp as the argument */','curl_easy_setopt( eh, {1}, cb );','curl_easy_setopt( eh, {2}, fp );']}],
+ blanks:[
+  {o:['size * nmemb','0','CURLE_OK'],why:[,'That says you handled nothing, which curl treats as a write error.','CURLE_OK is 0, so this is the same mistake.']},
+  {o:['CURLOPT_WRITEFUNCTION','CURLOPT_READFUNCTION','CURLOPT_WRITEDATA'],why:[,'The read callback supplies data to upload. Names are from curl\'s point of view.','WRITEDATA takes the pointer argument, not the function.']},
+  {o:['CURLOPT_WRITEDATA','CURLOPT_PRIVATE','CURLOPT_READDATA'],why:[,'PRIVATE stores a pointer for you to fetch with getinfo. It is not passed to the callback.','READDATA is the argument of the read (upload) callback.']},
+ ]},
+{st:'curl',title:'The multi loop',intro:'The example from the notes with ten pieces taken out.',
+ blocks:[{lines:['curl_global_init( CURL_GLOBAL_ALL );','cm = {0};','for ( int i = 0; i < CNT; ++i ) {','  CURL *eh = curl_easy_init();','  curl_easy_setopt( eh, CURLOPT_URL, urls[i] );','  {1}','}','curl_multi_perform( cm, &still_running );','do {','  curl_multi_wait( cm, NULL, 0, MAX_WAIT_MSECS, &numfds );','  {2}','} while( {3} );','','while ( ( msg = {4} ) ) {','  if ( msg->msg == {5} ) {','    eh = msg->easy_handle;','    if ( {6} != CURLE_OK ) { /* report it */ }','    {7}','    {8}','  }','}','{9}','curl_global_cleanup();']}],
+ blanks:[
+  {o:['curl_multi_init( )','curl_easy_init( )','curl_global_init( CURL_GLOBAL_ALL )'],why:[,'That makes an easy handle. cm is the multi handle, a CURLM*.','Global init was done on the line above, and it doesn\'t return a handle.']},
+  {o:['curl_multi_add_handle( cm, eh );','curl_easy_perform( eh );','curl_multi_remove_handle( cm, eh );'],why:[,'That would run each transfer to completion right here, one after another: the blocking version.','Nothing has been added yet.']},
+  {o:['curl_multi_perform( cm, &still_running );','curl_multi_cleanup( cm );','/* nothing */'],why:[,'The transfers are still running. Cleanup comes after the messages are read.','still_running would never be updated, so the loop never ends.']},
+  {o:['still_running','msgs_left','numfds'],why:[,'msgs_left is only set by curl_multi_info_read, which hasn\'t been called yet.','numfds counts events seen by this one wait. It can be 0 while transfers are still going.']},
+  {o:['curl_multi_info_read( cm, &msgs_left )','curl_multi_perform( cm, &still_running )','curl_easy_getinfo( eh, CURLINFO_PRIVATE, &msg )'],why:[,'perform returns a status code, not a CURLMsg pointer.','getinfo reads a property of one easy handle. It doesn\'t hand out completion messages.']},
+  {o:['CURLMSG_DONE','CURLE_OK','CURLM_OK'],why:[,'CURLE_OK is a result code. It is compared with msg->data.result on the next line.','CURLM_OK is the return code of multi functions such as curl_multi_wait.']},
+  {o:['msg->data.result','msg->msg','still_running'],why:[,'msg->msg says whether the transfer is done, not how it went.','That is a count of unfinished transfers.']},
+  {o:['curl_multi_remove_handle( cm, eh );','curl_easy_cleanup( eh );','curl_multi_cleanup( cm );'],why:[,'Take the handle out of the multi handle first, then destroy it.','Other handles may still have messages waiting. The multi handle goes after the loop.']},
+  {o:['curl_easy_cleanup( eh );','curl_multi_remove_handle( cm, eh );','curl_global_cleanup();'],why:[,'Remove comes before cleanup, and only once.','Global cleanup is the very last call in the program.']},
+  {o:['curl_multi_cleanup( cm );','curl_easy_cleanup( cm );','curl_multi_remove_handle( cm, eh );'],why:[,'cm is a CURLM*. Easy cleanup is for CURL* handles.','Every handle was already removed inside the loop.']},
+ ]},
+/* ---- aio ---- */
+{st:'aio',title:'Queue a read, then collect it',intro:'The middle of the "read while you eat" loop.',
+ blocks:[{lines:['struct aiocb cb;','{0}','cb.{1} = MAX_SIZE;','cb.{2} = nextFD;','cb.aio_offset = 0;','cb.{3} = buffer2;','{4}','','process( buffer1 );','','while( {5} == {6} ) {','  sleep( 1 );','}','{7}   /* frees some internal structures */','close( nextFD );']}],
+ blanks:[
+  {o:['memset( &cb, 0, sizeof( struct aiocb ) );','malloc( sizeof( struct aiocb ) );','/* nothing */'],why:[,'cb already exists on the stack. This leaks memory and leaves cb uninitialised.','The fields you don\'t set, such as aio_sigevent and aio_reqprio, would hold whatever was on the stack.']},
+  {o:['aio_nbytes','aio_offset','aio_reqprio'],why:[,'The offset is set two lines further down. MAX_SIZE is how much to transfer.','That is the scheduling hint, which the course ignores.']},
+  {o:['aio_fildes','aio_buf','aio_lio_opcode'],why:[,'aio_buf is the buffer. nextFD is a file descriptor.','The opcode is only for lio_listio.']},
+  {o:['aio_buf','aio_fildes','aio_sigevent'],why:[,'That is the file descriptor field.','aio_sigevent is a struct describing how to be notified.']},
+  {o:['aio_read( &cb );','read( nextFD, buffer2, MAX_SIZE );','aio_return( &cb );'],why:[,'That blocks until the data is there, so process( buffer1 ) can no longer overlap with it.','Nothing has been queued yet, so there is nothing to collect.']},
+  {o:['aio_error( &cb )','aio_return( &cb )','aio_read( &cb )'],why:[,'aio_return is undefined while the operation is in progress and may be called only once.','That would queue the same read again on every pass.']},
+  {o:['EINPROGRESS','0','-1'],why:[,'0 means it completed. You would skip the loop while it is running and spin forever once it is done.','−1 means the aio_error call itself failed.']},
+  {o:['aio_return( &cb );','aio_cancel( nextFD, &cb );','free( &cb );'],why:[,'The operation is already complete, so cancel just reports AIO_ALLDONE. It does not collect the result.','cb is on the stack.']},
+ ]},
+{st:'aio',title:'Run a function when the read completes',intro:'The callback version: no polling in main at all.',
+ blocks:[{h:'The callback',lines:['void worker( {0} argument ) {','  char* buffer = (char*) argument.{1};','  printf( "Buffer contains: %s\\n", buffer );','  free( buffer );','}']},{h:'In main, after fildes, offset, buf and nbytes',lines:['cb.aio_sigevent.sigev_notify = {2};','cb.aio_sigevent.{3} = worker;','cb.aio_sigevent.sigev_value.sival_ptr = buffer;','aio_read( &cb );','{4}']}],
+ blanks:[
+  {o:['union sigval','void*','struct aiocb*'],why:[,'That is the parameter of a pthread start routine. This function has a different signature.','The function is given the value you put in sigev_value, not the control block.']},
+  {o:['sival_ptr','sival_int','aio_buf'],why:[,'That is the other member of the union, an int. The pointer was stored in sival_ptr.','aio_buf is a field of the control block, not of the union.']},
+  {o:['SIGEV_THREAD','SIGEV_SIGNAL','SIGEV_NONE'],why:[,'That raises the signal in sigev_signo. The function would not be called.','That means do nothing on completion.']},
+  {o:['sigev_notify_function','sigev_signo','sigev_notify_attributes'],why:[,'That is the signal number, an int.','Those are the attributes of the thread, not the function it runs.']},
+  {o:['pthread_exit( NULL );','return 0;','aio_return( &cb );'],why:[,'Returning from main ends the whole process, most likely before the read completes and the worker gets to run.','The operation is almost certainly still in progress, so the result is undefined, and main would then return anyway.']},
+ ]},
 ];
 
 /* ============================================================
@@ -707,17 +1329,54 @@ const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* ---------- pictures ---------- */
+const svg=(w,h,label,body)=>`<svg class="viz" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
+function vizRag(s){
+  const pos={P:[48,84],Q:[252,84],a:[150,30],b:[150,138]},f=n=>n.toFixed(1);
+  const edge=(a,b,cls)=>{const [x1,y1]=pos[a],[x2,y2]=pos[b],d=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/d,uy=(y2-y1)/d;
+    return `<line class="e ${cls}" x1="${f(x1+ux*27)}" y1="${f(y1+uy*27)}" x2="${f(x2-ux*33)}" y2="${f(y2-uy*33)}" marker-end="url(#ah-${cls})"/>`};
+  const mk=c=>`<marker id="ah-${c}" viewBox="0 0 10 10" refX="1" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path class="mk ${c}" d="M0,0L10,5L0,10z"/></marker>`;
+  let h=`<defs>${mk('as')}${mk('rq')}</defs>`;
+  s.th.forEach(t=>{t.held.forEach(n=>{if(pos[n])h+=edge(n,t.name,'as')});if(t.blocked)h+=edge(t.name,t.blocked,'rq')});
+  ['a','b'].forEach(n=>{const [x,y]=pos[n];h+=`<rect class="res" x="${x-19}" y="${y-19}" width="38" height="38" rx="5"/><circle class="dot" cx="${x}" cy="${y+8}" r="4"/><text x="${x}" y="${y-3}">${n}</text>`});
+  s.th.forEach(t=>{const [x,y]=pos[t.name];h+=`<circle class="proc${t.blocked?' blk':t.done?' fin':''}" cx="${x}" cy="${y}" r="21"/><text x="${x}" y="${y+5}">${t.name}</text>`});
+  return svg(300,168,'Resource allocation graph for P, Q, a and b',h)+'<p class="cap">Solid arrow: assigned to. Dashed red arrow: waiting for.</p>';
+}
+function vizTable(s){
+  /* philosophers sit anticlockwise so that chopstick k really is on philosopher k's left */
+  const cx=150,cy=125,R=Math.PI/180,pt=(d,r)=>[cx+r*Math.cos(d*R),cy+r*Math.sin(d*R)],f=n=>n.toFixed(1),ang=k=>-90-72*k;
+  const seg=(d,r1,r2,cls)=>{const a=pt(d,r1),b=pt(d,r2);return `<line class="${cls}" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"/>`};
+  let h=`<circle class="tbl" cx="${cx}" cy="${cy}" r="66"/>`;const where={};
+  for(let k=0;k<5;k++){const n='c'+k,ho=s.th.find(t=>t.held.includes(n)),free=ang(k)+36,lb=pt(free,23);
+    h+=`<text class="cl" x="${f(lb[0])}" y="${f(lb[1]+4)}">${n}</text>`;
+    if(!ho){h+=seg(free,37,60,'chop');where[n]=pt(free,48)}
+    else{const d=ang(ho.i)+(ho.i==k?19:-19);h+=seg(d,82,116,'chop held');where[n]=pt(d,99)}}
+  const P=s.th.map(t=>pt(ang(t.i),100));
+  s.th.forEach(t=>{const w=t.blocked&&where[t.blocked],p=P[t.i];if(w)h+=`<line class="want" x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(w[0])}" y2="${f(w[1])}"/>`});
+  s.th.forEach(t=>{const p=P[t.i],eating=!t.done&&!t.blocked&&t.ops[t.pc].eat;
+    h+=`<g class="ph${eating?' eat':t.blocked?' blk':t.done?' fin':''}" data-i="${t.i}"><circle cx="${f(p[0])}" cy="${f(p[1])}" r="17"/><text x="${f(p[0])}" y="${f(p[1]+5)}">${t.name}</text></g>`});
+  return svg(300,250,'The table: who holds which chopstick',h)+'<p class="cap">Amber: a chopstick in someone\'s hand. Dashed red: waiting for it. Green: has both and is about to eat. Clicking a philosopher steps it.</p>';
+}
+function vizXfer(s){
+  const lab={idle:'no handle yet',ready:'handle ready',flying:'in flight',done:'complete',removed:'removed from cm',cleaned:'cleaned up'};
+  return '<div class="xf">'+s.vars._x.map(x=>`<div class="xr"><span class="xu">${x.url}</span><span class="xb">${Array.from({length:x.size},(_,k)=>`<i class="${k<x.got?'got':k<x.arrived?'arr':''}"></i>`).join('')}</span><span class="xs">${lab[x.st]}</span></div>`).join('')+'</div>'+
+    `<p class="cap">One box per chunk. Green: curl has processed it.${s.vars._msgs?' Striped: it has arrived on the socket and waits for the next curl_multi_perform.':''}</p>`;
+}
+const VIZ={rag:vizRag,table:vizTable,xfer:vizXfer};
+
 /* ---------- simulators ---------- */
 function mountSim(root,variants,start){
   let sc,s,timer=null,cols=[];const memo={found:{}};
-  root.innerHTML='<div class="tabs" role="tablist"></div><p class="desc"></p><div class="stepper"><div class="thr"></div><div class="side"><h4>Shared state</h4><div class="semv"></div><div class="tapebox"></div><div class="extra"></div><div class="ban" aria-live="polite"></div><div class="row ctl"></div><ul class="log" aria-label="Steps, most recent first"></ul></div></div>';
-  const tabs=$('.tabs',root),thr=$('.thr',root),ctl=$('.ctl',root);
+  root.innerHTML='<div class="tabs" role="tablist"></div><p class="desc"></p><div class="stepper"><div class="thr"></div><div class="side"><h4>Shared state</h4><div class="vizbox"></div><div class="semv"></div><div class="tapebox"></div><div class="extra"></div><div class="ban" aria-live="polite"></div><div class="row ctl"></div><ul class="log" aria-label="Steps, most recent first"></ul></div></div>';
+  const tabs=$('.tabs',root),thr=$('.thr',root),ctl=$('.ctl',root),vz=$('.vizbox',root);
   if(variants.length>1)variants.forEach((v,i)=>{const b=el('button',null,v.tab);b.setAttribute('role','tab');b.onclick=()=>load(i);tabs.appendChild(b)});else tabs.remove();
+  vz.onclick=e=>{const g=e.target.closest('[data-i]');if(g&&!timer){CORE.step(s,sc,+g.dataset.i);draw()}};
   function stop(){if(timer){clearInterval(timer);timer=null}}
   function load(i){
     stop();sc=variants[i];s=CORE.init(sc);
     if(variants.length>1)[...tabs.children].forEach((b,k)=>b.setAttribute('aria-selected',k==i));
     $('.desc',root).textContent=sc.desc||'';$('.desc',root).hidden=!sc.desc;
+    thr.className='thr'+(sc.tight?' tight':'')+(sc.wide?' wide':'');thr.parentNode.classList.toggle('t5',!!sc.tight);
     thr.innerHTML='';cols=s.th.map(t=>{
       const c=el('div','tcol'),h=el('h4');h.append(el('span',null,t.name),el('small'));c.appendChild(h);
       if(t.sub)c.appendChild(el('div','sub',t.sub));
@@ -725,27 +1384,28 @@ function mountSim(root,variants,start){
       const b=el('button','go','Step '+t.name);b.onclick=()=>{stop();CORE.step(s,sc,t.i);draw()};c.appendChild(b);
       thr.appendChild(c);return{c,st:$('small',c),lis:[...ol.children],b}});
     ctl.innerHTML='';
-    (sc.demos||[]).forEach(d=>{const b=el('button',null,d.label);b.onclick=()=>play(d.seq);ctl.appendChild(b)});
+    (sc.demos||[]).forEach(d=>{const b=el('button',null,d.label);b.onclick=()=>play(d.seq,d.ms);ctl.appendChild(b)});
     const r=el('button','ghost','Random step');r.onclick=()=>{stop();const a=CORE.runnable(s);if(a.length){CORE.step(s,sc,a[Math.floor(Math.random()*a.length)]);draw()}};
     const z=el('button','ghost','Reset');z.onclick=()=>load(variants.indexOf(sc));
     ctl.append(r,z);draw();
   }
-  function play(seq){
+  function play(seq,ms){
     stop();s=CORE.init(sc);draw();
     if(calm){seq.forEach(i=>CORE.step(s,sc,i));draw();return}
-    let k=0;timer=setInterval(()=>{if(k>=seq.length){stop();draw();return}CORE.step(s,sc,seq[k++]);draw();if(k>=seq.length){stop();draw()}},520);
+    let k=0;timer=setInterval(()=>{if(k>=seq.length){stop();draw();return}CORE.step(s,sc,seq[k++]);draw();if(k>=seq.length){stop();draw()}},ms||520);
     draw();
   }
   function draw(){
     const over=s.flag&&s.flag.end;
-    s.th.forEach((t,i)=>{const u=cols[i],inside=!t.done&&!t.blocked&&t.ops[t.pc].cs;
-      u.c.className='tcol'+(t.blocked?' blk':t.done?' fin':inside?' incs':'');
-      u.st.textContent=t.done?'finished':t.blocked?'blocked on '+t.blocked:inside?'in critical section':t.spins&&t.ops[t.pc].spin?'looping ×'+t.spins:t.loop&&t.pass?'round '+(t.pass+1):'ready';
+    s.th.forEach((t,i)=>{const u=cols[i],o=t.done?{}:t.ops[t.pc],inside=!t.done&&!t.blocked&&o.cs,eating=!t.done&&!t.blocked&&o.eat;
+      u.c.className='tcol'+(t.blocked?' blk':t.done?' fin':inside||eating?' incs':'');
+      u.st.textContent=t.done?'finished':t.blocked?(sc.blk&&sc.blk[t.blocked])||'blocked on '+t.blocked:inside?'in critical section':eating?'has both':t.spins&&o.spin?'looping ×'+t.spins:t.retries?'retries ×'+t.retries:t.loop&&t.pass?'round '+(t.pass+1):'ready';
       u.lis.forEach((li,k)=>{const o=t.ops[k];li.className=(o.skip?'skip ':'')+(!t.done&&k==t.pc?'pc':(!t.loop&&(t.done||k<t.pc))?'past':'')});
       u.b.disabled=!!(over||t.done||t.blocked||timer)});
+    vz.innerHTML=sc.viz?VIZ[sc.viz](s):'';
     let h='';
     for(const k in s.vars)if(k[0]!='_')h+=`<div class="sem"><span class="nm">${esc(k)}</span><span class="val">${esc(s.vars[k])}</span></div>`;
-    for(const k in s.sems){const m=s.sems[k];h+=`<div class="sem${m.v<0?' neg':''}"><span class="nm">${esc(k)}<small>semaphore</small></span>${m.q.length?`<span class="q">blocked: ${m.q.map(t=>t.name).join(', ')}</span>`:''}<span class="val">${String(m.v).replace('-','−')}</span></div>`}
+    for(const k in s.sems){if(sc.hideSems&&!(sc.showSems||[]).includes(k))continue;const m=s.sems[k];h+=`<div class="sem${m.v<0?' neg':''}"><span class="nm">${esc(k)}<small>semaphore</small></span>${m.q.length?`<span class="q">blocked: ${m.q.map(t=>t.name).join(', ')}</span>`:''}<span class="val">${String(m.v).replace('-','−')}</span></div>`}
     if(sc.showInside)h+=`<div class="sem"><span class="nm">inside now<small>threads in the critical section</small></span><span class="val">${s.inside}</span></div>`;
     $('.semv',root).innerHTML=h;
     $('.tapebox',root).innerHTML=sc.tape?`<div class="tape"><small>${esc(sc.tape)}</small>${esc(s.tape.join('  →  '))||'&nbsp;'}</div>`:'';
@@ -761,19 +1421,111 @@ function mountSim(root,variants,start){
   }
   load(start||0);
 }
+
+/* ---------- Banker's safety check and the detection algorithm ---------- */
+function mountBank(root,V){
+  let v,av,done,last,log;
+  root.innerHTML='<div class="tabs" role="tablist"></div><p class="desc"></p><div class="stepper"><div><div class="scroll"><table class="bk"></table></div><p class="cap"></p></div><div class="side"><div class="avail"></div><div class="ban" aria-live="polite"></div><div class="row ctl"><button class="ghost">Reset</button></div><ul class="log" aria-label="Steps, most recent first"></ul></div></div>';
+  const tabs=$('.tabs',root),tb=$('.bk',root);
+  V.forEach((x,i)=>{const b=el('button',null,x.tab);b.setAttribute('role','tab');b.onclick=()=>load(i);tabs.appendChild(b)});
+  const det=()=>v.mode=='detect',vec=a=>(det()?'[ ':'( ')+a.join(' ')+(det()?' ]':' )'),fits=r=>r[2].every((x,j)=>x<=av[j]);
+  const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  function load(i){v=V[i];av=v.avail.slice();done=[];last=null;log=[];
+    [...tabs.children].forEach((b,k)=>b.setAttribute('aria-selected',k==i));$('.desc',root).textContent=v.desc;
+    $('.cap',root).textContent=v.cols.length>1?'Each vector reads: '+v.cols.join(', ')+'.':'';draw()}
+  $('.ctl button',root).onclick=()=>load(V.indexOf(v));
+  tb.onclick=e=>{const b=e.target.closest('button[data-r]');if(!b)return;const k=+b.dataset.r,r=v.rows[k];
+    if(fits(r)){av=av.map((x,j)=>x+r[1][j]);done.push(k);last=null;
+      log.unshift(det()?`${r[0]} is marked; its allocation ${vec(r[1])} goes back. A = ${vec(av)}`:`${r[0]} gets what it needs, finishes, and returns everything. Available = ${vec(av)}`)}
+    else{const j=r[2].findIndex((x,j)=>x>av[j]);
+      last={k,m:`${r[0]} can't ${det()?'be marked':'finish'} yet: it ${det()?'requests':'still needs'} ${r[2][j]} ${v.cols[j]} and ${av[j]==0?'none is':'only '+av[j]+(av[j]==1?' is':' are')} available.`};log.unshift(last.m)}
+    draw(k)};
+  function draw(fk){
+    const left=v.rows.map((r,k)=>k).filter(k=>!done.includes(k)),can=left.filter(k=>fits(v.rows[k])),over=!left.length||!can.length;
+    let h=`<tr><th>Process</th><th>${det()?'C: holds':'Holds'}</th><th>${det()?'R: requests':'Still needs'}</th><th></th></tr>`;
+    v.rows.forEach((r,k)=>{const dn=done.indexOf(k);
+      h+=`<tr class="${dn>=0?'done':''}"><td><b>${r[0]}</b></td><td class="vec">${r[1].join(' ')}</td><td class="vec">${r[2].map((x,j)=>last&&last.k==k&&x>av[j]?`<b>${x}</b>`:x).join(' ')}</td><td>${dn>=0?(det()?'marked, ':'finished, ')+'step '+(dn+1):`<button data-r="${k}"${over?' disabled':''}>${det()?'Mark':'Run'} ${r[0]}</button>`}</td></tr>`});
+    tb.innerHTML=h;
+    $('.avail',root).innerHTML=`<small>${det()?'A: available now':'Available now'}</small>${vec(av)}`;
+    const nm=list(left.map(k=>v.rows[k][0])),ord=done.map(k=>v.rows[k][0]).join(', ');let f;
+    if(!left.length)f={k:'ok',m:det()?`No deadlock. Every process could be marked (${ord}), and A ends at ${vec(av)}, which is E.`:`Safe. Everyone can finish, for example in the order ${ord}. Available ends at ${vec(av)}: everything that exists.`};
+    else if(!can.length)f={k:'bad',m:det()?`Deadlock. ${nm} can't be marked: nothing they request will ever fit in A = ${vec(av)}. The unmarked processes are the deadlocked ones.`:`Unsafe. Available is ${vec(av)} and ${left.length>1?'none of '+nm+' can':nm+" can't"} get the rest of what it might need, so no order lets everyone finish. That is not a deadlock yet; it means one can no longer be ruled out.${v.note?' '+v.note:''}`};
+    else f={k:'info',m:last?last.m:done.length?'Keep going.':`Press a process whose ${det()?'request':'remaining need'} fits in what is available.`};
+    $('.ban',root).innerHTML=`<div class="banner ${f.k}">${esc(f.m)}</div>`;
+    $('.log',root).innerHTML=log.map(l=>`<li>${esc(l)}</li>`).join('');
+    if(fk!=null){const n=tb.querySelector(`button[data-r="${fk}"]`);if(n&&!n.disabled)n.focus()}
+  }
+  load(0);
+}
+
+/* ---------- Byzantine generals ---------- */
+function mountByz(root){
+  let c,view;const P=CORE.BYZ,word={A:'attack',R:'retreat'};
+  const strat=[['R','always "retreat"'],['A','always "attack"'],['split','"attack" to half the others, "retreat" to the rest'],['flip','the opposite of what they were told']];
+  root.innerHTML='<div class="tabs" role="tablist"></div><p class="desc"></p><div class="byz"><div class="bctl"></div><div class="bout" aria-live="polite"></div></div>';
+  const tabs=$('.tabs',root),ctl=$('.bctl',root),out=$('.bout',root);
+  P.forEach((p,i)=>{const b=el('button',null,p.name);b.setAttribute('role','tab');b.onclick=()=>load(i);tabs.appendChild(b)});
+  function load(i){c=JSON.parse(JSON.stringify(P[i].c));view=null;[...tabs.children].forEach((b,k)=>b.setAttribute('aria-selected',k==i));$('.desc',root).textContent=P[i].desc;draw()}
+  ctl.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,k=+b.dataset.k;
+    if(a=='tog'){if(k==0)c.gLoyal=!c.gLoyal;else c.bad=c.bad.includes(k)?c.bad.filter(x=>x!=k):c.bad.concat(k).sort((x,y)=>x-y)}
+    if(a=='n'){c.nL=Math.max(2,Math.min(7,c.nL+k));c.bad=c.bad.filter(x=>x<=c.nL)}
+    if(a=='ord')c.order=b.dataset.v;
+    if(a=='rnd')c.rounds=k;
+    draw(b.dataset.fk)};
+  ctl.onchange=e=>{const t=e.target;if(t.dataset.a=='strat')c.strat=t.value;if(t.dataset.a=='view')view=+t.value;draw(t.dataset.fk)};
+  function draw(fk){
+    const b=CORE.byz(c),n=c.nL,L=b.L,on=x=>x?' class="on" aria-pressed="true"':' aria-pressed="false"';
+    if(!b.loyal.includes(view))view=b.loyal[0];
+    let h='<div><h4>Participants: press one to switch it between loyal and disloyal</h4><div class="gens">'+
+      `<button class="gen${c.gLoyal?'':' bad'}" data-a="tog" data-k="0" data-fk="t0">General<small>${c.gLoyal?'loyal':'disloyal'}</small></button>`+
+      L.map(i=>`<button class="gen${b.bad.has(i)?' bad':''}" data-a="tog" data-k="${i}" data-fk="t${i}">L${i}<small>${b.bad.has(i)?'disloyal':'loyal'}</small></button>`).join('')+'</div></div>';
+    h+=`<div><h4>Lieutenants</h4><div class="seg"><button data-a="n" data-k="-1" data-fk="n-" aria-label="One lieutenant fewer"${n<=2?' disabled':''}>−</button><b>${n}</b><button data-a="n" data-k="1" data-fk="n+" aria-label="One lieutenant more"${n>=7?' disabled':''}>+</button><span class="mute small">${n+1} participants in total</span></div></div>`;
+    h+="<div><h4>The general's order</h4>"+(c.gLoyal?`<div class="seg"><button data-a="ord" data-v="A" data-fk="oA"${on(c.order=='A')}>Attack</button><button data-a="ord" data-v="R" data-fk="oR"${on(c.order=='R')}>Retreat</button></div>`:
+      `<p class="small mute" style="margin:0">A disloyal general sends different orders: attack to L1${b.half>1?' to L'+b.half:''}, retreat to the rest.</p>`)+'</div>';
+    h+=`<div><h4><label for="${root.id}-st">Disloyal lieutenants say</label></h4><select class="pick" id="${root.id}-st" data-a="strat" data-fk="st">${strat.map(x=>`<option value="${x[0]}"${c.strat==x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>`;
+    h+=`<div><h4>Rounds of messages</h4><div class="seg"><button data-a="rnd" data-k="1" data-fk="r1"${on(c.rounds==1)}>One</button><button data-a="rnd" data-k="2" data-fk="r2"${on(c.rounds==2)}>Two</button></div></div>`;
+    if(b.loyal.length)h+=`<div><h4><label for="${root.id}-vw">Look over the shoulder of</label></h4><select class="pick" id="${root.id}-vw" data-a="view" data-fk="vw">${b.loyal.map(i=>`<option value="${i}"${i==view?' selected':''}>L${i}</option>`).join('')}</select></div>`;
+    ctl.innerHTML=h;
+    if(fk){const f=ctl.querySelector(`[data-fk="${fk}"]`);if(f&&!f.disabled)f.focus()}
+    const tot=n+1,dd=b.d;
+    const count=dd?`${tot} participants, ${dd} disloyal. Tolerating d = ${dd} takes more than ${3*dd} participants: ${tot>3*dd?'there are enough.':'there are not enough, so nothing guarantees agreement, although some sets of lies still happen to work out.'}${dd>=2&&c.rounds==1?' With two possible traitors the lieutenants also need the second round.':''}`:'Nobody is disloyal, so everyone simply hears the same order.';
+    if(!b.loyal.length){out.innerHTML=`<div class="banner info">Every lieutenant is disloyal. Nobody is left who needs to agree.</div><p class="small mute" style="margin-top:10px">${count}</p>`;return}
+    const i=view,d=b.decide(i),own=j=>j==i?' class="own"':'';
+    const head=`<tr><th class="rh"></th>${L.map(j=>`<th${own(j)}>L${j}</th>`).join('')}</tr>`;
+    let o=`<h4>Round 1: what the general told each lieutenant</h4><div class="chips">${L.map(j=>`<span class="chip">L${j} <b>${b.got(j)}</b></span>`).join('')}</div>`;
+    o+=`<h4>L${i}'s vector: its own order, plus what each of the others says it was told</h4><div class="scroll"><table class="byzt">${head}<tr><th class="rh">L${i} has</th>${b.vec(i).map((v,k)=>`<td${own(k+1)}>${v}</td>`).join('')}</tr></table></div>`;
+    if(c.rounds==2){
+      o+=`<h4>Round 2: the vector each lieutenant reports to L${i}</h4><div class="scroll"><table class="byzt">${head}`+
+        L.map(x=>`<tr${b.bad.has(x)?' class="liar"':''}><th class="rh">L${x}${b.bad.has(x)?' (disloyal)':''}</th>${L.map(j=>{const v=b.cell(x,j,i);return `<td class="${j==i?'own':''}${v===''?' dg':''}">${v===''?'·':v}</td>`}).join('')}</tr>`).join('')+
+        `<tr class="maj"><th class="rh">majority</th>${d.v.map((v,k)=>`<td${own(k+1)}>${v}</td>`).join('')}</tr></table></div>`+
+        `<p class="cap">The diagonal is dropped. L${i}'s own column holds what L${i} really received, whatever the others claim. The notes write a traitor's row as ? because it can't be trusted; here you see what the traitor actually sent.</p>`}
+    o+=`<p style="margin:6px 0 0"><b>L${i}</b> counts ${d.A} for attack and ${d.R} for retreat${d.tie?': a tie, so it takes the default action and retreats.':', so it '+word[d.act]+'s.'}</p>`;
+    const all=b.loyal.map(b.decide),acts=new Set(all.map(x=>x.act)),tie=all.some(x=>x.tie),grp=a=>all.filter(x=>x.act==a).map(x=>'L'+x.i).join(', ');
+    o+=`<h4>What every loyal lieutenant does</h4><div class="chips">${all.map(x=>`<span class="chip">L${x.i} ${word[x.act]}s${x.tie?' (tie)':''}</span>`).join('')}</div>`;
+    let k,m;const a=all[0].act;
+    if(acts.size>1){k='bad';m=`The loyal lieutenants do different things. Attack: ${grp('A')}. Retreat: ${grp('R')}. That is exactly the outcome the traitors wanted.`}
+    else if(c.gLoyal&&a!=c.order){k='bad';m=`Every loyal lieutenant ${word[a]}s, but the loyal general ordered ${word[c.order]}. ${tie?'The votes were tied and the default action took over.':'The liars outvoted the truth.'}`}
+    else{k='ok';m=`Every loyal lieutenant ${word[a]}s${c.gLoyal?', as the loyal general ordered.':', all together, even though the general sent contradictory orders.'}${tie?' The votes were tied, so they fell back on the default action.':''}`}
+    o+=`<div class="banner ${k}">${esc(m)}</div><p class="small mute" style="margin-top:10px">${count}</p>`;
+    out.innerHTML=o;
+  }
+  load(0);
+}
 mountSim($('#g-x'),CORE.G['g-x']);mountSim($('#g-count'),CORE.G['g-count']);mountSim($('#g-flags'),CORE.G['g-flags']);
 mountSim($('#g-sem'),CORE.G['g-sem'],1);mountSim($('#g-list'),CORE.G['g-list']);mountSim($('#g-sig'),CORE.G['g-sig']);
 mountSim($('#g-rdv'),CORE.G['g-rdv']);mountSim($('#g-bar'),CORE.G['g-bar']);mountSim($('#g-rbar'),CORE.G['g-rbar']);
+mountSim($('#g-pq'),CORE.G['g-pq']);mountSim($('#g-phil'),CORE.G['g-phil']);mountBank($('#g-bank'),CORE.BANK);mountByz($('#g-byz'));
+mountSim($('#g-curl'),CORE.G['g-curl']);mountSim($('#g-aio'),CORE.G['g-aio'],1);
 
 /* ---------- scoring ---------- */
-const STN=['l12','l13','l14'];
+const STN=['l12','l13','l14','dl','byz','curl','aio'];
 let marks={};                       /* key -> {st, got, max} once answered */
-const totals={l12:0,l13:0,l14:0};
+const totals={};STN.forEach(st=>totals[st]=0);
 MCQ.forEach(q=>totals[q.st]++);FB.forEach(f=>totals[f.st]+=f.blanks.length);
 function tally(){
   let R=0,Wr=0,T=0;
   STN.forEach(st=>{let g=0,m=0;for(const k in marks)if(marks[k].st==st){g+=marks[k].got;m+=marks[k].max}
-    $('#sc-'+st).textContent=m?`${g} of ${m} right · ${totals[st]-m} to go`:`${totals[st]} questions`;
+    $('#sc-'+st).textContent=m?`${g}/${m} right · ${totals[st]-m} to go`:`${totals[st]} questions`;
     $('#nav-'+st).classList.toggle('full',m==totals[st]);R+=g;Wr+=m-g;T+=totals[st]});
   $('#tot-right').textContent=R;$('#tot-wrong').textContent=Wr;$('#tot-left').textContent=T-R-Wr;
 }
