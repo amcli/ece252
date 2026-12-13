@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIO in ECE 252</title>
+<meta name="claude:search" content="An interactive study guide to POSIX asynchronous I/O (aio.h) as taught in ECE 252: the aiocb control block, aio_read and aio_write, aio_error and aio_return, aio_suspend, SIGEV_THREAD and SIGEV_SIGNAL notification, aio_cancel and lio_listio. Includes a timeline simulator, a read-while-you-eat pipeline chart, annotated exam code from S19, F22 and F24, a bug hunt, exercises and a concept quiz. Survey-map styling with magenta routes on a pale sea.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3ecee);--mut:light-dark(#4b5c66,#9db1b9);
+--sea:light-dark(#bfe3ee,#12313d);--sea2:light-dark(#a9d6e4,#173b49);--pan:light-dark(#f1f1e3,#11252e);
+--line:light-dark(#d8d7c4,#244350);--mag:light-dark(#d6127e,#ff5ea8);--brn:light-dark(#a8551b,#e39a5c);
+--code:light-dark(#efefe0,#091820);--good:light-dark(#0b5f87,#6cc4ea);--bad:light-dark(#b3261e,#ff7b72);
+--magbg:light-dark(#fbe3ef,#3a1529)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Overpass,system-ui,sans-serif;font-weight:800;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px;line-height:1.2}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--mag)}
+code,pre,.mono{font-family:"Overpass Mono",ui-monospace,monospace}
+code{font-size:.92em;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.sea{background:var(--sea)}
+.pan{background:var(--pan)}
+.lede{font-size:18px;color:var(--mut)}
+.small{font-size:14px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+button.pri{background:var(--mag);border-color:var(--mag);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.cl:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+select,input[type=number]{min-height:44px;font-size:16px;padding:6px 10px;border-radius:8px;border:2px solid var(--line);background:var(--bg)}
+input[type=range]{width:100%;accent-color:var(--mag);min-height:32px}
+label{font-weight:600;font-size:15px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ctl>div{display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover{border-color:var(--mag);color:var(--mag)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:10}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:800;border-bottom:2px solid var(--ink);padding:8px}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.tag.y{border-color:var(--mag);color:var(--mag)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+/* code */
+.cb{background:var(--code);border-radius:10px;border:1px solid var(--line);position:relative;margin:0 0 16px}
+.cb pre{margin:0;padding:14px 0;font-size:14px;line-height:1.6}
+.cl{display:block;padding:0 14px 0 0;white-space:pre}
+.cl .n{display:inline-block;width:3.2em;text-align:right;padding-right:1em;color:var(--mut);user-select:none}
+.cl.ann{cursor:pointer}.cl.ann .n{color:var(--mag);font-weight:700}
+.cl.on{background:var(--magbg)}
+.cl.flag{background:light-dark(#fff1cc,#3b2f0d)}
+.cl.hitR{background:light-dark(#d7eefa,#0e3346)}.cl.miss{background:light-dark(#ffe0dc,#3d1612)}
+.cb .copy{position:absolute;top:8px;right:8px;min-height:36px;padding:4px 12px;font-size:14px;background:var(--bg);border-width:1px}
+.c-cm{color:var(--mut);font-style:italic}.c-st{color:var(--brn)}.c-fn{color:var(--mag);font-weight:600}.c-k2{color:var(--good)}.c-kw{font-weight:700}
+.note{border-left:4px solid var(--mag);padding:10px 14px;background:var(--pan);border-radius:0 8px 8px 0;margin:0 0 16px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.legend{background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:20px}
+.legend dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px}
+.legend dt{font-weight:800}.legend dd{margin:0}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px}
+.sim{background:var(--sea2);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+#simsvg{width:100%;height:230px;display:block}
+.status{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:14px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--bg);border:2px solid var(--ink)}
+.chip.m{border-color:var(--mag);color:var(--mag)}.chip.b{border-color:var(--bad);color:var(--bad)}.chip.g{border-color:var(--good);color:var(--good)}
+.buf{height:34px;background:var(--bg);border:2px solid var(--ink);border-radius:8px;position:relative;overflow:hidden}
+.buf .seg{position:absolute;top:0;bottom:0;border-right:2px solid var(--sea2)}
+.buf .cap{position:absolute;top:-2px;bottom:-2px;border-right:3px dashed var(--brn)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.nums div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.nums b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.nums span{font-size:13px;color:var(--mut)}
+@media(max-width:520px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.log{background:var(--bg);border-radius:8px;padding:10px 12px 10px 36px;margin:0;max-height:190px;overflow:auto;font-size:14px}
+.log li{margin-bottom:4px}.log li:last-child{color:var(--mag);font-weight:700}
+.log li.e{color:var(--bad)}
+/* timeline */
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0;border-top:3px solid var(--mag);margin-top:28px}
+.tl div{padding:16px 14px 0 0;position:relative}
+.tl div::before{content:"";position:absolute;top:-10px;left:0;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--mag)}
+.tl b{display:block;font-size:17px;margin-bottom:4px}
+.tl p{font-size:14px;color:var(--mut);margin:0}
+.bars .r{display:grid;grid-template-columns:4.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin-bottom:8px;font-size:15px}
+.bars .t{height:26px;background:var(--pan);border-radius:6px;overflow:hidden}
+.bars .f{height:100%;background:var(--mag);border-radius:6px}
+.big{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1;color:var(--mag)}
+/* steps */
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.steps li{display:flex;gap:12px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:6px 12px}
+.steps li.off{border-style:dashed;opacity:.65}
+.steps input{width:22px;height:22px;accent-color:var(--mag);flex:none}
+.steps label{font-weight:400;font-family:"Overpass Mono",monospace;font-size:14px;flex:1;cursor:pointer;padding:8px 0}
+.out{background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:16px}
+.out ul{margin:0;padding-left:20px}.out li{margin-bottom:8px}
+/* read demo */
+.rd{display:flex;height:30px;border-radius:6px;overflow:hidden;border:2px solid var(--ink);margin-bottom:12px}
+.rd span{height:100%;border-right:2px solid var(--bg)}
+/* gantt */
+.gantt{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+.gr{display:grid;grid-template-columns:3em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.gt{position:relative;height:16px;background:var(--pan);border-radius:3px}
+.gb{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--mag)}
+.gb.s{background:var(--brn)}
+.tot{display:flex;flex-wrap:wrap;gap:24px;margin:8px 0 18px}
+.tot div b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+#kchart{width:100%;height:220px;display:block}
+/* multi stepper */
+.hs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.hs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.h{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:13px}
+.h b{display:block;font-size:14px;overflow-wrap:anywhere}
+.h.run{border-color:var(--mag)}.h.pre{opacity:.55;border-style:dashed}.h.q{border-color:var(--good)}.h.gone{opacity:.45;border-style:dashed}
+.h .st{font-weight:700}
+.ctr{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.ctr div{background:var(--bg);border-radius:8px;padding:6px 12px;font-size:14px}
+.ctr b{font-size:20px;font-weight:800;margin-left:6px}
+.term{background:#0b1418;color:#d7e3e6;border-radius:8px;padding:10px 12px;font:13px/1.5 "Overpass Mono",monospace;min-height:64px;white-space:pre-wrap}
+.narr{min-height:3.2em;font-weight:600}
+@media(min-width:900px){#m-side{position:sticky;top:76px;align-self:start}}
+/* practice */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.card{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.ord{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:6px}
+.ord li{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg);font:14px "Overpass Mono",monospace}
+.ord li span{flex:1;overflow-wrap:anywhere}
+.ord li button{min-height:40px;min-width:40px;padding:0;border-width:1px;font-family:Overpass,sans-serif}
+.ord li.r{border-color:var(--good)}.ord li.w{border-color:var(--bad)}
+.blank{font:14px "Overpass Mono",monospace;min-height:36px;padding:2px 6px;border-radius:6px;border:2px solid var(--mag);background:var(--bg)}
+.blank.r{border-color:var(--good)}.blank.w{border-color:var(--bad)}
+.fill pre{font-size:14px;line-height:2.2;margin:0;padding:14px;background:var(--code);border-radius:10px}
+textarea{width:100%;min-height:220px;font:14px/1.5 "Overpass Mono",monospace;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--code)}
+.rub label{display:flex;gap:10px;align-items:flex-start;font-weight:400;padding:6px 0}
+.rub input{width:20px;height:20px;accent-color:var(--mag);flex:none;margin-top:2px}
+details{margin-bottom:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.q{border-bottom:1px solid var(--line);padding:18px 0}
+.q h3{font-size:17px;font-weight:700;line-height:1.4}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts label{display:flex;gap:10px;align-items:flex-start;font-weight:400;border:2px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
+.opts input{accent-color:var(--mag);width:20px;height:20px;flex:none;margin-top:1px}
+.opts label.r{border-color:var(--good)}.opts label.w{border-color:var(--bad)}
+.why{margin-top:8px;font-size:15px}
+.score{font-size:28px;font-weight:800}
+footer{font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+:root{--slp:light-dark(#c9c9b6,#3a5563);--io:light-dark(#86c7dc,#2e6f86)}
+.log li.fut{color:var(--mut);opacity:.6}.log li.cur{color:var(--mag);font-weight:700}.log li:last-child{color:inherit;font-weight:400}.log li.cur:last-child{color:var(--mag);font-weight:700}.log li.e{color:var(--bad)}
+.log li b{font-family:"Overpass Mono",monospace;font-size:13px;margin-right:6px}
+#h-svg{width:100%;display:block}
+select:disabled{opacity:.5}
+.ctl select{width:100%;max-width:100%}
+.cbstate{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.cbstate div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.cbstate b{display:block;font-family:"Overpass Mono",monospace;font-size:15px;overflow-wrap:anywhere}
+.struct{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 "Overpass Mono",monospace}
+.struct .hd{padding:4px 10px;font-weight:600}
+.struct .sf{display:flex;width:100%;text-align:left;justify-content:space-between;align-items:center;gap:10px;min-height:44px;border:1px solid transparent;border-radius:6px;padding:6px 10px;margin:0;font:inherit;font-weight:400;background:transparent}
+.struct .sf span:first-child{overflow-wrap:anywhere}
+.struct .sf:hover{border-color:var(--line)}
+.struct .sf[aria-pressed=true]{background:var(--magbg);border-color:var(--mag)}
+.struct .nest{margin:2px 0 6px 18px;padding-left:8px;border-left:2px solid var(--line)}
+.tg{font-family:Overpass,sans-serif;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;flex:none}
+.tg.set{border-color:var(--mag);color:var(--mag)}.tg.notify{border-color:var(--good);color:var(--good)}.tg.list{border-color:var(--brn);color:var(--brn)}
+.lanes{display:flex;flex-direction:column;gap:4px}
+.ln{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.lt{position:relative;height:26px;background:var(--bg);border-radius:4px;border:1px solid var(--line)}
+.lb{position:absolute;top:2px;bottom:2px;border-radius:3px;font-size:11px;color:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-weight:700}
+.lb.a{background:var(--mag)}.lb.b{background:var(--brn)}.lb.z{background:var(--slp);color:var(--ink)}.lb.io{background:var(--io);color:var(--ink)}
+.lmark{position:absolute;top:-4px;bottom:-4px;border-left:3px solid var(--ink)}
+.out.bad{border-color:var(--bad)}.out.good{border-color:var(--good)}.out.warn{border-color:var(--brn)}
+textarea.short{min-height:90px}
+.ck{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
+.ck input{width:20px;height:20px;accent-color:var(--mag)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band sea" id="lab">
+ <div class="wrap hero">
+  <div class="legend">
+   <h1>AIO in ECE 252</h1>
+   <p>POSIX asynchronous I/O: hand the kernel a request, keep working, find out later. Pick how your program finds out, then drag the playhead to see what <code>aio_error</code> would say at each moment.</p>
+   <dl>
+    <dt><span class="sw" style="background:var(--mag)"></span></dt><dd>Your code doing useful work</dd>
+    <dt><span class="sw" style="background:var(--brn)"></span></dt><dd>Blocked: waiting, doing nothing</dd>
+    <dt><span class="sw" style="background:var(--slp)"></span></dt><dd>Asleep in <code>sleep(1)</code></dd>
+    <dt><span class="sw" style="background:var(--io)"></span></dt><dd>The read in flight</dd>
+    <dt><span class="sw" style="background:var(--good)"></span></dt><dd>Completion code: callback or handler</dd>
+   </dl>
+   <p class="small" style="margin:14px 0 0">Timings are made up. The order of events and who runs what follow L28 and POSIX.</p>
+  </div>
+  <div class="sim">
+   <div class="ctl">
+    <div><label for="h-mode">How main finds out</label><select id="h-mode">
+     <option value="block">No AIO: plain blocking read()</option>
+     <option value="poll" selected>Poll aio_error + sleep(1) (L28)</option>
+     <option value="suspend">Block in aio_suspend</option>
+     <option value="thread">SIGEV_THREAD callback (F22)</option>
+     <option value="signal">SIGEV_SIGNAL handler (F24)</option>
+    </select></div>
+    <div><label for="h-end">When main is done working</label><select id="h-end">
+     <option value="wait">It waits for the result</option>
+     <option value="ret">It returns from main</option>
+    </select></div>
+   </div>
+   <div class="ctl">
+    <div><label for="h-io">Read takes: <span id="h-iov"></span></label><input id="h-io" type="range" min="200" max="4000" step="100" value="1700"></div>
+    <div><label for="h-w">Main's other work: <span id="h-wv"></span></label><input id="h-w" type="range" min="0" max="3000" step="100" value="800"></div>
+   </div>
+   <svg id="h-svg" role="img" aria-label="Timeline of the main thread, the read in flight and any completion thread"></svg>
+   <div><label for="h-t">Playhead: <span id="h-tv"></span></label><input id="h-t" type="range" min="0" max="1000" step="10" value="0"></div>
+   <div class="cbstate" id="h-state" aria-live="polite"></div>
+   <div class="nums" id="h-nums"></div>
+   <ol class="log" id="h-log" aria-label="Events"></ol>
+   <div class="row"><button class="pri" id="h-play">Play</button><span class="small" id="h-verdict"></span></div>
+  </div>
+ </div>
+</section>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#where">Where it shows up</a><a href="#why">Why not O_NONBLOCK</a><a href="#cb">The control block</a><a href="#status">Status calls</a><a href="#notify">Finding out</a><a href="#life">Lifetimes</a><a href="#eat">Read while you eat</a><a href="#lio">lio_listio</a><a href="#walk">Walkthroughs</a><a href="#prac">Practice</a><a href="#quiz">Concept test</a>
+</nav>
+
+<section class="band" id="where">
+ <div class="wrap">
+  <h2>AIO is one lecture, and growing on finals</h2>
+  <div class="grid2">
+   <div>
+    <p>There's no AIO lab: all of it comes from L28. It's been worth more on each recent final: a 3-mark comparison in S19, a 10-mark write-it in F22, and a 15-mark read-the-code question in F24.</p>
+    <div class="tl" id="tl"></div>
+   </div>
+   <div>
+    <h3>Share of each final's marks on AIO</h3>
+    <div class="bars" id="exbars"></div>
+    <p class="small">S19 Q7.1 (25 marks) is also titled "Asynchronous I/O", but it is sockets with <code>select()</code>, so it isn't counted here. Across the four finals, AIO is 28 of 440 marks.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band pan" id="why">
+ <div class="wrap grid2">
+  <div>
+   <h2>Why files need AIO: O_NONBLOCK does nothing for them</h2>
+   <p>L26's point: <code>O_NONBLOCK</code> means "don't wait if there's no data". A regular file always has data. It may take the disk a while to deliver it, but it's there, so <code>read()</code> waits for the disk either way. Sockets are different: they really can have nothing to read yet. AIO is how you get a file read that doesn't block.</p>
+   <div class="ctl">
+    <div><label for="nb-src">read() from</label><select id="nb-src"><option value="file">A regular file on disk</option><option value="sockE">A socket, no data has arrived</option><option value="sockD">A socket, data already waiting</option></select></div>
+    <div><label for="nb-flag">Opened</label><select id="nb-flag"><option value="b">Blocking (default)</option><option value="nb">With O_NONBLOCK</option></select></div>
+   </div>
+  </div>
+  <div class="out" id="nb-out" aria-live="polite"></div>
+ </div>
+</section>
+
+<section class="band" id="cb">
+ <div class="wrap">
+  <h2>The control block says what to do and how to tell you</h2>
+  <p>Every AIO request is a <code>struct aiocb</code>. Zero it first (<code>memset</code> or <code>calloc</code>), set four fields, and optionally say how you want to be notified. Click a field.</p>
+  <div class="grid2">
+   <div class="struct" id="cb-struct"></div>
+   <div><div class="out" id="cb-note" aria-live="polite"></div>
+    <h3 style="margin-top:22px">The minimum: one read, checked by polling</h3>
+    <div id="code-min"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band pan" id="status">
+ <div class="wrap">
+  <h2>What each call returns depends on where the request is</h2>
+  <p>L28: <code>aio_error</code> "should probably really be called <code>aio_status</code>". Pick a moment in a request's life to see what every call would give you then, and what you may safely touch.</p>
+  <div class="tabs" role="tablist" id="st-tabs"></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Call</th><th>Returns at this point</th></tr></thead><tbody id="st-tab"></tbody></table></div>
+  <div class="note" id="st-mem" style="margin-top:16px"></div>
+  <h3 style="margin-top:26px">Return values at a glance</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Function</th><th>Success</th><th>Other results</th></tr></thead><tbody id="rv-tab"></tbody></table></div>
+ </div>
+</section>
+
+<section class="band" id="notify">
+ <div class="wrap">
+  <h2>Four ways to find out a request finished</h2>
+  <p>The request is the same in every case. The difference is who runs the "it's done" code, on which thread, and when. Choose one to see its code.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Method</th><th>Who runs your code</th><th>When you find out</th><th>Watch out for</th><th>Seen in</th></tr></thead>
+   <tbody>
+    <tr><td><b>Poll</b> <code>aio_error</code> (SIGEV_NONE)</td><td>Main, in a loop</td><td>Next time it checks</td><td><code>sleep(1)</code> can waste up to a second; a loop without sleep burns CPU</td><td>L28 read while you eat</td></tr>
+    <tr><td><b>Block</b> in <code>aio_suspend</code></td><td>Main, after waking</td><td>As soon as <b>any one</b> listed request finishes, or the timeout</td><td>Not "all of them": check each request</td><td>L28, S19 Q7.2</td></tr>
+    <tr><td><b>SIGEV_THREAD</b></td><td>A new detached thread runs <code>void f( union sigval )</code></td><td>Main never hears; the callback deals with it</td><td>Main must not return. The aiocb must outlive the function that made it, so put it on the heap</td><td>L28 example, F22 Q4.3</td></tr>
+    <tr><td><b>SIGEV_SIGNAL</b></td><td>A signal handler, interrupting main's thread mid-statement</td><td>Immediately</td><td>Only async-signal-safe calls in the handler (not <code>printf</code>). It cuts <code>sleep()</code> short</td><td>F24 Q6.2</td></tr>
+   </tbody>
+  </table></div>
+  <div class="tabs" role="tablist" id="nt-tabs" style="margin-top:22px"></div>
+  <div id="nt-code"></div>
+ </div>
+</section>
+
+<section class="band sea" id="life">
+ <div class="wrap">
+  <h2>Everything the request points at must outlive it</h2>
+  <p>After <code>aio_read</code> returns, the kernel side still holds pointers to your <code>aiocb</code> and buffer and is using your file descriptor. F22 took 2 marks for a stack-allocated <code>aiocb</code>. F24 Part 5 wanted the file closed too early. Set up a program below and check it.</p>
+  <div class="grid2">
+   <div class="ctl" style="flex-direction:column;align-items:stretch">
+    <div><label for="lf-cb">The aiocb is</label><select id="lf-cb"><option value="helper">A local in a helper that returns right after aio_*</option><option value="main">A local in main, and main waits for completion</option><option value="heap" selected>On the heap, freed after aio_return</option></select></div>
+    <div><label for="lf-buf">The buffer is</label><select id="lf-buf"><option value="helper">A local array in that helper</option><option value="main">A local array in main, and main waits</option><option value="heap" selected>On the heap, freed after completion</option></select></div>
+    <div><label for="lf-fd">The fd is closed</label><select id="lf-fd"><option value="after" selected>After the request completes</option><option value="now">Right after aio_read returns</option><option value="sleep">After a fixed sleep(2), like F24</option></select></div>
+    <div><label for="lf-main">main</label><select id="lf-main"><option value="wait" selected>Waits (or calls pthread_exit) until the work is done</option><option value="ret">Returns as soon as it has queued the request</option></select></div>
+   </div>
+   <div class="out" id="lf-out" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="eat">
+ <div class="wrap">
+  <h2>Read while you eat: overlap reading file n+1 with processing file n</h2>
+  <p>L28's example. The first read has to block: there's nothing to process yet. After that, each loop starts the next read, processes the current buffer, waits for the read, then swaps the two buffers. Bars are coloured by which buffer the file lands in.</p>
+  <div class="ctl" style="margin-bottom:16px">
+   <div><label for="e-n">Files: <span id="e-nv"></span></label><input id="e-n" type="range" min="2" max="10" value="5"></div>
+   <div><label for="e-r">Read time: <span id="e-rv"></span></label><input id="e-r" type="range" min="100" max="2000" step="50" value="700"></div>
+   <div><label for="e-p">Process time: <span id="e-pv"></span></label><input id="e-p" type="range" min="100" max="2000" step="50" value="900"></div>
+   <div><label for="e-w">Wait with</label><select id="e-w"><option value="poll">aio_error + sleep(1) (L28)</option><option value="suspend">aio_suspend</option></select></div>
+  </div>
+  <div class="tot" id="e-tot"></div>
+  <div class="grid2">
+   <div><h3>Blocking reads, one buffer</h3><div class="lanes" id="e-seq"></div></div>
+   <div><h3>AIO, two buffers</h3><div class="lanes" id="e-pipe"></div></div>
+  </div>
+  <div class="row small" style="margin-top:8px;gap:16px"><span><span class="sw" style="background:var(--mag)"></span> buffer1's memory</span><span><span class="sw" style="background:var(--brn)"></span> buffer2's memory</span><span><span class="sw" style="background:var(--slp)"></span> blocked or asleep</span></div>
+  <p class="small" style="margin-top:12px">Best case with overlap ≈ R + (n−1)·max(R, P) + P, against n·(R + P) without it. The speedup can never beat 2×, and it gets there only when reading and processing take equal time.</p>
+ </div>
+</section>
+
+<section class="band pan" id="lio">
+ <div class="wrap">
+  <h2>Many requests: aio_read in a loop, or one lio_listio</h2>
+  <p>S19 Q7.2 (3 marks) asked which of these is more efficient. The official answer: the loop on the left, because each request can start while the next control block is still being set up. The key allowed the opposite answer too, if you argued that one system call costs less than many. What the key leaves out is that the two programs <b>don't wait for the same thing</b>. <code>aio_suspend</code> returns when <i>any one</i> request finishes. <code>lio_listio( LIO_WAIT, … )</code> returns when <i>all</i> have.</p>
+  <div class="grid2">
+   <div id="code-lio"></div>
+   <div>
+    <div class="ctl" style="margin-bottom:12px">
+     <div><label for="l-n">Requests: <span id="l-nv"></span></label><input id="l-n" type="range" min="2" max="10" value="5"></div>
+     <div><label for="l-s">Setup per block: <span id="l-sv"></span></label><input id="l-s" type="range" min="10" max="200" step="10" value="60"></div>
+     <div style="flex:0 0 auto"><button id="l-new">New I/O times</button></div>
+    </div>
+    <h3>Loop: aio_read each, then aio_suspend</h3><div class="lanes" id="l-a"></div>
+    <h3 style="margin-top:14px">Batch: lio_listio( LIO_WAIT )</h3><div class="lanes" id="l-b"></div>
+    <div class="row small" style="margin-top:8px;gap:16px"><span><span class="sw" style="background:var(--slp)"></span> not queued yet (blocks still being set up)</span><span><span class="sw" style="background:var(--io)"></span> read in flight</span><span><span class="sw" style="background:var(--ink);width:4px"></span> the wait call returns</span></div>
+    <div class="tot" id="l-tot" style="margin-top:12px"></div>
+   </div>
+  </div>
+  <p class="small">Both snippets, as printed on the exam, pass an array of structs where these functions take an array of <i>pointers</i> to <code>aiocb</code>. They also spell the field <code>aio_filedes</code> where the real name is <code>aio_fildes</code>. The exam said to assume everything was declared correctly. In your own code, build a <code>struct aiocb *list[]</code>.</p>
+ </div>
+</section>
+
+<section class="band" id="walk">
+ <div class="wrap">
+  <h2>Code walkthroughs</h2>
+  <p>Click a highlighted line number for what it does and how many marks it was worth.</p>
+  <div class="tabs" role="tablist" id="w-tabs"></div>
+  <div class="grid2">
+   <div id="w-code"></div>
+   <div><div class="out" id="w-note" aria-live="polite"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sea" id="prac">
+ <div class="wrap">
+  <h2>Practice</h2>
+  <p>Items 2 to 4 are checked for you. For items 1 and 5, write on paper or in the boxes (saved in this browser), then mark yourself.</p>
+
+  <div class="card">
+   <h3>1. F24 Q6.2, all six parts (15 marks)</h3>
+   <p>The exact exam program is in the walkthrough above (tab "F24 Q6.2"). Answer each part, then reveal the model answer.</p>
+   <div id="f24"></div>
+  </div>
+
+  <div class="card">
+   <h3>2. Bug hunt: a read that can't work</h3>
+   <p>This helper starts a read and returns. A thread should process the data when it arrives. Click every line you think is wrong, then check. There are four bugs.</p>
+   <div id="bug-code"></div>
+   <div class="row"><button class="pri" id="bug-check">Check my flags</button><button id="bug-clear">Clear</button></div>
+   <div id="bug-out" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+   <h3>3. Put the steps in order</h3>
+   <div class="tabs" id="o-tabs"></div>
+   <ol class="ord" id="o-list"></ol>
+   <div class="row"><button class="pri" id="o-check">Check order</button><button id="o-shuf">Shuffle</button></div>
+   <p id="o-out" style="margin-top:12px"></p>
+  </div>
+
+  <div class="card fill">
+   <h3>4. Fill in: a log writer with SIGEV_THREAD (F22 style)</h3>
+   <div class="scroll"><pre id="fill"></pre></div>
+   <div class="row" style="margin-top:12px"><button class="pri" id="f-check">Check blanks</button><button id="f-reset">Reset</button></div>
+   <p id="f-out" style="margin-top:12px"></p>
+  </div>
+
+  <div class="card">
+   <h3>5. Write it yourself</h3>
+   <div class="tabs" id="w2-tabs"></div>
+   <div id="wq"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="quiz">
+ <div class="wrap">
+  <h2>Concept test</h2>
+  <div class="row" style="justify-content:space-between"><p class="score" id="qz-score" style="margin:0"></p><button id="qz-reset">Start over</button></div>
+  <div id="qz"></div>
+ </div>
+</section>
+
+<footer class="band pan">
+ <div class="wrap">
+  <p>Built from <code>lectures/L26.tex</code>, <code>lectures/L28.tex</code>, <code>lectures/code-examples/aio.c</code> and <code>aio2.c</code>, the reference sheet, and the S19, F22 and F24 finals with their solutions. Where these disagree with POSIX (constant spellings, return-value details), the page says so where it comes up.</p>
+ </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ms=v=>v>=1000?(+(v/1000).toFixed(2))+' s':Math.round(v)+' ms';
+const safe=(name,fn)=>{try{fn()}catch(e){console.error(name,e)}};
+const store={get(k,d){try{const v=localStorage.getItem('aioguide.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('aioguide.'+k,JSON.stringify(v))}catch(e){}}};
+const rng=s=>{let a=s>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
+
+/* ---------- C highlighter ---------- */
+const RE=/(\/\*.*?\*\/|\/\/[^\n]*)|("(?:\\.|[^"\\])*")|\b(aio_(?:read|write|error|return|suspend|cancel)|lio_listio|sigaction|sigemptyset|pthread_exit|calloc|malloc|free|memset|open|close|read|sleep)\b(?=\s*\()|\b(SIGEV_\w+|LIO_\w+|AIO_\w+|EINPROGRESS|ECANCELED|EAGAIN|O_[A-Z]+|SA_\w+|SIGUSR1)\b|\b(int|char|void|size_t|ssize_t|off_t|long|const|struct|union|volatile|return|if|else|while|for|do|continue|break|NULL|sizeof|switch|case|default|define)\b/g;
+function hl(line){let out='',i=0;line.replace(RE,(m,cm,st,fn,k2,kw,off)=>{out+=esc(line.slice(i,off));const c=cm?'c-cm':st?'c-st':fn?'c-fn':k2?'c-k2':'c-kw';out+=`<span class="${c}">${esc(m)}</span>`;i=off+m.length;return m});return out+esc(line.slice(i))}
+function codeBlock(host,src,opt={}){
+ const lines=src.replace(/^\n/,'').replace(/\s+$/,'').split('\n');
+ host.innerHTML=`<div class="cb"><button class="copy" type="button">Copy</button><pre>${lines.map((l,i)=>`<span class="cl${opt.ann&&opt.ann[i+1]?' ann':''}" data-n="${i+1}"${opt.click?' tabindex="0" role="button"':''}><span class="n">${i+1}</span>${hl(l)||' '}</span>`).join('')}</pre></div>`;
+ const b=host.querySelector('.copy');
+ b.addEventListener('click',()=>{if(!navigator.clipboard){b.textContent='Copy failed';return}navigator.clipboard.writeText(lines.join('\n')).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{b.textContent='Copy failed'})});
+ if(opt.click){host.querySelectorAll('.cl').forEach(el=>{const go=()=>opt.click(+el.dataset.n,el);el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
+ return host;
+}
+
+/* ---------- code ---------- */
+const C={};
+C.min=String.raw`
+char *buf = malloc( BUF_SIZE );
+int fd = open( "data.bin", O_RDONLY );
+
+struct aiocb cb;
+memset( &cb, 0, sizeof( struct aiocb ) );   /* zero every field first */
+cb.aio_fildes = fd;
+cb.aio_buf    = buf;
+cb.aio_nbytes = BUF_SIZE;
+cb.aio_offset = 0;
+
+if ( aio_read( &cb ) == -1 ) { /* not queued: check errno */ }
+
+do_other_work();                             /* the whole point */
+
+while ( aio_error( &cb ) == EINPROGRESS ) {
+  sleep( 1 );
+}
+if ( aio_error( &cb ) == 0 ) {
+  ssize_t n = aio_return( &cb );             /* bytes actually read */
+  use( buf, n );
+} else {
+  aio_return( &cb );                         /* collect it anyway */
+}
+close( fd );
+free( buf );
+/* compile with -lrt (L28; newer glibc doesn't need it) */`;
+C.poll=String.raw`
+aio_read( &cb );
+process( other_buffer );                     /* useful work meanwhile */
+
+while ( aio_error( &cb ) == EINPROGRESS ) {   /* "are you done yet?" */
+  sleep( 1 );                                /* up to 1 s late */
+}
+ssize_t n = aio_return( &cb );`;
+C.suspend=String.raw`
+const struct aiocb *list[1] = { &cb };       /* an array of POINTERS */
+
+aio_read( &cb );
+process( other_buffer );
+
+aio_suspend( list, 1, NULL );                /* NULL timeout: wait as long as it takes */
+if ( aio_error( &cb ) == 0 ) {
+  ssize_t n = aio_return( &cb );
+}
+
+/* With a timeout instead: */
+struct timespec ts = { .tv_sec = 2, .tv_nsec = 0 };
+if ( aio_suspend( list, 1, &ts ) == -1 && errno == EAGAIN ) {
+  /* 2 s passed and it is still running */
+}`;
+C.thread=String.raw`
+void done( union sigval sv ) {               /* runs in a NEW thread */
+  struct aiocb *cb = sv.sival_ptr;
+  if ( aio_error( cb ) == 0 ) {
+    ssize_t n = aio_return( cb );
+    use( (char *) cb->aio_buf, n );
+  } else {
+    aio_return( cb );
+  }
+  close( cb->aio_fildes );
+  free( (void *) cb->aio_buf );
+  free( cb );
+}
+
+void start( int fd ) {
+  struct aiocb *cb = calloc( 1, sizeof( struct aiocb ) );   /* heap: outlives start() */
+  cb->aio_fildes = fd;
+  cb->aio_buf = malloc( BUF_SIZE );
+  cb->aio_nbytes = BUF_SIZE;
+  cb->aio_sigevent.sigev_notify = SIGEV_THREAD;
+  cb->aio_sigevent.sigev_notify_function = done;
+  cb->aio_sigevent.sigev_value.sival_ptr = cb;              /* hand done() its aiocb */
+  aio_read( cb );
+}`;
+C.signal=String.raw`
+volatile sig_atomic_t finished = 0;
+
+void handler( int signo, siginfo_t *info, void *context ) {
+  finished = 1;                     /* keep it tiny: async-signal-safe only */
+}
+
+struct sigaction sa;
+memset( &sa, 0, sizeof( sa ) );
+sa.sa_flags = SA_SIGINFO;           /* 3-argument handler, gets si_value */
+sa.sa_sigaction = handler;
+sigemptyset( &sa.sa_mask );
+sigaction( SIGUSR1, &sa, NULL );    /* install BEFORE aio_read */
+
+cb.aio_sigevent.sigev_notify = SIGEV_SIGNAL;
+cb.aio_sigevent.sigev_signo = SIGUSR1;
+cb.aio_sigevent.sigev_value.sival_ptr = &cb;   /* arrives as info->si_value */
+aio_read( &cb );
+
+while ( !finished ) {
+  sleep( 1 );                       /* the signal cuts sleep short */
+}
+ssize_t n = aio_return( &cb );      /* the real work, outside the handler */`;
+C.l28=String.raw`
+void process( char* buffer ); /* Implementation not shown */
+
+int main( int argc, char** argv ) {
+  char* buffer1 = malloc( MAX_SIZE * sizeof( char ));
+  char* buffer2 = malloc( MAX_SIZE * sizeof( char ));
+
+  int fd = open( argv[1], O_RDONLY );
+  memset( buffer1, 0, MAX_SIZE * sizeof( char ));
+  read( fd, buffer1, MAX_SIZE );
+  close( fd );
+
+  for ( int i = 2; i < argc; i++ ) {
+    int nextFD = open( argv[i], O_RDONLY );
+
+    struct aiocb cb;
+    memset( &cb, 0, sizeof( struct aiocb ));
+
+    cb.aio_nbytes = MAX_SIZE;
+    cb.aio_fildes = nextFD;
+    cb.aio_offset = 0;
+    memset( buffer2, 0, MAX_SIZE * sizeof( char ));
+    cb.aio_buf = buffer2;
+    aio_read( &cb );
+
+    process( buffer1 );
+
+    while( aio_error( &cb ) == EINPROGRESS ) {
+      sleep( 1 );
+    }
+    aio_return( &cb ); /* This frees some internal structures */
+    close( nextFD );
+
+    char* tmp = buffer1;
+    buffer1 = buffer2;
+    buffer2 = tmp;
+  }
+  process( buffer1 );
+  free( buffer1 );
+  free( buffer2 );
+
+  return 0;
+}`;
+C.l28t=String.raw`
+#define MAX_SIZE 512
+
+void worker( union sigval argument ) {
+  char* buffer = (char*) argument.sival_ptr;
+  printf( "Worker thread here. Buffer contains: %s\n", buffer );
+  free( buffer );
+}
+
+int main( int argc, char** argv ) {
+  char* buffer = malloc( MAX_SIZE * sizeof( char ));
+
+  int fd = open( "example.txt", O_RDONLY );
+  memset( buffer, 0, MAX_SIZE * sizeof( char ));
+  struct aiocb cb;
+  memset( &cb, 0, sizeof( struct aiocb ));
+
+  cb.aio_nbytes = MAX_SIZE;
+  cb.aio_fildes = fd;
+  cb.aio_offset = 0;
+  cb.aio_buf = buffer;
+  cb.aio_sigevent.sigev_notify = SIGEV_THREAD;
+  cb.aio_sigevent.sigev_notify_function = worker;
+  cb.aio_sigevent.sigev_value.sival_ptr = buffer;
+
+  aio_read( &cb );
+
+  pthread_exit( NULL );
+}`;
+C.f22=String.raw`
+void cleanup( union sigval arg ) {
+  struct aiocb* cb = (struct aiocb*) arg.sival_ptr;
+  free( cb->aio_buf );
+  aio_return( cb );
+}
+
+void write_to_log_file( int log_file_descriptor, char* log_line, int log_line_length ) {
+  struct aiocb* cb = calloc( 1, sizeof( struct aiocb ) );
+  cb->aio_fildes = log_file_descriptor;
+  cb->aio_nbytes = log_line_length;
+  cb->aio_buf = log_line;
+  cb->aio_sigevent.sigev_notify = SIGEV_THREAD;
+  cb->aio_sigevent.sigev_notify_function = cleanup;
+  cb->aio_sigevent.sigev_value.sival_ptr = cb;
+
+  aio_write( cb );
+}`;
+C.f24=String.raw`
+#define FILE_PATH "testfile.txt"
+#define BUFFER_SIZE 4096
+
+void aio_completion_handler(int signo, siginfo_t *info, void *context) {
+    struct aiocb *req = (struct aiocb *)info->si_value.sival_ptr;
+    if (aio_error(req) == 0) {
+        int bytes_read = aio_return(req);
+        printf("Asynchronous read completed: %zd bytes read.\n", bytes_read);
+    } else {
+        printf("Asynchronous read failed: %s\n", strerror(aio_error(req)));
+    }
+}
+
+int main() {
+    int fd = open(FILE_PATH, O_RDONLY);
+    if (fd < 0) {
+        perror("open");
+        exit(1);
+    }
+
+    char buffer[BUFFER_SIZE];
+    struct aiocb req;
+    memset(&req, 0, sizeof(req));
+
+    req.aio_fildes = fd;
+    req.aio_buf = buffer;
+    req.aio_nbytes = BUFFER_SIZE;
+    req.aio_offset = 0;
+
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_flags = SA_SIGINFO;
+    sa.sa_sigaction = aio_completion_handler;
+    sigemptyset(&sa.sa_mask);
+
+    if (sigaction(SIGUSR1, &sa, NULL) < 0) {
+        perror("sigaction");
+        close(fd);
+        exit(1);
+    }
+
+    req.aio_sigevent.sigev_notify = SIGEV_SIGNAL;
+    req.aio_sigevent.sigev_signo = SIGUSR1;
+    req.aio_sigevent.sigev_value.sival_ptr = &req;
+
+    if (aio_read(&req) < 0) {
+        perror("aio_read");
+        close(fd);
+        exit(1);
+    }
+
+    printf("Asynchronous read initiated. Waiting for completion...\n");
+    sleep(2); // Simulate work being done, which will take exactly 2 seconds
+    close(fd);
+    return 0;
+}`;
+C.lio=String.raw`
+/* Left: queue each one as soon as it's ready */
+for ( int i = 0; i < length; i++ ) {
+  aiocbs[i].aio_nbytes = 1024;
+  aiocbs[i].aio_filedes = fds[i];
+  aiocbs[i].aio_offset = 0;
+  aiocbs[i].aio_buf = buffers[i];
+  aio_read( &aiocbs[i] );
+}
+aio_suspend( aiocbs, length, NULL );
+
+/* Right: build them all, queue them in one call */
+for ( int i = 0; i < length; i++ ) {
+  aiocbs[i].aio_nbytes = 1024;
+  aiocbs[i].aio_filedes = fds[i];
+  aiocbs[i].aio_offset = 0;
+  aiocbs[i].aio_buf = buffers[i];
+  aiocbs[i].aio_lio_opcode = LIO_READ;
+}
+lio_listio( LIO_WAIT, aiocbs, length, NULL );`;
+C.bug=String.raw`
+void on_done( union sigval sv ) {
+  struct aiocb *cb = sv.sival_ptr;
+  char *data = (char *) cb->aio_buf;
+  process( data, cb->aio_nbytes );
+  free( data );
+}
+
+void start_read( const char *path ) {
+  char *buf = malloc( BUF_SIZE );
+  struct aiocb cb;
+  int fd = open( path, O_RDONLY );
+
+  cb.aio_fildes = fd;
+  cb.aio_buf = buf;
+  cb.aio_nbytes = BUF_SIZE;
+  cb.aio_offset = 0;
+  cb.aio_sigevent.sigev_notify = SIGEV_THREAD;
+  cb.aio_sigevent.sigev_notify_function = on_done;
+  cb.aio_sigevent.sigev_value.sival_ptr = &cb;
+
+  aio_read( &cb );
+  close( fd );
+}`;
+
+/* ---------- hero timeline lab ---------- */
+safe('hero',()=>{
+ const svg=$('#h-svg');let model=null,t=0,raf=null;
+ function sim(mode,L,W,end){
+  const H=220,U=150;let bars=[];const ev=[];let tEnd,exitAt=null,collect=null,lost=false;
+  const lanes=mode==='thread'?['main','io','cb']:['main','io'];
+  const bar=(lane,a,b,k,lab)=>{if(b>a)bars.push({lane,a,b,k,lab})};
+  if(mode==='block'){
+   bar('main',0,L,'blk','read() blocks');bar('io',0,L,'io','disk read');bar('main',L,L+W,'work','other work');
+   ev.push([0,'read( fd, buf, n ) is called. main can do nothing until it returns.'],[L,'read() returns. Only now can main start its other work.'],[L+W,'Finished.']);
+   tEnd=L+W;collect=L;
+  }else{
+   ev.push([0,'aio_read( &cb ) queues the request and returns 0 at once. main carries on.']);
+   bar('io',0,L,'io','read in flight');
+   if(mode==='poll'){
+    bar('main',0,W,'work','other work');let x=W;
+    while(x<L){ev.push([x,'aio_error( &cb ) == EINPROGRESS, so sleep( 1 ).']);bar('main',x,x+1000,'slp','sleep(1)');x+=1000}
+    ev.push([x,x>W?`aio_error( &cb ) == 0. Done, but noticed ${ms(x-L)} after it finished.`:'aio_error( &cb ) == 0: the read already finished during the work. No sleep needed.']);
+    bar('main',x,x+U,'cbk','aio_return');collect=x;tEnd=x+U;
+   }else if(mode==='suspend'){
+    bar('main',0,W,'work','other work');const x=Math.max(W,L);
+    if(L>W){ev.push([W,'aio_suspend( list, 1, NULL ): main blocks, using no CPU, until the read finishes.']);bar('main',W,L,'blk','aio_suspend')}
+    else ev.push([W,'aio_suspend returns 0 at once: the read already finished.']);
+    ev.push([x,'aio_error( &cb ) == 0, then aio_return( &cb ).']);bar('main',x,x+U,'cbk','aio_return');collect=x;tEnd=x+U;
+   }else if(mode==='thread'){
+    bar('main',0,W,'work','other work');
+    if(end==='wait'){
+     ev.push([W,'main calls pthread_exit( NULL ): the main thread ends, but the process stays alive.']);
+     bar('cb',L,L+H,'cbk','worker()');ev.push([L,'Read done: a new thread runs worker( sigval ). It checks aio_error, calls aio_return and uses the buffer.']);
+     collect=L+H/2;tEnd=Math.max(W,L+H);
+    }else if(L>W){exitAt=W;lost=true;ev.push([W,'main returns: exit() ends the whole process. The read is dropped and worker never runs.',1]);tEnd=W}
+    else{
+     bar('cb',L,Math.min(L+H,W),'cbk','worker()');ev.push([L,'Read done: worker( sigval ) starts in a new thread.']);
+     if(L+H>W){exitAt=W;lost=true;ev.push([W,'main returns while worker is still running: exit() kills it mid-way.',1]);tEnd=W}
+     else{collect=L+H/2;ev.push([W,'main returns. This worked only because the read and the worker beat main\'s work: luck, not design.']);tEnd=W}
+    }
+   }else{
+    if(end==='ret'&&L>W){bar('main',0,W,'work','other work');exitAt=W;lost=true;ev.push([W,'main returns before the signal arrives: the process ends and the handler never runs.',1]);tEnd=W}
+    else{
+     if(L<W){bar('main',0,L,'work','work');bar('main',L,L+H,'cbk','handler');bar('main',L+H,W+H,'work','work');
+      ev.push([L,'SIGUSR1 arrives: main is interrupted mid-statement and the handler runs on its thread.'],[L+H,'Handler returns: main carries on exactly where it was.']);tEnd=W+H}
+     else{bar('main',0,W,'work','other work');
+      if(end==='wait'){bar('main',W,L,'slp','sleep(…)');ev.push([W,'Out of work: main sleeps until the signal comes.'])}
+      bar('main',L,L+H,'cbk','handler');ev.push([L,'SIGUSR1 arrives: the handler runs on main\'s thread. Any sleep() in progress is cut short.']);tEnd=L+H}
+     collect=L+H/2;if(end==='ret')ev.push([tEnd,'main returns. This worked only because the read beat main\'s work: luck, not design.'])
+    }
+   }
+   if(exitAt!=null){bars=bars.map(b=>b.lane==='io'&&b.b>exitAt?{...b,b:exitAt,lab:'dropped'}:b);bars.push({lane:'io',a:exitAt,b:exitAt,k:'x'})}
+  }
+  ev.sort((a,b)=>a[0]-b[0]);
+  return{mode,lanes,bars,ev,tEnd,exitAt,collect,lost,L,W,Tmax:Math.max(tEnd,L)*1.04+50};
+ }
+ const kc={work:['var(--mag)','var(--bg)'],blk:['var(--brn)','var(--bg)'],slp:['var(--slp)','var(--ink)'],io:['var(--io)','var(--ink)'],cbk:['var(--good)','var(--bg)']};
+ const LN={main:'main thread',io:'the read',cb:'new thread'},LS={main:'main',io:'read',cb:'callback'};
+ function draw(){
+  const m=model,Wd=svg.clientWidth||640,lw=Wd<520?70:96,mr=12,lh=34,gap=10,top=8,H=top+m.lanes.length*(lh+gap)+30;
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.style.height=H+'px';
+  const x=v=>lw+v/m.Tmax*(Wd-lw-mr),y=i=>top+i*(lh+gap);
+  const step=m.Tmax>6000?2000:m.Tmax>3000?1000:500;let s='';
+  for(let v=0;v<=m.Tmax;v+=step)s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${H-24}" stroke="var(--line)"/><text x="${x(v)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${v/1000} s</text>`;
+  m.lanes.forEach((ln,i)=>{s+=`<rect x="${lw}" y="${y(i)}" width="${Wd-lw-mr}" height="${lh}" rx="5" fill="var(--bg)" opacity=".7"/><text x="${lw-8}" y="${y(i)+lh/2+4}" text-anchor="end" font-size="${Wd<520?11:13}" font-weight="700" fill="var(--ink)">${(Wd<520?LS:LN)[ln]}</text>`});
+  m.bars.forEach(b=>{const i=m.lanes.indexOf(b.lane);
+   if(b.k==='x'){const cx=x(b.a),cy=y(i)+lh/2;s+=`<path d="M${cx-8} ${cy-8}L${cx+8} ${cy+8}M${cx+8} ${cy-8}L${cx-8} ${cy+8}" stroke="var(--bad)" stroke-width="4"/>`;return}
+   const [f,tc]=kc[b.k],w=x(b.b)-x(b.a);
+   s+=`<rect x="${x(b.a)}" y="${y(i)+3}" width="${Math.max(2,w)}" height="${lh-6}" rx="4" fill="${f}"${b.k==='slp'?' stroke="var(--mut)" stroke-dasharray="4 3"':''}><title>${esc(b.lab)}: ${ms(b.a)} to ${ms(b.b)}</title></rect>`;
+   if(w>62)s+=`<text x="${x(b.a)+w/2}" y="${y(i)+lh/2+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${tc}">${esc(b.lab)}</text>`});
+  if(!m.lost&&m.mode!=='block'){const i=m.lanes.indexOf('io');s+=`<circle cx="${x(m.L)}" cy="${y(i)+lh/2}" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"><title>Read completes at ${ms(m.L)}</title></circle>`}
+  s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${top-4}" y2="${H-24}" stroke="var(--ink)" stroke-width="2"/><polygon points="${x(t)-6},${top-6} ${x(t)+6},${top-6} ${x(t)},${top+2}" fill="var(--ink)"/>`;
+  svg.innerHTML=s;
+ }
+ function panel(){
+  const m=model;$('#h-tv').textContent=ms(t);
+  let cells;
+  if(m.mode==='block')cells=[['read( fd, buf, n )',t<m.L?'still blocked':'returned'],['main can work?',t<m.L?'no: stuck in read()':'yes'],['buffer',t<m.L?'being filled':'full']];
+  else{
+   const gone=m.exitAt!=null&&t>=m.exitAt;
+   const err=gone?'(process gone)':t<m.L?'EINPROGRESS':'0';
+   const ret=m.collect==null?(gone?'never called':'—'):t<m.L?'not yet (undefined now)':t<m.collect?'ready to collect':'collected: 4096';
+   cells=[['aio_read( &cb )','returned 0: queued'],['aio_error( &cb )',err],['aio_return( &cb )',ret],['buffer',gone?'(process gone)':t<m.L?'being filled: hands off':'full: safe to read']];
+  }
+  $('#h-state').innerHTML=cells.map(c=>`<div><span class="small">${esc(c[0])}</span><b>${esc(c[1])}</b></div>`).join('');
+  const past=m.ev.filter(e=>e[0]<=t);
+  $('#h-log').innerHTML=m.ev.map((e,i)=>`<li class="${e[0]<=t?(i===past.length-1?'cur':''):'fut'}${e[2]?' e':''}"><b>${ms(e[0])}</b> ${esc(e[1])}</li>`).join('');
+ }
+ function stats(){
+  const m=model,idle=m.bars.filter(b=>b.lane==='main'&&(b.k==='blk'||b.k==='slp')).reduce((a,b)=>a+b.b-b.a,0);
+  $('#h-nums').innerHTML=`<div><b>${ms(m.tEnd)}</b><span>${m.lost?'process ended at':'all done at'}</span></div><div><b>${ms(idle)}</b><span>main blocked or asleep</span></div><div><b>${ms(m.L+m.W)}</b><span>with a plain read()</span></div><div><b>${m.mode==='block'?'—':m.lost?'lost':ms(Math.max(0,(m.L+m.W)-m.tEnd))}</b><span>saved by AIO</span></div>`;
+  const V={block:`main sat blocked for ${ms(m.L)} before it could do anything else.`,
+   poll:(()=>{const late=m.collect-Math.max(m.L,m.W);return late>0?`sleep(1) only checks once a second, so the result was picked up ${ms(late)} late.`:'The read finished during the work, so the first check found it done.'})(),
+   suspend:'No time wasted: main wakes the moment the read finishes, and uses no CPU while it waits.',
+   thread:m.lost?'Broken: returning from main ends the process.':'main never waits. The callback thread handles completion.',
+   signal:m.lost?'Broken: returning from main ends the process.':'The handler interrupts whatever main is doing.'};
+  const v=$('#h-verdict');v.textContent=V[m.mode];v.className=m.lost?'no':'small';
+ }
+ function build(){
+  stop();const mode=$('#h-mode').value,L=+$('#h-io').value,W=+$('#h-w').value;
+  const endSel=$('#h-end');endSel.disabled=!(mode==='thread'||mode==='signal');
+  $('#h-iov').textContent=ms(L);$('#h-wv').textContent=ms(W);
+  model=sim(mode,L,W,endSel.disabled?'wait':endSel.value);
+  const r=$('#h-t');r.max=Math.round(model.Tmax);t=Math.min(t,model.Tmax);r.value=t;
+  draw();panel();stats();
+ }
+ function stop(){if(raf){cancelAnimationFrame(raf);raf=null}$('#h-play').textContent='Play'}
+ $('#h-play').addEventListener('click',()=>{
+  if(raf){stop();return}
+  if(t>=model.Tmax-1)t=0;$('#h-play').textContent='Pause';
+  const span=Math.min(6000,Math.max(3000,model.Tmax));let last=performance.now();
+  const f=now=>{t=Math.min(model.Tmax,t+(now-last)/span*model.Tmax);last=now;$('#h-t').value=t;draw();panel();if(t<model.Tmax)raf=requestAnimationFrame(f);else{raf=null;$('#h-play').textContent='Replay'}};
+  if(RM){t=model.Tmax;$('#h-t').value=t;draw();panel();$('#h-play').textContent='Replay';return}
+  raf=requestAnimationFrame(f);
+ });
+ $('#h-t').addEventListener('input',e=>{stop();t=+e.target.value;draw();panel()});
+ ['#h-mode','#h-end'].forEach(id=>$(id).addEventListener('change',build));
+ ['#h-io','#h-w'].forEach(id=>$(id).addEventListener('input',build));
+ new ResizeObserver(()=>model&&draw()).observe(svg);
+ build();
+});
+
+/* ---------- where ---------- */
+safe('where',()=>{
+ const T=[['L26','Non-blocking I/O: O_NONBLOCK works for sockets, not for files.'],['L28','POSIX AIO: aiocb, aio_read/write, aio_error/return, aio_suspend, SIGEV_THREAD, aio_cancel, lio_listio.'],['L29','libevent, the scalable alternative (L28: Linux AIO "does not scale very well").'],['S19 Q7.2','Loop of aio_read + aio_suspend vs lio_listio: which is more efficient? (3)'],['F22 Q4.3','Write a log line with aio_write and a SIGEV_THREAD cleanup function. (10)'],['F24 Q6.2','Read a SIGEV_SIGNAL program and answer six parts. (15)']];
+ $('#tl').innerHTML=T.map(t=>`<div><b>${t[0]}</b><p>${t[1]}</p></div>`).join('');
+ const B=[['S19',3,120],['S22',0,80],['F22',10,100],['F24',15,120]];
+ $('#exbars').innerHTML=B.map(b=>`<div class="r"><b>${b[0]}</b><div class="t"><div class="f" style="width:${b[1]/b[2]*100/15*100}%"></div></div><span>${(b[1]/b[2]*100).toFixed(1)}% · ${b[1]}/${b[2]}</span></div>`).join('')+'<p class="small" style="margin:4px 0 12px">Bar length runs from 0 to 15% of an exam.</p>';
+});
+
+/* ---------- O_NONBLOCK ---------- */
+safe('nb',()=>{
+ const O={file:{b:['Waits for the disk, then returns the data.',.75,0],nb:['Exactly the same: waits for the disk. O_NONBLOCK has no effect on regular files, because a file always has data. It\'s just slow to arrive. To read a file without blocking, use AIO.',.75,1]},
+  sockE:{b:['Blocks until data arrives, which could be never.',1,0],nb:['Returns -1 at once with errno EAGAIN (or EWOULDBLOCK). Try again later, or let select() or poll() say when data is ready.',.03,0]},
+  sockD:{b:['Returns the waiting data at once.',.03,0],nb:['Returns the waiting data at once. The flag only matters when there\'s nothing to read.',.03,0]}};
+ const f=()=>{const o=O[$('#nb-src').value][$('#nb-flag').value];
+  $('#nb-out').innerHTML=`<h3 class="${o[2]?'no':''}">read() ${o[1]>.5?'blocks':'returns immediately'}</h3><div class="lanes" style="margin-bottom:12px"><div class="ln"><span>main</span><div class="lt"><div class="lb b" style="left:0;width:${o[1]*100}%">${o[1]>.5?'stuck in read()':''}</div></div></div></div><p style="margin:0">${esc(o[0])}</p>`};
+ ['#nb-src','#nb-flag'].forEach(id=>$(id).addEventListener('change',f));f();
+});
+
+/* ---------- aiocb anatomy ---------- */
+safe('struct',()=>{
+ const F=[
+  {n:'int aio_fildes;',tg:'set',t:'The file descriptor to read from or write to. It has to stay open until the request finishes. Closing it early is F24 Part 5\'s bug.'},
+  {n:'off_t aio_offset;',tg:'set',t:'Where in the file to start. Each request carries its own offset, so requests don\'t use or move a shared file position. That\'s why several requests on one fd can run at once (F24 Part 6). For a write to a file opened with O_APPEND it is ignored: data goes at the end. L28 also warns not to mix AIO with ordinary read/write on the same fd.'},
+  {n:'volatile void* aio_buf;',tg:'set',t:'The destination (read) or source (write). It has to stay valid, and you mustn\'t touch it, until the request finishes. It\'s volatile because another thread fills it behind the compiler\'s back. Cast it when you use it: free( (void*) cb->aio_buf ).'},
+  {n:'size_t aio_nbytes;',tg:'set',t:'How many bytes to transfer. A read may move fewer, for example at the end of the file. aio_return says how many actually moved (F24 Part 3).'},
+  {n:'int aio_reqprio;',tg:'zero',t:'A priority hint the OS is free to ignore. The course ignores it too: leave it 0, which memset or calloc already does.'},
+  {n:'struct sigevent aio_sigevent;',tg:'notify',t:'How you want to be told the request has finished. Leave it zeroed and poll or aio_suspend instead.',kids:[
+   {n:'int sigev_notify;',tg:'notify',t:'SIGEV_NONE: nothing happens, you poll or suspend. SIGEV_SIGNAL: send the signal in sigev_signo (F24). SIGEV_THREAD: run sigev_notify_function in a new, detached thread (F22, L28).'},
+   {n:'int sigev_signo;',tg:'notify',t:'SIGEV_SIGNAL only: which signal to send, e.g. SIGUSR1. You must install a handler for it with sigaction before calling aio_read. Otherwise the default action for SIGUSR1 kills the process.'},
+   {n:'union sigval sigev_value;',tg:'notify',t:'A value passed back to you: the argument of the SIGEV_THREAD function, or info->si_value in an SA_SIGINFO handler. A union: either int sival_int or void* sival_ptr. Store the aiocb pointer here (F22, F24) so the notified code can call aio_error/aio_return and reach the buffer through cb->aio_buf.'},
+   {n:'void (*sigev_notify_function)( union sigval );',tg:'notify',t:'SIGEV_THREAD only: the function to run. It returns void and takes a union sigval, unlike a pthread start routine (void* in, void* out).'},
+   {n:'pthread_attr_t *sigev_notify_attributes;',tg:'zero',t:'Attributes for that thread. Leave it NULL for the defaults (a detached thread). It is one more reason to zero the whole struct: a garbage pointer here can crash thread creation.'}]},
+  {n:'int aio_lio_opcode;',tg:'list',t:'Only for lio_listio: LIO_READ, LIO_WRITE or LIO_NOP (skip this one). aio_read and aio_write ignore it, because the function you call already says which.'}];
+ const TG={set:'you set it',zero:'leave 0',notify:'notification',list:'lio_listio only'};
+ const all=[];
+ const row=(f,d)=>{const i=all.push(f)-1;return `<button class="sf" type="button" aria-pressed="false" data-i="${i}"><span>${esc(f.n)}</span><span class="tg ${f.tg}">${TG[f.tg]}</span></button>`+(f.kids?`<div class="nest">${f.kids.map(k=>row(k,d+1)).join('')}</div>`:'')};
+ $('#cb-struct').innerHTML='<div class="hd">struct aiocb {</div>'+F.map(f=>row(f,0)).join('')+'<div class="hd">};</div>';
+ const show=i=>{document.querySelectorAll('#cb-struct .sf').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));const f=all[i];
+  $('#cb-note').innerHTML=`<h3><code>${esc(f.n)}</code></h3><p style="margin:0">${esc(f.t)}</p>`};
+ document.querySelectorAll('#cb-struct .sf').forEach(b=>b.addEventListener('click',()=>show(+b.dataset.i)));
+ $('#cb-note').innerHTML='<h3>Zero it, then set four fields</h3><p>aio_fildes, aio_offset, aio_buf and aio_nbytes describe the I/O, the same things you\'d pass to read(). aio_sigevent is how you get told. Everything else should be 0, so always memset the struct or calloc it first.</p><p style="margin:0">Click any field for details.</p>';
+ codeBlock($('#code-min'),C.min);
+});
+
+/* ---------- status matrix ---------- */
+safe('status',()=>{
+ const S=[
+  {t:'Filled, not submitted',r:['Undefined: no request is attached to it yet.','Undefined.','Don\'t list it. (NULL entries in the list are ignored, so leave unused slots NULL.)','Nothing queued for it.'],m:'Still yours: change any field, refill the buffer.'},
+  {t:'In progress',r:['EINPROGRESS','Undefined: it may fail or return garbage. Wait first.','Blocks until this or another listed request finishes. With a timeout, -1 and errno EAGAIN if time runs out.','AIO_CANCELED if it was stopped in time; AIO_NOTCANCELED if it\'s already running (it will finish normally).'],m:'Hands off: don\'t change the aiocb, read or free the buffer, or close the fd.',bad:1},
+  {t:'Finished OK',r:['0','The number of bytes transferred, like read() or write(). May be less than aio_nbytes, e.g. at end of file.','Returns 0 at once.','AIO_ALLDONE: too late, it already finished.'],m:'The buffer holds the data and is safe to read. Call aio_return once; after that you can reuse or free everything.'},
+  {t:'Finished with an error',r:['The error number, e.g. EBADF (bad fd) or EIO.','-1, with errno set to that error.','Returns 0 at once: it finished, just not well.','AIO_ALLDONE'],m:'The buffer\'s contents mean nothing. Still call aio_return to release the request.'},
+  {t:'Cancelled',r:['ECANCELED','-1 (errno ECANCELED).','Returns 0 at once.','AIO_ALLDONE'],m:'Finished. Any notification you set up still fires. Call aio_return, then free the buffer.'},
+  {t:'Collected (after aio_return)',r:['Undefined: the request is gone.','Undefined: aio_return works once per request (F24 Part 4).','Undefined: don\'t list it again.','Nothing left to cancel.'],m:'Everything is yours again: reuse the aiocb for a new request, or free it.'}];
+ const F=['aio_error( &cb )','aio_return( &cb )','aio_suspend( list, … ) with cb in the list','aio_cancel( fd, &cb )'];
+ let cur=1;
+ const draw=()=>{$('#st-tabs').innerHTML=S.map((s,i)=>`<button role="tab" aria-selected="${i===cur}" data-i="${i}">${esc(s.t)}</button>`).join('');
+  $('#st-tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{cur=+b.dataset.i;draw();$(`#st-tabs button[data-i="${cur}"]`).focus()}));
+  $('#st-tab').innerHTML=F.map((f,i)=>`<tr><td><code>${esc(f)}</code></td><td>${esc(S[cur].r[i])}</td></tr>`).join('');
+  $('#st-mem').innerHTML=`<b class="${S[cur].bad?'no':'ok'}">Memory and fd:</b> ${esc(S[cur].m)}`};
+ draw();
+ const R=[['aio_read / aio_write','0: request queued (not finished!)','-1 with errno, e.g. EAGAIN (too many queued), EBADF'],['aio_error','0: finished OK','EINPROGRESS, ECANCELED, an error number, or -1 if the call itself failed'],['aio_return','Bytes transferred','-1 with errno. Undefined if called before it finishes, or twice'],['aio_suspend','0: at least one listed request has finished','-1: EAGAIN on timeout, EINTR if a signal interrupted it'],['aio_cancel','AIO_CANCELED: everything asked for was cancelled','AIO_NOTCANCELED: at least one is still running. AIO_ALLDONE: all had already finished. -1 with errno. (L28 spells the first AIO_CANCELLED; the real constant has one L.)'],['lio_listio','0: all queued (LIO_NOWAIT), or all finished OK (LIO_WAIT)','-1: EAGAIN if they couldn\'t be queued, EIO if any request failed. Check each with aio_error']];
+ $('#rv-tab').innerHTML=R.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+});
+
+/* ---------- notification code tabs ---------- */
+safe('notify',()=>{
+ const N=[['Poll aio_error',C.poll],['aio_suspend',C.suspend],['SIGEV_THREAD',C.thread],['SIGEV_SIGNAL',C.signal]];let cur=0;
+ const draw=()=>{$('#nt-tabs').innerHTML=N.map((n,i)=>`<button role="tab" aria-selected="${i===cur}" data-i="${i}">${n[0]}</button>`).join('');
+  $('#nt-tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{cur=+b.dataset.i;draw();$(`#nt-tabs button[data-i="${cur}"]`).focus()}));
+  codeBlock($('#nt-code'),N[cur][1])};
+ draw();
+});
+
+/* ---------- lifetime checker ---------- */
+safe('life',()=>{
+ const f=()=>{const cb=$('#lf-cb').value,buf=$('#lf-buf').value,fd=$('#lf-fd').value,mn=$('#lf-main').value;const out=[];
+  if(cb==='helper')out.push(['bad','aiocb','It dies when the helper returns, but the request still points at it. When the request finishes, the library writes its status into that memory, which may now belong to another call. F22: −2 marks.']);
+  else if(cb==='main')out.push(mn==='wait'?['ok','aiocb','Fine: main\'s locals live as long as main waits. L28\'s read-while-you-eat does this.']:['bad','aiocb','main\'s locals go away when main returns, along with the whole process.']);
+  else out.push(['ok','aiocb','Heap memory lives until you free it. Free it after aio_return, often in the callback.']);
+  if(buf==='helper')out.push(['bad','buffer','The data gets written into a stack frame that no longer exists. That corrupts whatever is there now, and the callback finds garbage.']);
+  else if(buf==='main')out.push(mn==='wait'?['ok','buffer','Fine while main waits.']:['bad','buffer','Gone when main returns.']);
+  else out.push(['ok','buffer','Lives until you free it. Free it only once the request has finished.']);
+  if(fd==='now')out.push(['bad','fd','Closed while the read is in flight. The read fails (EBADF), or the next open() reuses the number and you read the wrong file.']);
+  else if(fd==='sleep')out.push(['warn','fd','Works only if the I/O finishes within 2 s. That\'s potential, not guaranteed. A small local file is done long before, but a large file, a busy disk or a network filesystem may not be (F24 Part 5).']);
+  else out.push(['ok','fd','Closed after completion: correct.']);
+  if(mn==='ret')out.push(['bad','main','Returning from main calls exit(). The whole process ends, pending requests are dropped, and callbacks never run. Wait for the result, or end main with pthread_exit( NULL ) like L28\'s SIGEV_THREAD example.']);
+  else out.push(['ok','main','The process stays alive until the work is done.']);
+  const bad=out.some(o=>o[0]==='bad'),warn=out.some(o=>o[0]==='warn');
+  const el=$('#lf-out');el.className='out '+(bad?'bad':warn?'warn':'good');
+  el.innerHTML=`<h3 class="${bad?'no':warn?'':'ok'}">${bad?'Broken':warn?'Works by luck':'Safe'}</h3><ul>${out.map(o=>`<li><b class="${o[0]==='bad'?'no':o[0]==='ok'?'ok':''}">${o[1]}${o[0]==='warn'?' (risky)':''}:</b> ${esc(o[2])}</li>`).join('')}</ul>`};
+ ['#lf-cb','#lf-buf','#lf-fd','#lf-main'].forEach(id=>$(id).addEventListener('change',f));f();
+});
+
+/* ---------- lanes helper ---------- */
+function lanesHTML(rows,T){return rows.map(r=>`<div class="ln"><span>${esc(r.l)}</span><div class="lt">${r.b.map(b=>`<div class="lb ${b.c}" style="left:${b.a/T*100}%;width:${Math.max(.4,(b.b-b.a)/T*100)}%" title="${esc(b.t||'')}: ${ms(b.a)} to ${ms(b.b)}">${(b.b-b.a)/T>.07?esc(b.t||''):''}</div>`).join('')}${(r.m||[]).map(m=>`<div class="lmark${m.d?' d':''}" style="left:${m.x/T*100}%" title="${esc(m.t)}"></div>`).join('')}</div></div>`).join('')}
+
+/* ---------- read while you eat ---------- */
+safe('eat',()=>{
+ const f=()=>{const n=+$('#e-n').value,R=+$('#e-r').value,P=+$('#e-p').value,w=$('#e-w').value;
+  $('#e-nv').textContent=n;$('#e-rv').textContent=ms(R);$('#e-pv').textContent=ms(P);
+  const sd=[],sm=[];let t=0;
+  for(let i=1;i<=n;i++){sd.push({a:t,b:t+R,c:'a',t:'f'+i});sm.push({a:t,b:t+R,c:'z',t:'read()'});sm.push({a:t+R,b:t+R+P,c:'a',t:'f'+i});t+=R+P}
+  const tS=t;const pd=[],pm=[];const cls=i=>i%2?'a':'b';
+  t=R;pd.push({a:0,b:R,c:'a',t:'f1'});pm.push({a:0,b:R,c:'z',t:'read()'});
+  for(let i=1;i<n;i++){pd.push({a:t,b:t+R,c:cls(i+1),t:'f'+(i+1)});pm.push({a:t,b:t+P,c:cls(i),t:'f'+i});
+   const tp=t+P,done=t+R;let t2=w==='suspend'?Math.max(tp,done):(done<=tp?tp:tp+Math.ceil((done-tp)/1000)*1000);
+   if(t2>tp)pm.push({a:tp,b:t2,c:'z',t:w==='suspend'?'wait':'sleep'});t=t2}
+  pm.push({a:t,b:t+P,c:cls(n),t:'f'+n});const tP=t+P,T=Math.max(tS,tP);
+  $('#e-seq').innerHTML=lanesHTML([{l:'disk',b:sd},{l:'main',b:sm}],T);
+  $('#e-pipe').innerHTML=lanesHTML([{l:'disk',b:pd},{l:'main',b:pm}],T);
+  $('#e-tot').innerHTML=`<div><span class="small">Blocking reads</span><b style="color:var(--brn)">${ms(tS)}</b></div><div><span class="small">AIO overlap</span><b style="color:var(--mag)">${ms(tP)}</b></div><div><span class="small">Speedup</span><b>${(tS/tP).toFixed(2)}×</b></div><div><span class="small">Ideal with overlap</span><b>${ms(R+(n-1)*Math.max(R,P)+P)}</b></div>`};
+ ['#e-n','#e-r','#e-p'].forEach(id=>$(id).addEventListener('input',f));$('#e-w').addEventListener('change',f);f();
+});
+
+/* ---------- lio vs loop ---------- */
+safe('lio',()=>{
+ codeBlock($('#code-lio'),C.lio);let seed=11;
+ const f=()=>{const n=+$('#l-n').value,s=+$('#l-s').value;$('#l-nv').textContent=n;$('#l-sv').textContent=ms(s);
+  const r=rng(seed),d=Array.from({length:n},()=>Math.round(150+r()*550));
+  const A=d.map((x,i)=>({a:(i+1)*s,b:(i+1)*s+x})),B=d.map(x=>({a:n*s,b:n*s+x}));
+  const susp=Math.max(n*s,Math.min(...A.map(x=>x.b))),allA=Math.max(...A.map(x=>x.b)),allB=Math.max(...B.map(x=>x.b)),T=Math.max(allA,allB)*1.03;
+  const mk=(arr,ret,lab)=>arr.map((x,i)=>({l:'req '+(i+1),b:[{a:0,b:x.a,c:'z',t:''},{a:x.a,b:x.b,c:'io',t:''}],m:[{x:ret,t:lab}]}));
+  $('#l-a').innerHTML=lanesHTML(mk(A,susp,'aio_suspend returns'),T);
+  $('#l-b').innerHTML=lanesHTML(mk(B,allB,'lio_listio returns'),T);
+  const firstB=Math.min(...B.map(x=>x.b));
+  $('#l-tot').innerHTML=`<div><span class="small">aio_suspend returns</span><b style="color:var(--mag)">${ms(susp)}</b></div><div><span class="small">…but loop's last read ends</span><b>${ms(allA)}</b></div><div><span class="small">lio_listio returns (all done)</span><b style="color:var(--brn)">${ms(allB)}</b></div><div><span class="small">Batch's first read ends</span><b>${ms(firstB)}</b></div>`};
+ ['#l-n','#l-s'].forEach(id=>$(id).addEventListener('input',f));$('#l-new').addEventListener('click',()=>{seed=Math.floor(Math.random()*1e9);f()});f();
+});
+
+/* ---------- walkthroughs ---------- */
+safe('walk',()=>{
+ const W=[
+  {t:'L28: read while you eat',code:C.l28,intro:'L28\'s main AIO example: process file n while file n+1 loads. The lecture assumes no errors, so nothing is checked. See the overlap in the "Read while you eat" section.',ann:{
+   4:'Two buffers: one being processed, one being filled. They swap every iteration.',
+   7:'The first file is read with a plain blocking read(): there\'s nothing to overlap it with yet.',
+   12:'From the second file on, every iteration overlaps one read with one process().',
+   15:'A local aiocb is fine here, unlike in F22: this iteration waits for the request to finish before cb goes out of scope.',
+   16:'Zero the whole block: aio_reqprio, aio_sigevent and aio_lio_opcode all become 0.',
+   18:'Always asks for MAX_SIZE. A shorter file just gives a short read; aio_return would report the real count.',
+   20:'Start at the beginning of the file.',
+   21:'Clear buffer2, so leftovers from a longer previous file don\'t remain past the end of a shorter one (process() presumably treats the buffer as a string).',
+   22:'Where the data goes. Don\'t touch buffer2 until the read is done.',
+   23:'Queue the read. Returns at once: the read has probably not even started.',
+   25:'The overlap: process the previous file while this one loads.',
+   27:'Polling. aio_error is really a status check: EINPROGRESS while the read runs. Note the loop also exits on an error. The lecture assumes none.',
+   28:'sleep(1) can waste up to a second after the read completes. L28 itself suggests aio_suspend instead.',
+   30:'Collect the result exactly once. This frees internal structures, so call it even if you ignore the byte count.',
+   31:'Only now is it safe to close the fd.',
+   33:'Swap: the freshly read buffer becomes the one to process next time.',
+   37:'The last file was read but never processed inside the loop.'}},
+  {t:'L28: SIGEV_THREAD callback',code:C.l28t,intro:'L28\'s callback example (lectures/code-examples/aio2.c). It runs, but it skips steps you\'re expected to do in exam code.',ann:{
+   3:'A SIGEV_THREAD function: returns void, takes a union sigval. Not the pthread signature void* f( void* ).',
+   4:'The value you stored in sigev_value comes back here.',
+   5:'Works only because the buffer was zeroed and the file is shorter than 512 bytes. Otherwise there\'s no terminating \\0. More importantly, the worker never calls aio_error or aio_return: it was given the buffer, not the aiocb, so it can\'t. F22\'s answer passes the aiocb instead, and reaches the buffer through cb->aio_buf.',
+   6:'The callback owns the buffer now and frees it.',
+   14:'Strictly speaking risky: cb lives in main\'s stack frame, and main ends with pthread_exit below while the request may still be using cb. Heap-allocating it (as F22 does) avoids the question.',
+   15:'Zero everything first.',
+   21:'Ask for a new thread on completion.',
+   22:'Which function that thread runs.',
+   23:'What it receives. Here, the buffer pointer.',
+   25:'Queue and return at once.',
+   27:'pthread_exit, not return. Returning from main calls exit(), which ends the process before the read completes, so the worker would never run. pthread_exit ends only the main thread. (The fd is never closed.)'}},
+  {t:'F22 Q4.3 (official)',code:C.f22,intro:'Official answer to F22 Q4.3 (10 marks): append a log line with AIO, using a SIGEV_THREAD cleanup function. Rubric: cleanup function 2, allocate the aiocb 2, configure it 5, enqueue 1; −2 for a stack-allocated aiocb.',ann:{
+   1:'Cleanup function (2 marks together with lines 2 to 4). It must have the SIGEV_THREAD signature.',
+   2:'Get the aiocb back from sival_ptr. That\'s why line 14 stores cb itself.',
+   3:'Free the log line, which is no longer needed. aio_buf is volatile void*, so a strict compiler wants a cast: free( (void*) cb->aio_buf ).',
+   4:'Collect the result. Order relative to line 3 doesn\'t matter, since aio_return reads only cb. Missing from the official answer: free( cb ). The aiocb itself is calloc\'d and never freed, so every log line leaks one control block.',
+   8:'Heap allocation, 2 marks. write_to_log_file returns immediately, so a local aiocb would be dead while the write is still pending: −2. calloc also zeroes every field; aio_offset = 0 doesn\'t matter for an O_APPEND file.',
+   9:'Configuration (5 marks across lines 9 to 14): the fd...',
+   10:'...how many bytes...',
+   11:'...the data to write...',
+   12:'...SIGEV_THREAD notification...',
+   13:'...the function to run...',
+   14:'...and its argument: cb itself, so cleanup can call aio_return and free the buffer.',
+   16:'Enqueue, 1 mark. Returns at once. The caller goes on, and cleanup runs later in its own thread.'}},
+  {t:'F24 Q6.2',code:C.f24,intro:'The F24 Q6.2 program (15 marks, six parts). Practice item 1 asks the six questions; the notes here point at the lines each part is about. Headers are omitted.',ann:{
+   4:'Part 1: the completion notification. A 3-argument SA_SIGINFO signal handler, run when SIGUSR1 arrives, which happens when the read completes. It runs on main\'s thread, interrupting whatever main was doing.',
+   5:'si_value is the sigev_value set on line 44: a pointer back to req.',
+   6:'Part 2: the signal means "finished", not "succeeded". aio_error separates success (0) from failure (an error code) before the data is used.',
+   7:'Part 3: fewer than 4096 bytes is normal (a short file), and bytes_read holds the real count. Part 4: a second aio_return is undefined, since a request\'s result can be collected only once. Also: aio_return returns ssize_t, not int.',
+   8:'Not asked, but wrong: %zd expects a ssize_t and gets an int. Worse, printf is not async-signal-safe. If the signal lands while main is inside printf (it prints on line 52 just before sleeping), calling printf again can deadlock or garble output.',
+   10:'strerror is not async-signal-safe either.',
+   21:'The buffer and req are locals in main. That\'s fine only while main is still running.',
+   32:'SA_SIGINFO picks the 3-argument handler that receives siginfo_t, which carries si_value.',
+   36:'Installed before aio_read: good. If the read finished first with no handler, SIGUSR1\'s default action would kill the process.',
+   42:'Notify by signal...',43:'...SIGUSR1...',44:'...carrying &req.',
+   46:'aio_read returns -1 only if the request couldn\'t be queued. It says nothing about the read itself.',
+   53:'Part 5: a fixed 2-second wait, then close the fd and exit, whether or not the read finished. A potential problem: a small file reads in well under 2 s, but a large or slow one may not. Then the fd is closed under the request and the process exits, so the handler never runs. Also, the comment is wrong: the signal interrupts sleep, so it does not take "exactly 2 seconds".',
+   54:'Closing while a request may be in flight.',
+   55:'Returning from main ends the process, which drops any pending request.'}}];
+ let cur=0;
+ const show=n=>{const w=W[cur];document.querySelectorAll('#w-code .cl').forEach(l=>l.classList.toggle('on',+l.dataset.n===n));
+  $('#w-note').innerHTML=n&&w.ann[n]?`<h3>Line ${n}</h3><p style="margin:0">${esc(w.ann[n])}</p>`:`<h3>${esc(w.t)}</h3><p style="margin:0">${esc(w.intro)}</p>`};
+ const open=i=>{cur=i;$('#w-tabs').innerHTML=W.map((w,j)=>`<button role="tab" aria-selected="${j===i}" data-i="${j}">${esc(w.t)}</button>`).join('');
+  $('#w-tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{open(+b.dataset.i);$(`#w-tabs button[data-i="${cur}"]`).focus()}));
+  codeBlock($('#w-code'),W[i].code,{ann:W[i].ann,click:n=>show(n)});show(0)};
+ open(0);
+});
+
+/* ---------- F24 six parts ---------- */
+safe('f24',()=>{
+ const P=[
+  [2,'Explain the purpose of aio_completion_handler. Describe when and how it gets called.','It is the completion notification: a signal handler that reports whether the asynchronous read worked. The aiocb asks for SIGEV_SIGNAL with SIGUSR1, and sigaction installed aio_completion_handler for SIGUSR1 with SA_SIGINFO. When the read finishes, the system raises SIGUSR1. Main\'s thread is interrupted wherever it is (here, in sleep) to run the handler, which gets &req back through info->si_value.sival_ptr.','Official key: it is called via the signal sent on completion, and acts like an interrupt that stops the main thread to handle the event.'],
+  [2,'What is the point of calling aio_error in the completion handler?','The signal says the request finished, not that it succeeded. aio_error returns 0 on success or the error number on failure, so the handler uses the data and byte count only when the read actually worked.','Official key: test whether the event was a success or a failure; don\'t use the data if, for instance, it timed out.'],
+  [2,'What happens if the amount of data read is less than BUFFER_SIZE?','Nothing goes wrong. A short read is normal: the file is smaller than 4096 bytes, or the read hit end of file. aio_return reports the real count in bytes_read. The rest of the buffer is simply untouched (uninitialised, since it\'s a stack array), so code must use bytes_read, not BUFFER_SIZE.','Official key: "Nothing. bytes_read is used so we don\'t read invalid data."'],
+  [2,'Presume we call aio_return a second time immediately after the first. Why is this a bad idea?','aio_return may be called only once per request. The first call hands back the result and lets the system release the request\'s internal state, so a second call is undefined behaviour: it may fail or return garbage.','Official key: the first call changes the aiocb in place, so a second call may use overwritten or irrelevant data → undefined behaviour.'],
+  [3,'Identify at least one other issue that could cause problems. Explain the problem and why it is potential but not guaranteed.','main closes fd and returns (ending the process) after a fixed 2 seconds, whether or not the read has finished. It\'s potential because a small file is usually read well within 2 s. A large file, busy disk or network filesystem can take longer, and then the fd is closed under the request, the process exits and the handler never runs. Other real issues the key didn\'t ask for: printf and strerror aren\'t async-signal-safe; %zd is given an int; sleep(2) is cut short by the signal.','Official key: the fd is closed after 2 s but the request may still be using it; we don\'t know how long the read takes, and it may well finish in under 2 s, so it is only potentially a problem.'],
+  [3,'Your friend says an fd set in one aiocb can\'t be used by another AIO operation until the first completes. Describe a safe way to use one fd for several operations, and what the code needs.','Use one aiocb per operation, all with the same aio_fildes. Give each its own buffer and its own aio_offset, covering ranges that don\'t overlap, e.g. request i reads bytes i×4096 to i×4096+4095. AIO requests carry their own offset, so they don\'t fight over the fd\'s file position. Queue them with aio_read each (or lio_listio with LIO_READ opcodes), wait for all of them (aio_suspend in a loop, or LIO_WAIT), then check aio_error and call aio_return on each. Concurrent reads of the same bytes are fine too; it\'s overlapping writes that need care.','Official key: multiple reads are fine, and you can protect the file by making sure the byte ranges of simultaneous requests don\'t overlap (e.g. one reads bytes 0–15, another writes from byte 32).']];
+ const notes=store.get('f24',{}),ok=store.get('f24ok',{});
+ const score=()=>{$('#f24-sc').textContent=`${P.reduce((a,p,i)=>a+(ok[i]?p[0]:0),0)} / 15`};
+ $('#f24').innerHTML=P.map((p,i)=>`<div class="q"><h3>Part ${i+1} (${p[0]} marks). ${esc(p[1])}</h3><label for="f24-${i}" class="small">Your answer</label><textarea id="f24-${i}" class="short" spellcheck="true"></textarea><details><summary>Model answer</summary><p>${esc(p[2])}</p><p class="small">${esc(p[3])}</p></details><label class="ck"><input type="checkbox" data-i="${i}" ${ok[i]?'checked':''}> My answer covers this (${p[0]} marks)</label></div>`).join('')+'<p class="score" style="margin-top:12px">Self-marked: <span id="f24-sc"></span></p>';
+ P.forEach((p,i)=>{const ta=$('#f24-'+i);ta.value=notes[i]||'';ta.addEventListener('input',()=>{notes[i]=ta.value;store.set('f24',notes)})});
+ $('#f24').querySelectorAll('.ck input').forEach(c=>c.addEventListener('change',()=>{ok[+c.dataset.i]=c.checked;store.set('f24ok',ok);score()}));score();
+});
+
+/* ---------- bug hunt ---------- */
+safe('bugs',()=>{
+ const B=[
+  {L:[3,4],t:'The callback never checks aio_error or calls aio_return, and passes aio_nbytes (what was asked for) as the length instead of what was actually read. Fix: if ( aio_error( cb ) == 0 ) { ssize_t n = aio_return( cb ); process( data, n ); } else { aio_return( cb ); }'},
+  {L:[10,19],t:'struct aiocb cb is a local in start_read, which returns right after aio_read. The pending request, and the &cb handed to the callback on line 19, then point at dead stack memory. F22 took 2 marks off for exactly this. Fix: struct aiocb *cb = calloc( 1, sizeof( struct aiocb ) ), and pass cb.'},
+  {L:[13],t:'The aiocb is never zeroed. Every field not set here (aio_reqprio, aio_lio_opcode, sigev_notify_attributes, …) holds stack garbage, and a garbage thread-attributes pointer can crash the notification. Fix: memset to 0 first, or use calloc as above.'},
+  {L:[22],t:'close( fd ) right after queuing, while the read is almost certainly still in flight. It fails with EBADF, or the next open() reuses the number and the read pulls from the wrong file. Close it in on_done instead: the fd is cb->aio_fildes.'}];
+ const EXTRA={5:'Not wrong yet, but once the aiocb is on the heap, on_done must also free( cb ) and close( cb->aio_fildes ) here.'};
+ const flags=new Set();
+ codeBlock($('#bug-code'),C.bug,{click:(n,el)=>{flags.has(n)?(flags.delete(n),el.classList.remove('flag')):(flags.add(n),el.classList.add('flag'));$('#bug-out').innerHTML=''}});
+ $('#bug-check').addEventListener('click',()=>{
+  const hit=B.map(b=>b.L.some(l=>flags.has(l)));const all=new Set(B.flatMap(b=>b.L));
+  document.querySelectorAll('#bug-code .cl').forEach(el=>{const n=+el.dataset.n;el.classList.remove('hitR','miss');const g=B.findIndex(b=>b.L.includes(n));if(g>=0)el.classList.add(hit[g]?'hitR':'miss')});
+  const fp=[...flags].filter(n=>!all.has(n)&&!EXTRA[n]).sort((a,b)=>a-b);
+  $('#bug-out').innerHTML=`<p class="score">${hit.filter(Boolean).length} / 4 found</p><ul>${B.map((b,i)=>`<li><b class="${hit[i]?'ok':'no'}">Line${b.L.length>1?'s':''} ${b.L.join(' / ')} ${hit[i]?'found':'missed'}</b>: ${esc(b.t)}</li>`).join('')}<li><b>Line 5${flags.has(5)?' (you flagged it)':''}</b>: ${esc(EXTRA[5])}</li></ul>`+(fp.length?`<p>Flagged, but fine as written: line${fp.length>1?'s':''} ${fp.join(', ')}.</p>`:'');
+ });
+ $('#bug-clear').addEventListener('click',()=>{flags.clear();document.querySelectorAll('#bug-code .cl').forEach(el=>el.classList.remove('flag','hitR','miss'));$('#bug-out').innerHTML=''});
+});
+
+/* ---------- ordering ---------- */
+safe('order',()=>{
+ const P=[{t:'Read, then wait with aio_suspend',a:['int fd = open( path, O_RDONLY )','memset( &cb, 0, sizeof( cb ) ), then set aio_fildes, aio_buf, aio_nbytes, aio_offset','aio_read( &cb )','do_other_work()','aio_suspend( list, 1, NULL )','if ( aio_error( &cb ) == 0 ) …','ssize_t n = aio_return( &cb )','close( fd ); free( buf )']},
+  {t:'Write with a SIGEV_THREAD cleanup',a:['struct aiocb *cb = calloc( 1, sizeof( struct aiocb ) )','set aio_fildes, aio_buf, aio_nbytes and aio_sigevent (SIGEV_THREAD, cleanup, sival_ptr = cb)','aio_write( cb ) returns 0 at once; the caller moves on','the write finishes; a new thread runs cleanup( arg )','struct aiocb *cb = arg.sival_ptr','aio_return( cb )','free( (void *) cb->aio_buf ); free( cb )']}];
+ let p=0,cur=[];
+ const shuf=()=>{cur=P[p].a.map((_,i)=>i);for(let i=cur.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cur[i],cur[j]]=[cur[j],cur[i]]}if(cur.every((v,i)=>v===i))cur.reverse();draw();$('#o-out').textContent=''};
+ const draw=mark=>{$('#o-list').innerHTML=cur.map((v,i)=>`<li class="${mark?(v===i?'r':'w'):''}"><span>${esc(P[p].a[v])}</span><button aria-label="Move up" data-u="${i}" ${i?'':'disabled'}>↑</button><button aria-label="Move down" data-d="${i}" ${i<cur.length-1?'':'disabled'}>↓</button></li>`).join('');
+  $('#o-list').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const u=b.dataset.u,i=u!=null?+u:+b.dataset.d,j=u!=null?i-1:i+1;[cur[i],cur[j]]=[cur[j],cur[i]];draw();const nb=$(`#o-list button[data-${u!=null?'u':'d'}="${j}"]`);if(nb&&!nb.disabled)nb.focus()}))};
+ const tabs=()=>{$('#o-tabs').innerHTML=P.map((x,i)=>`<button aria-selected="${i===p}" data-i="${i}">${x.t}</button>`).join('');$('#o-tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{p=+b.dataset.i;tabs();shuf()}))};
+ $('#o-shuf').addEventListener('click',shuf);
+ $('#o-check').addEventListener('click',()=>{draw(true);const r=cur.filter((v,i)=>v===i).length;$('#o-out').innerHTML=r===cur.length?'<b class="ok">All in order.</b> '+(p?'Note the split: the first four steps run in the caller, the rest later in another thread.':'aio_return comes after the status check, and the fd closes only after that.'):`<b class="no">${r} of ${cur.length} in the right place.</b> Green rows are correct.`});
+ tabs();shuf();
+});
+
+/* ---------- fill ---------- */
+safe('fill',()=>{
+ const B=[['arg.sival_ptr',['arg.sival_ptr','arg.sival_int','&arg','arg']],['aio_return',['aio_return','aio_error','aio_suspend','free']],['free',['free','aio_cancel','close','aio_return']],['calloc( 1, sizeof( struct aiocb ) )',['calloc( 1, sizeof( struct aiocb ) )','malloc( sizeof( cb ) )','&(struct aiocb){ 0 }','NULL']],['aio_nbytes',['aio_nbytes','aio_offset','aio_reqprio','aio_lio_opcode']],['SIGEV_THREAD',['SIGEV_THREAD','SIGEV_SIGNAL','SIGEV_NONE','LIO_WAIT']],['sigev_notify_function',['sigev_notify_function','sigev_value','sigev_signo','sigev_notify_attributes']],['sival_ptr',['sival_ptr','sival_int']],['aio_write',['aio_write','aio_read','lio_listio','aio_suspend']]];
+ const T=['void cleanup( union sigval arg ) {','  struct aiocb *cb = @;','  @( cb );','  free( (void *) cb->aio_buf );','  @( cb );','}','','void write_line( int fd, char *line, int len ) {','  struct aiocb *cb = @;','  cb->aio_fildes = fd;','  cb->aio_buf = line;','  cb->@ = len;','  cb->aio_sigevent.sigev_notify = @;','  cb->aio_sigevent.@ = cleanup;','  cb->aio_sigevent.sigev_value.@ = cb;','  @( cb );','}'];
+ let k=0;
+ $('#fill').innerHTML=T.map(l=>{const parts=l.split('@');return parts.map((s,i)=>hl(s)+(i<parts.length-1?(()=>{const b=B[k],id='fb'+k;k++;return `<select class="blank" id="${id}" aria-label="Blank ${k}"><option value="">?</option>${b[1].slice().sort().map(o=>`<option>${esc(o)}</option>`).join('')}</select>`})():'')).join('')}).join('\n');
+ const W={'malloc( sizeof( cb ) )':'sizeof( cb ) is the size of a pointer (8 bytes), not of the struct, and malloc doesn\'t zero it.','&(struct aiocb){ 0 }':'A compound literal has automatic storage: it dies when write_line returns, the F22 −2.','SIGEV_SIGNAL':'That sends a signal, which needs sigev_signo and a handler.','aio_error':'Checks status, but doesn\'t collect the result or free the request.'};
+ $('#f-check').addEventListener('click',()=>{let r=0;const tips=[];B.forEach((b,i)=>{const s=$('#fb'+i),ok=s.value===b[0];if(ok)r++;else if(W[s.value])tips.push(`<li><code>${esc(s.value)}</code>: ${esc(W[s.value])}</li>`);s.classList.toggle('r',ok);s.classList.toggle('w',!ok)});
+  $('#f-out').innerHTML=(r===B.length?'<b class="ok">9 / 9.</b> This is F22\'s answer, plus the free( cb ) the official version forgot.':`<b class="no">${r} / ${B.length}.</b> Red blanks are wrong or empty.`)+(tips.length?`<ul>${tips.join('')}</ul>`:'')});
+ $('#f-reset').addEventListener('click',()=>{B.forEach((b,i)=>{const s=$('#fb'+i);s.value='';s.classList.remove('r','w')});$('#f-out').textContent=''});
+});
+
+/* ---------- write it ---------- */
+safe('write',()=>{
+ const Q=[
+ {t:'F22 Q4.3: log with aio_write',m:10,src:'Fall 2022 final; official marking scheme, with the 5 configuration marks split one per item by me',
+  p:'Implement void cleanup( union sigval arg ) and void write_to_log_file( int log_file_descriptor, char* log_line, int log_line_length ). Use POSIX AIO (struct aiocb) to append the line to the already-open log file. Configure the AIO so a new thread runs cleanup when the write is done. cleanup must call aio_return and deallocate the log line. Don\'t close the log file.',
+  hints:['SIGEV_THREAD plus sigev_notify_function = cleanup.','What should cleanup receive so it can reach both the aiocb and the buffer? Store that in sigev_value.sival_ptr.','write_to_log_file returns right away. Where must the aiocb live?'],
+  sol:String.raw`
+void cleanup( union sigval arg ) {
+  struct aiocb* cb = (struct aiocb*) arg.sival_ptr;
+  aio_return( cb );
+  free( (void*) cb->aio_buf );
+  free( cb );                      /* missing from the official answer */
+}
+
+void write_to_log_file( int log_file_descriptor, char* log_line, int log_line_length ) {
+  struct aiocb* cb = calloc( 1, sizeof( struct aiocb ) );
+  cb->aio_fildes = log_file_descriptor;
+  cb->aio_nbytes = log_line_length;
+  cb->aio_buf = log_line;
+  cb->aio_sigevent.sigev_notify = SIGEV_THREAD;
+  cb->aio_sigevent.sigev_notify_function = cleanup;
+  cb->aio_sigevent.sigev_value.sival_ptr = cb;
+  aio_write( cb );
+}`,
+  rub:[['cleanup: gets cb from arg.sival_ptr, calls aio_return, frees the log line',2],['aiocb allocated on the heap (−2 if on the stack)',2],['aio_fildes set',1],['aio_buf and aio_nbytes set',1],['sigev_notify = SIGEV_THREAD',1],['sigev_notify_function = cleanup',1],['sigev_value.sival_ptr = cb',1],['aio_write( cb )',1]]},
+ {t:'Read while you eat, with aio_suspend',m:8,src:'My rubric, based on L28',
+  p:'Rewrite L28\'s read-while-you-eat program (process file n while file n+1 loads, two buffers) so it waits with aio_suspend instead of the aio_error + sleep(1) loop. Files are argv[1..argc-1]; each is at most MAX_SIZE bytes; process( char* ) is given.',
+  hints:['aio_suspend takes an array of pointers: const struct aiocb *list[1] = { &cb };','aio_suspend can return early on a signal (EINTR), so loop while aio_error is EINPROGRESS.','The first file is still a blocking read.'],
+  sol:String.raw`
+int main( int argc, char** argv ) {
+  char* buffer1 = malloc( MAX_SIZE );
+  char* buffer2 = malloc( MAX_SIZE );
+
+  int fd = open( argv[1], O_RDONLY );
+  memset( buffer1, 0, MAX_SIZE );
+  read( fd, buffer1, MAX_SIZE );
+  close( fd );
+
+  for ( int i = 2; i < argc; i++ ) {
+    int nextFD = open( argv[i], O_RDONLY );
+    struct aiocb cb;
+    memset( &cb, 0, sizeof( struct aiocb ) );
+    cb.aio_fildes = nextFD;
+    cb.aio_nbytes = MAX_SIZE;
+    cb.aio_offset = 0;
+    memset( buffer2, 0, MAX_SIZE );
+    cb.aio_buf = buffer2;
+    const struct aiocb *list[1] = { &cb };
+
+    aio_read( &cb );
+    process( buffer1 );
+
+    while ( aio_error( &cb ) == EINPROGRESS ) {
+      aio_suspend( list, 1, NULL );
+    }
+    aio_return( &cb );
+    close( nextFD );
+
+    char* tmp = buffer1;
+    buffer1 = buffer2;
+    buffer2 = tmp;
+  }
+  process( buffer1 );
+  free( buffer1 );
+  free( buffer2 );
+  return 0;
+}`,
+  rub:[['First file read with a blocking read()',1],['aiocb zeroed and filled (fd, buffer2, MAX_SIZE, offset 0)',1],['aio_read before process( buffer1 )',2],['aio_suspend with a pointer array, count 1, after processing',2],['aio_return once, then close the fd',1],['Swap the buffers; process the last one after the loop',1]]},
+ {t:'One file, K chunks at once',m:10,src:'My rubric, built on F24 Part 6',
+  p:'Write ssize_t read_chunks( int fd, char *buf, int k ) that reads the first k × CHUNK bytes of the file into buf with k concurrent AIO requests on the same fd, using lio_listio with LIO_WAIT. Return the total number of bytes read.',
+  hints:['One aiocb per chunk: same fd, offset i × CHUNK, buffer buf + i × CHUNK.','lio_listio needs aio_lio_opcode = LIO_READ in each block, and a list of pointers.','After LIO_WAIT, every request is done: check each with aio_error, collect each with aio_return.'],
+  sol:String.raw`
+ssize_t read_chunks( int fd, char *buf, int k ) {
+  struct aiocb *cbs = calloc( k, sizeof( struct aiocb ) );
+  struct aiocb **list = malloc( k * sizeof( struct aiocb * ) );
+
+  for ( int i = 0; i < k; i++ ) {
+    cbs[i].aio_fildes = fd;
+    cbs[i].aio_offset = (off_t) i * CHUNK;
+    cbs[i].aio_buf = buf + i * CHUNK;
+    cbs[i].aio_nbytes = CHUNK;
+    cbs[i].aio_lio_opcode = LIO_READ;
+    list[i] = &cbs[i];
+  }
+  lio_listio( LIO_WAIT, list, k, NULL );   /* -1/EIO if any failed: we check each */
+
+  ssize_t total = 0;
+  for ( int i = 0; i < k; i++ ) {
+    if ( aio_error( &cbs[i] ) == 0 ) {
+      total += aio_return( &cbs[i] );
+    } else {
+      aio_return( &cbs[i] );
+    }
+  }
+  free( list );
+  free( cbs );
+  return total;
+}`,
+  rub:[['k zeroed aiocbs (calloc)',1],['A list of pointers for lio_listio',1],['Offset i × CHUNK per request',2],['Its own region of buf per request',1],['aio_lio_opcode = LIO_READ',1],['lio_listio( LIO_WAIT, list, k, NULL )',2],['aio_error + aio_return for every request',1],['Frees what it allocated',1]]},
+ {t:'Cancel safely',m:6,src:'My rubric, based on L28\'s aio_cancel section',
+  p:'Write void cancel_read( int fd, struct aiocb *cb, char *buf ) that tries to cancel a pending read, and only frees buf and closes fd once the request can no longer touch them. Handle all four results of aio_cancel.',
+  hints:['AIO_NOTCANCELED means it\'s still running and will finish normally. Wait for it.','After AIO_CANCELED, AIO_ALLDONE or a completed wait, the request has finished: call aio_return.','L28\'s example "waits" with sleep(5). Do better.'],
+  sol:String.raw`
+void cancel_read( int fd, struct aiocb *cb, char *buf ) {
+  int r = aio_cancel( fd, cb );
+  if ( r == -1 ) {
+    perror( "aio_cancel" );          /* state unknown: don't free */
+    return;
+  }
+  if ( r == AIO_NOTCANCELED ) {      /* still running: wait for it */
+    const struct aiocb *list[1] = { cb };
+    while ( aio_error( cb ) == EINPROGRESS ) {
+      aio_suspend( list, 1, NULL );
+    }
+  }
+  aio_return( cb );                  /* -1 / ECANCELED if it was cancelled */
+  free( buf );
+  close( fd );
+}`,
+  rub:[['Calls aio_cancel( fd, cb )',1],['On AIO_NOTCANCELED, waits until aio_error isn\'t EINPROGRESS',2],['Calls aio_return once the request has finished',1],['Frees the buffer and closes the fd only after that',1],['Handles -1 without freeing',1]]}];
+ const drafts=store.get('drafts',{}),ticks=store.get('ticks',{});let cur=0;
+ const tabs=()=>{$('#w2-tabs').innerHTML=Q.map((q,i)=>`<button aria-selected="${i===cur}" data-i="${i}">${esc(q.t)}</button>`).join('');$('#w2-tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{cur=+b.dataset.i;tabs();show()}))};
+ function show(){const q=Q[cur],tk=ticks[cur]||[];
+  $('#wq').innerHTML=`<p><b>${q.m} marks</b> · <span class="small">${esc(q.src)}</span></p><p>${esc(q.p)}</p><label for="wq-ta">Your answer</label><textarea id="wq-ta" spellcheck="false"></textarea><details><summary>Hints</summary><ul>${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details><details><summary>Model answer</summary><div id="wq-sol"></div></details><h3 style="margin-top:12px">Mark yourself: <span id="wq-sc"></span></h3><div class="rub">${q.rub.map((r,i)=>`<label><input type="checkbox" data-i="${i}" ${tk[i]?'checked':''}><span>${esc(r[0])} <b>(${r[1]})</b></span></label>`).join('')}</div>`;
+  const ta=$('#wq-ta');ta.value=drafts[cur]||'';ta.addEventListener('input',()=>{drafts[cur]=ta.value;store.set('drafts',drafts)});
+  codeBlock($('#wq-sol'),q.sol);
+  const sc=()=>{const t=ticks[cur]||[];$('#wq-sc').textContent=`${q.rub.reduce((a,r,i)=>a+(t[i]?r[1]:0),0)} / ${q.m}`};
+  $('#wq').querySelectorAll('.rub input').forEach(c=>c.addEventListener('change',()=>{const t=ticks[cur]=ticks[cur]||[];t[+c.dataset.i]=c.checked;store.set('ticks',ticks);sc()}));sc()}
+ tabs();show();
+});
+
+/* ---------- quiz ---------- */
+safe('quiz',()=>{
+ const Q=[
+  ['You open a regular file with O_NONBLOCK and call read(). What happens?',['read() returns -1 with EAGAIN at once','read() still waits for the disk: the flag has no effect on regular files','The kernel switches to AIO automatically','open() fails'],1,'L26: a file always has data available, it\'s just slow to arrive. O_NONBLOCK helps with sockets, not files. That gap is why AIO exists.'],
+  ['aio_read( &cb ) returns 0. What do you know?',['The data is in the buffer','The request was queued; it may not even have started','The file was empty','Zero bytes were read'],1,'aio_read and aio_write only report whether queuing worked. The I/O result comes later, from aio_error and aio_return.'],
+  ['aio_error( &cb ) returns EINPROGRESS. What should you do?',['Treat it as an I/O error','Leave the buffer, aiocb and fd alone: it\'s still running','Call aio_return now','Free the aiocb'],1,'EINPROGRESS is a status, not an error. Touching the buffer or aiocb now gives inconsistent results (L28).'],
+  ['aio_error( &cb ) returns 0. What does that mean?',['Still running, no error yet','Finished successfully: call aio_return for the byte count','The call itself failed: check errno','Zero bytes were read'],1,'0 means done and OK. -1 would mean the aio_error call itself failed; a positive number is the I/O error.'],
+  ['How many times may you call aio_return for one request?',['As often as you like','Exactly once, after it has finished','Once before and once after it finishes','Never, if you don\'t need the count'],1,'Once, after completion. It also frees internal structures, so L28 calls it even when the count is ignored. A second call is undefined (F24 Part 4).'],
+  ['aio_read asked for 4096 bytes from a 100-byte file. After it finishes:',['aio_error gives EIO','aio_error gives 0 and aio_return gives 100','aio_return gives 4096','It never finishes'],1,'A short read is normal, just like read(). This is F24 Part 3.'],
+  ['F22 took 2 marks off for a local struct aiocb in write_to_log_file. Why?',['Stack memory is slower','The function returns at once, but the request and the callback still use that aiocb, which is dead memory by then','aio_write accepts only pointers returned by malloc','Local structs can\'t contain unions'],1,'The aiocb has to outlive the request. A helper that queues and returns needs heap allocation.'],
+  ['What is the signature of a SIGEV_THREAD notification function?',['void *f( void *arg )','void f( union sigval arg )','void f( int signo, siginfo_t *info, void *ctx )','int f( struct aiocb *cb )'],1,'void, taking a union sigval. The first option is a pthread start routine; the third is an SA_SIGINFO signal handler (F24).'],
+  ['With SIGEV_THREAD, what does the notify function receive?',['Always the aiocb pointer','aio_sigevent.sigev_value: whatever you stored there','The number of bytes read','The file descriptor'],1,'You choose. Store the aiocb (F22) and the callback can call aio_return and reach the buffer through cb->aio_buf. L28 stored only the buffer, so its worker couldn\'t collect the result.'],
+  ['Why does L28\'s SIGEV_THREAD example end main with pthread_exit( NULL ) instead of return 0?',['pthread_exit is faster','Returning from main exits the process, dropping the pending read and the callback; pthread_exit ends only the main thread','To free the buffer','aio_read requires it'],1,'Returning from main calls exit(), which ends every thread. Try "It returns from main" in the timeline at the top.'],
+  ['aio_suspend( list, 3, NULL ) returns 0. What do you know?',['All three finished','At least one of the three finished','None finished: it timed out','All three succeeded'],1,'Any one. That\'s why S19 Q7.2\'s two programs aren\'t equivalent: lio_listio( LIO_WAIT ) waits for all.'],
+  ['lio_listio( LIO_WAIT, list, n, NULL ) returns. What do you know?',['They are queued, maybe not started','All n have finished: check each with aio_error','At least one finished','All n succeeded'],1,'Finished, not necessarily succeeded: it returns -1 with EIO if any failed. The sigevent argument is ignored with LIO_WAIT.'],
+  ['lio_listio( LIO_NOWAIT, list, n, &sev ):',['blocks until all are done','returns once they are queued; sev fires when all have completed','ignores sev','cancels the requests'],1,'NOWAIT returns immediately; the extra sigevent is a group "all done" notification, separate from each block\'s own.'],
+  ['aio_cancel returns AIO_NOTCANCELED. Can you free the buffer now?',['Yes','No: a request is still running and will finish normally, so wait for it first','Only after closing the fd','Yes, after calling aio_return'],1,'L28\'s example just sleeps 5 seconds after cancelling, a crude version of "wait". Loop on aio_error with aio_suspend instead.'],
+  ['Two aiocbs on the same fd, offsets 0 and 4096, separate buffers, submitted together. What happens?',['Undefined: one fd can have only one operation','Fine: each request carries its own offset (F24 Part 6)','The second waits for the first automatically','They share the file position, so the second reads the wrong bytes'],1,'AIO requests don\'t use the fd\'s shared position. Non-overlapping ranges are completely independent.'],
+  ['aio_write on a file opened with O_APPEND, with aio_offset = 512. Where does the data go?',['At byte 512','At the end of the file: the offset is ignored','Nowhere: it fails with EINVAL','At byte 0'],1,'L28: the offset does nothing in append mode. That\'s why F22 could leave it 0.'],
+  ['In the F24 program, why is printf inside the signal handler risky?',['printf can\'t print numbers there','printf isn\'t async-signal-safe: if the signal interrupts main inside printf, the handler re-enters it and can deadlock or garble output','Signals close stdout','The handler runs in another process'],1,'Handlers should only set a flag (volatile sig_atomic_t) or call async-signal-safe functions. The official key doesn\'t mention it, but it\'s a valid Part 5 answer.'],
+  ['F24\'s main calls sleep( 2 ) and the read finishes after 300 ms. When does main reach close( fd )?',['After exactly 2 s','At about 300 ms: the handled signal interrupts sleep, which returns early','Never','After 2.3 s'],1,'sleep() returns early when a caught signal arrives, so the comment "exactly 2 seconds" is wrong.'],
+  ['How does glibc implement POSIX AIO on Linux, according to L28?',['Entirely in the kernel, with no threads','With threads inside your process doing ordinary blocking I/O, so it doesn\'t scale to huge request counts','By forking a process per request','With select()'],1,'Hence L29: for many requests, use something like libevent.'],
+  ['Why is aio_buf declared volatile void*?',['It must point at hardware memory','Another thread fills it behind the compiler\'s back, so the compiler mustn\'t assume it\'s unchanged','It\'s a typo in the header','So it can be used with aio_write'],1,'Practical consequence: cast it, e.g. free( (void*) cb->aio_buf ), or the compiler warns.']];
+ const perm=(i,n)=>{const r=rng(i*7919+3),a=[...Array(n).keys()];for(let k=n-1;k>0;k--){const j=Math.floor(r()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+ const ans=store.get('quiz',{});
+ const score=()=>{const k=Object.keys(ans),r=k.filter(i=>ans[i]===Q[i][2]).length;$('#qz-score').textContent=`${r} / ${Q.length} correct${k.length<Q.length?` · ${Q.length-k.length} to go`:''}`};
+ const draw=()=>{$('#qz').innerHTML=Q.map((q,i)=>`<div class="q"><h3>${i+1}. ${esc(q[0])}</h3><div class="opts" role="radiogroup">${perm(i,q[1].length).map(j=>[q[1][j],j]).map(([o,j])=>`<label class="${ans[i]!=null?(j===q[2]?'r':ans[i]===j?'w':''):''}"><input type="radio" name="qz${i}" value="${j}" ${ans[i]===j?'checked':''}><span>${esc(o)}</span></label>`).join('')}</div>${ans[i]!=null?`<p class="why"><b class="${ans[i]===q[2]?'ok':'no'}">${ans[i]===q[2]?'Right.':'Not quite.'}</b> ${esc(q[3])}</p>`:''}</div>`).join('');
+  $('#qz').querySelectorAll('input').forEach(inp=>inp.addEventListener('change',()=>{const i=+inp.name.slice(2);ans[i]=+inp.value;store.set('quiz',ans);draw();score();const f=document.querySelector(`input[name="qz${i}"]:checked`);if(f)f.focus()}))};
+ $('#qz-reset').addEventListener('click',()=>{Object.keys(ans).forEach(k=>delete ans[k]);store.set('quiz',ans);draw();score()});
+ draw();score();
+});
+}
+
+</script>
+</body>
+</html>
