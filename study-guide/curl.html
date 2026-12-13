@@ -125,13 +125,14 @@ td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
 @media(max-width:600px){.hs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .h{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:13px}
 .h b{display:block;font-size:14px;overflow-wrap:anywhere}
-.h.run{border-color:var(--mag)}.h.q{border-color:var(--good)}.h.gone{opacity:.45;border-style:dashed}
+.h.run{border-color:var(--mag)}.h.pre{opacity:.55;border-style:dashed}.h.q{border-color:var(--good)}.h.gone{opacity:.45;border-style:dashed}
 .h .st{font-weight:700}
 .ctr{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .ctr div{background:var(--bg);border-radius:8px;padding:6px 12px;font-size:14px}
 .ctr b{font-size:20px;font-weight:800;margin-left:6px}
 .term{background:#0b1418;color:#d7e3e6;border-radius:8px;padding:10px 12px;font:13px/1.5 "Overpass Mono",monospace;min-height:64px;white-space:pre-wrap}
 .narr{min-height:3.2em;font-weight:600}
+@media(min-width:900px){#m-side{position:sticky;top:76px;align-self:start}}
 /* practice */
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
@@ -306,12 +307,12 @@ footer{font-size:14px;color:var(--mut)}
 <section class="band sea" id="multi">
  <div class="wrap">
   <h2>The multi interface: start everything, then wait for news</h2>
-  <p><code>curl_easy_perform</code> blocks until one transfer ends. A multi handle (<code>CURLM*</code>) holds many easy handles. <code>curl_multi_perform</code> moves all of them forward as far as it can without blocking, then returns with <code>still_running</code> set. Step through L27's loop with four made-up requests.</p>
+  <p><code>curl_easy_perform</code> blocks until one transfer ends. A multi handle (<code>CURLM*</code>) holds many easy handles. <code>curl_multi_perform</code> moves all of them forward as far as it can without blocking, then returns with <code>still_running</code> set. Setup is the easy interface plus two calls: make a <code>CURLM*</code> with <code>curl_multi_init</code>, and put each configured easy handle into it with <code>curl_multi_add_handle</code>. Step through L27's whole program with four made-up requests.</p>
   <div class="grid2">
    <div>
     <div id="code-multi"></div>
    </div>
-   <div>
+   <div id="m-side">
     <div class="hs" id="m-hs"></div>
     <div class="ctr"><div>clock<b id="m-t">0 ms</b></div><div>still_running<b id="m-sr">—</b></div><div>msgs_left<b id="m-ml">—</b></div></div>
     <p class="narr" id="m-narr" aria-live="polite"></p>
@@ -521,6 +522,33 @@ curl_easy_setopt( curl, CURLOPT_POST, 1L );
 curl_easy_setopt( curl, CURLOPT_READFUNCTION, read_cb );
 curl_easy_setopt( curl, CURLOPT_READDATA, &up );`;
 C.multi=String.raw`
+size_t cb( char *d, size_t n, size_t l, void *p ) {
+  /* use the data here; this example ignores it */
+  return n * l;
+}
+
+void init( CURLM *cm, int i ) {
+  CURL *eh = curl_easy_init();
+  curl_easy_setopt( eh, CURLOPT_WRITEFUNCTION, cb );
+  curl_easy_setopt( eh, CURLOPT_URL, urls[i] );
+  curl_easy_setopt( eh, CURLOPT_PRIVATE, urls[i] );
+  curl_multi_add_handle( cm, eh );
+}
+
+/* in main: */
+CURLM *cm = NULL;
+CURL *eh = NULL;
+CURLMsg *msg = NULL;
+int still_running = 0, msgs_left = 0;
+long http_status_code;
+const char *szUrl;
+
+curl_global_init( CURL_GLOBAL_ALL );
+cm = curl_multi_init();
+for ( int i = 0; i < CNT; ++i ) {
+  init( cm, i );
+}
+
 curl_multi_perform( cm, &still_running );
 do {
   int numfds = 0;
@@ -544,7 +572,8 @@ while ( ( msg = curl_multi_info_read( cm, &msgs_left ) ) ) {
     curl_easy_cleanup( eh );
   }
 }
-curl_multi_cleanup( cm );`;
+curl_multi_cleanup( cm );
+curl_global_cleanup();`;
 C.sel=String.raw`
 fd_set fdr, fdw, fde;
 int maxfd = -1;
@@ -825,42 +854,53 @@ safe('multi',()=>{
  const H=[{n:'A',u:'https://example.com/a',t:420,code:200},{n:'B',u:'https://example.org/b',t:180,code:200},{n:'C',u:'https://example.net/missing',t:650,code:404},{n:'D',u:'http://no-such-host.invalid',t:90,err:6}];
  let ev=[],at=0,timer=null;
  function build(){
-  const E=[];const st={t:0,sr:null,ml:null,h:H.map(()=>'idle'),out:[],q:[]};
+  const E=[];const st={t:0,sr:null,ml:null,h:H.map(()=>'none'),out:[],q:[]};
   const snap=(line,msg,ch={})=>{Object.assign(st,ch);E.push({line,msg,st:{...st,h:st.h.slice(),out:st.out.slice(),q:st.q.slice()}})};
-  snap(0,'Four easy handles are in the multi handle. Nothing has been sent yet.');
-  st.h=H.map(()=>'run');snap(1,'curl_multi_perform starts all four transfers and returns at once. still_running = 4.',{sr:4});
+  st.h=H.map(()=>'none');snap(22,'curl_global_init: once, before any other curl call. No handles exist yet.');
+  snap(23,'curl_multi_init creates an empty multi handle, cm. It holds no transfers yet.');
+  snap(24,'Loop over the URLs, calling init( cm, i ) once each. First, i = 0 (A).');
+  st.h[0]='made';snap(7,'curl_easy_init: a fresh easy handle for A. One easy handle per transfer, never shared (the F24 bug).');
+  snap(8,'WRITEFUNCTION: where A\'s body goes. Each handle can have its own callback and WRITEDATA buffer.');
+  snap(9,'URL: what A fetches.');
+  snap(10,'PRIVATE: stash a pointer on the handle (here the URL string) so that, once A finishes, you can tell which transfer it was.');
+  st.h[0]='idle';snap(11,'curl_multi_add_handle: A joins cm. Nothing is sent yet: transfers only move inside curl_multi_perform.');
+  st.h[1]='idle';snap(25,'init( cm, 1 ): the same five lines for B.');
+  st.h[2]='idle';snap(25,'init( cm, 2 ): the same for C.');
+  st.h[3]='idle';snap(25,'init( cm, 3 ): the same for D. All four easy handles are in the multi handle. Nothing has been sent yet.');
+  st.h=H.map(()=>'run');snap(28,'curl_multi_perform starts all four transfers and returns at once. still_running = 4.',{sr:4});
   const order=H.map((h,i)=>i).sort((a,b)=>H[a].t-H[b].t);let sr=4;
   order.forEach(i=>{
-   snap(4,`curl_multi_wait sleeps until a socket has activity. It wakes at ${H[i].t} ms.`,{t:H[i].t});
-   sr--;st.h[i]='q';st.q.push(i);snap(5,`curl_multi_perform: ${H[i].n} has finished${H[i].err?' (DNS lookup failed)':''}. A CURLMSG_DONE message is queued. still_running = ${sr}.`,{sr});
-   snap(6,sr?`while ( still_running ): ${sr} still going, so loop again.`:'still_running is 0, so the loop ends. Every transfer is done, but not necessarily successful.');
+   snap(31,`curl_multi_wait sleeps until a socket has activity. It wakes at ${H[i].t} ms.`,{t:H[i].t});
+   sr--;st.h[i]='q';st.q.push(i);snap(32,`curl_multi_perform: ${H[i].n} has finished${H[i].err?' (DNS lookup failed)':''}. A CURLMSG_DONE message is queued. still_running = ${sr}.`,{sr});
+   snap(33,sr?`while ( still_running ): ${sr} still going, so loop again.`:'still_running is 0, so the loop ends. Every transfer is done, but not necessarily successful.');
   });
   while(st.q.length){
    const i=st.q[0];const left=st.q.length-1;
-   snap(8,`curl_multi_info_read returns the message for ${H[i].n}. msgs_left = ${left}.`,{ml:left,q:st.q.slice(1)});
-   snap(9,'msg->msg == CURLMSG_DONE: this transfer is finished.');
+   snap(35,`curl_multi_info_read returns the message for ${H[i].n}. msgs_left = ${left}.`,{ml:left,q:st.q.slice(1)});
+   snap(36,'msg->msg == CURLMSG_DONE: this transfer is finished.');
    if(H[i].err){
-    snap(11,`msg->data.result is CURLE_COULDNT_RESOLVE_HOST (${H[i].err}), not CURLE_OK.`);
-    st.out.push(`CURL error code: ${H[i].err}`);snap(12,'Print the error.');
-    snap(13,'Remove the handle from the multi handle first...');
-    st.h[i]='gone';snap(14,'...then destroy it.');snap(15,'continue: on to the next message.');
+    snap(38,`msg->data.result is CURLE_COULDNT_RESOLVE_HOST (${H[i].err}), not CURLE_OK.`);
+    st.out.push(`CURL error code: ${H[i].err}`);snap(39,'Print the error.');
+    snap(40,'Remove the handle from the multi handle first...');
+    st.h[i]='gone';snap(41,'...then destroy it.');snap(42,'continue: on to the next message.');
    }else{
-    snap(11,'msg->data.result is CURLE_OK: the transfer itself worked.');
-    snap(17,`getinfo RESPONSE_CODE gives ${H[i].code} into a long.`);
-    snap(18,`getinfo PRIVATE gives back the URL string set with CURLOPT_PRIVATE: ${H[i].u}`);
-    st.out.push(`${H[i].code} for ${H[i].u}`);snap(19,H[i].code===200?'Print it.':'Print it. Note that 404 came through as CURLE_OK.');
-    snap(20,'curl_multi_remove_handle.');st.h[i]='gone';snap(21,'curl_easy_cleanup.');
+    snap(38,'msg->data.result is CURLE_OK: the transfer itself worked.');
+    snap(44,`getinfo RESPONSE_CODE gives ${H[i].code} into a long.`);
+    snap(45,`getinfo PRIVATE gives back the URL string set with CURLOPT_PRIVATE: ${H[i].u}`);
+    st.out.push(`${H[i].code} for ${H[i].u}`);snap(46,H[i].code===200?'Print it.':'Print it. Note that 404 came through as CURLE_OK.');
+    snap(47,'curl_multi_remove_handle.');st.h[i]='gone';snap(48,'curl_easy_cleanup.');
    }
   }
-  snap(8,'curl_multi_info_read returns NULL: no messages left. The loop ends.',{ml:0});
-  snap(24,'curl_multi_cleanup frees the multi handle. Then curl_global_cleanup.');
+  snap(35,'curl_multi_info_read returns NULL: no messages left. The loop ends.',{ml:0});
+  snap(51,'curl_multi_cleanup frees the multi handle once every easy handle is gone...');
+  snap(52,'...and curl_global_cleanup ends the program\'s use of libcurl.');
   return E;
  }
  function render(){
   const e=ev[at],s=e.st;
   document.querySelectorAll('#code-multi .cl').forEach(l=>l.classList.toggle('on',+l.dataset.n===e.line));
-  const L={idle:'added, idle',run:'running',q:'done, message queued',gone:'removed + cleaned up'};
-  $('#m-hs').innerHTML=H.map((h,i)=>`<div class="h ${s.h[i]==='run'?'run':s.h[i]==='q'?'q':s.h[i]==='gone'?'gone':''}"><b>${h.n}: ${esc(h.u.replace(/^https?:\/\//,''))}</b><span class="st">${L[s.h[i]]}</span><br>${h.err?'DNS fails':h.code+' at '+h.t+' ms'}</div>`).join('');
+  const L={none:'not created yet',made:'easy handle being set up',idle:'added, idle',run:'running',q:'done, message queued',gone:'removed + cleaned up'};
+  $('#m-hs').innerHTML=H.map((h,i)=>`<div class="h ${s.h[i]==='run'?'run':s.h[i]==='q'?'q':s.h[i]==='gone'?'gone':s.h[i]==='none'?'pre':s.h[i]==='made'?'run':''}"><b>${h.n}: ${esc(h.u.replace(/^https?:\/\//,''))}</b><span class="st">${L[s.h[i]]}</span><br>${h.err?'DNS fails':h.code+' at '+h.t+' ms'}</div>`).join('');
   $('#m-t').textContent=s.t+' ms';$('#m-sr').textContent=s.sr==null?'—':s.sr;$('#m-ml').textContent=s.ml==null?'—':s.ml;
   $('#m-narr').textContent=e.msg;$('#m-term').textContent=s.out.join('\n')||'$ ./multi';
   $('#m-step').textContent=at>=ev.length-1?'Done':'Step';
@@ -939,22 +979,37 @@ safe('walk',()=>{
    28:'2 marks: check both the CURLcode and the HTTP code. A wrong password is CURLE_OK + 401.',
    29:'1 mark: free the token on failure...',30:'1 mark: ...and return NULL.',
    32:'1 mark: curl_easy_cleanup.',33:'1 mark: free the URL.',34:'1 mark: return the token. The caller frees it.'}},
-  {id:'multi',t:'L27: the multi loop',code:C.multi,intro:'The heart of L27\'s example and the Lab 5 starter. Click a line, or step through it live in the Multi interface section.',ann:{
-   1:'Kick off every transfer. Returns immediately; still_running = how many are not finished.',
-   2:'Loop until nothing is running.',
-   4:'Block until something happens on a socket, or MAX_WAIT_MSECS passes. extra_fds is NULL and its count 0 in this course. numfds can be 0 on a timeout, which is not an error. The Lab 5 starter notes that treating !numfds as an error was its bug.',
-   5:'Do whatever work is ready, and update still_running.',
-   6:'still_running reaching 0 means finished, not succeeded.',
-   8:'Pop one message per call. msgs_left tells you how many remain. Returns NULL when the queue is empty.',
-   9:'msg->msg says what the message is about. CURLMSG_DONE is the only kind you\'ll see.',
-   10:'Which transfer this is.',
-   11:'Did the transfer work? msg->data.result holds the CURLcode that easy_perform would have returned.',
-   13:'Remove before cleanup, even on the error path.',
-   15:'Skip the success path for this one.',
-   17:'HTTP status into a long. 404 still arrives as CURLE_OK.',
-   18:'Your own pointer back from CURLOPT_PRIVATE: the usual way to tell transfers apart.',
-   20:'remove_handle, then...',21:'...easy_cleanup. Forgetting this was a 3-mark error on F24 Q6.1.',
-   24:'Free the multi handle once all easy handles are gone, then curl_global_cleanup.'}}];
+  {id:'multi',t:'L27: the multi program',code:C.multi,intro:'L27\'s example (the same program as the Lab 5 starter), trimmed: setup, the perform/wait loop, then reading results. Click a line, or step through it live in the Multi interface section.',ann:{
+   1:'An ordinary write callback. Each easy handle in a multi handle gets its own WRITEFUNCTION and WRITEDATA, exactly as with the easy interface. This one discards the data. A real one would append into a per-handle buffer passed as WRITEDATA.',
+   6:'A helper that builds one transfer and adds it to the multi handle. L27 and the Lab 5 starter both use this shape.',
+   7:'One curl_easy_init per URL. Reusing a single easy handle for all of them was the F24 Q6.1 bug: you get one transfer, not many.',
+   8:'Set options on the easy handle as usual. (L27 also sets CURLOPT_HEADER and CURLOPT_VERBOSE to 0L. Those are the defaults, so they\'re left out here.)',
+   9:'The URL this handle fetches.',
+   10:'PRIVATE stores any pointer on the handle. When info_read later hands you msg->easy_handle, CURLINFO_PRIVATE gets it back, so you know which transfer finished.',
+   11:'Add the easy handle to the multi handle. This sends nothing: transfers only move when you call curl_multi_perform.',
+   15:'The multi handle type is CURLM*, separate from CURL*.',
+   17:'curl_multi_info_read returns a CURLMsg*.',
+   18:'still_running is filled in by curl_multi_perform. msgs_left by curl_multi_info_read.',
+   19:'A long, because CURLINFO_RESPONSE_CODE writes a long. (The Lab 5 starter has int here: a bug.)',
+   22:'Once per program, before any other curl call, and before you start threads.',
+   23:'Create the (empty) multi handle.',
+   24:'Create and add one easy handle per URL. To cap how many run at once (Lab 5), add only K here and add more as others finish. See practice question W5.',
+   28:'Kick off every transfer. Returns immediately; still_running = how many are not finished.',
+   29:'Loop until nothing is running.',
+   31:'Block until something happens on a socket, or MAX_WAIT_MSECS passes. extra_fds is NULL and its count 0 in this course. numfds can be 0 on a timeout, which is not an error. The Lab 5 starter notes that treating !numfds as an error was its bug.',
+   32:'Do whatever work is ready, and update still_running.',
+   33:'still_running reaching 0 means finished, not succeeded.',
+   35:'Pop one message per call. msgs_left tells you how many remain. Returns NULL when the queue is empty.',
+   36:'msg->msg says what the message is about. CURLMSG_DONE is the only kind you\'ll see.',
+   37:'Which transfer this is.',
+   38:'Did the transfer work? msg->data.result holds the CURLcode that easy_perform would have returned.',
+   40:'Remove before cleanup, even on the error path.',
+   42:'Skip the success path for this one.',
+   44:'HTTP status into a long. 404 still arrives as CURLE_OK.',
+   45:'Your own pointer back from CURLOPT_PRIVATE: the usual way to tell transfers apart.',
+   47:'remove_handle, then...',48:'...easy_cleanup. Forgetting this was a 3-mark error on F24 Q6.1.',
+   51:'Free the multi handle once all easy handles are gone.',
+   52:'Matches curl_global_init on line 22.'}}];
  let cur=0;
  const show=(n)=>{const w=W[cur];document.querySelectorAll('#w-code .cl').forEach(l=>l.classList.toggle('on',+l.dataset.n===n));
   $('#w-note').innerHTML=n&&w.ann[n]?`<h3>Line ${n}</h3><p style="margin:0">${esc(w.ann[n])}</p>`:`<h3>${esc(w.t)}</h3><p style="margin:0">${esc(w.intro)}</p>`};
