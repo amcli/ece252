@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atomicity, semaphores, patterns</title>
-<meta name="claude:search" content="An interactive study guide for ECE 252 in seven stops: atomicity and race conditions, semaphores, synchronization patterns, deadlock (dining philosophers, the Banker's algorithm, detection), the Byzantine generals problem, libcurl easy and multi, and POSIX AIO. You play the scheduler in step-through thread simulators, run the Banker's check and a Byzantine vote by hand, fill blanks in code from dropdowns, and answer multiple-choice questions with a running score. It looks like a transit line with seven stations in blue, amber and green, in light or dark theme.">
+<meta name="claude:search" content="An interactive study guide for ECE 252 in seven stops: atomicity and race conditions, semaphores, synchronization patterns, deadlock (dining philosophers, the Banker's algorithm, detection), the Byzantine generals problem, libcurl easy and multi, and POSIX AIO. You play the scheduler in step-through thread simulators, run the Banker's check and a Byzantine vote by hand, fill blanks in code from dropdowns, answer multiple-choice questions with a running score, and write semaphore pseudocode that is checked under every thread interleaving and C that is compared with a marking list. It looks like a transit line with seven stations in blue, amber and green, in light or dark theme.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* Same system as the ECE 252 Final Prep map: three blue stations (L12, L13, L14), two amber (deadlock, Byzantine), two green (cURL, AIO).
    LAYOUT title row with score, sticky line with seven stops, then one band per station:
-   notes -> simulators where you are the scheduler -> fill in the blanks -> multiple choice. Phone: single column. */
+   notes -> simulators where you are the scheduler -> fill in the blanks -> multiple choice -> write it yourself. Phone: single column. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#545d69,#a3adbb);--rule:light-dark(#e2e5ea,#272c35);--panel:light-dark(#f4f5f7,#161a21);--code:light-dark(#f2f3f5,#12161c);--blue:light-dark(#0a5cff,#5b95ff);--amber:#ffb400;--green:light-dark(#00a05a,#23c27c);--amberink:light-dark(#8a5c00,#ffc94d);--ok:light-dark(#00804a,#3ad48c);--bad:light-dark(#c4161c,#ff6b66);--c:var(--blue)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -221,6 +221,30 @@ select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);backgr
 .byzt tr.maj td,.byzt tr.maj th{border-top:2.5px solid var(--ink);font-weight:800}
 .chip{border:1.5px solid var(--rule);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:600}
 .chip b{font-family:"JetBrains Mono",monospace}
+/* write it yourself */
+.wr{border:1.5px solid var(--rule);border-radius:10px;padding:14px 16px;background:var(--bg);margin-bottom:14px}
+.wr.right{border-color:var(--ok)}
+.wr .qh{font-size:13.5px;font-weight:700;color:var(--mute);margin-bottom:4px;display:flex;gap:8px}
+.wr .qh .res{margin-left:auto;color:var(--ink)}.wr.right .res{color:var(--ok)}
+.wr h4{font-size:17px;margin-bottom:6px}
+.wr .read p{margin-bottom:6px}
+.wgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin:10px 0}
+.wbox{display:flex;flex-direction:column;gap:4px;font:800 14px Figtree,system-ui,sans-serif}
+.wbox.full{grid-column:1/-1}
+.wbox textarea{font:400 13.5px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--code);border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;width:100%;resize:vertical;tab-size:4;white-space:pre;overflow-x:auto}
+.wbox textarea:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.lang{margin-top:10px;font-size:14.5px}.lang summary{cursor:pointer;font-weight:600}
+.lang ul{margin:6px 0 0;padding-left:20px}.lang li{margin:3px 0}
+.trace{font:12.5px/1.6 "JetBrains Mono",monospace;margin-top:10px;max-height:360px;overflow:auto;border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+.trace div{display:flex;gap:10px;white-space:pre-wrap}
+.trace span{flex:none;width:2.4ch;text-align:right;color:var(--mute)}
+.trace .cut{margin:5px 0;padding-top:4px;font:700 13px Figtree,system-ui,sans-serif;color:var(--bad);border-top:2px dashed var(--bad)}
+.model{margin-top:10px}.model h5{margin:8px 0 0;font-size:14px}
+.model pre{background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0;font-size:13px;line-height:1.5}
+.rub{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px;font-size:15px}
+.rub li{border-left:3px solid var(--bad);padding-left:10px}.rub li.ok{border-color:var(--ok)}
+.rub li b{color:var(--bad);margin-right:4px}.rub li.ok b{color:var(--ok)}
+.wcount{font-size:14px;font-weight:600;color:var(--mute);letter-spacing:0;margin-left:8px}
 .foot{font-size:14.5px;color:var(--mute)}
 @media(prefers-reduced-motion:no-preference){.ops li,.opt,.sem{transition:background-color .15s,border-color .15s}}
 </style>
@@ -232,7 +256,7 @@ select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);backgr
  <div class="titlerow">
   <div>
    <h1>Atomicity, semaphores, patterns</h1>
-   <p class="lede">The first three stops are one idea: you can't control when the OS switches threads, so you make the bad interleavings impossible. The next four cover what happens when threads wait for each other forever, how to agree when some participants lie, and how to stop waiting for I/O. In every simulator <b>you are the scheduler</b>. Then fill in the missing lines and answer the questions. Your first answer is the one that counts.</p>
+   <p class="lede">The first three stops are one idea: you can't control when the OS switches threads, so you make the bad interleavings impossible. The next four cover what happens when threads wait for each other forever, how to agree when some participants lie, and how to stop waiting for I/O. In every simulator <b>you are the scheduler</b>. Then fill in the missing lines, answer the questions, and at the end of each stop write the code yourself. In the scored questions your first answer is the one that counts.</p>
   </div>
   <div class="score" aria-live="polite">
    <div><b id="tot-right">0</b>right</div>
@@ -286,6 +310,9 @@ select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);backgr
  <div id="fb-l12"></div>
  <h3>Multiple choice</h3>
  <div class="qgrid" id="mc-l12"></div>
+ <h3>Write it yourself <small class="wcount" id="wc-l12"></small></h3>
+ <p class="read">Nothing to pick from here: a box, and code that is yours. The checker runs what you write under every possible thread interleaving. If something can go wrong, it shows you the shortest schedule that makes it go wrong.</p>
+ <div id="wr-l12"></div>
 </div></section>
 
 <!-- ================= L13 ================= -->
@@ -335,6 +362,9 @@ select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);backgr
  <div id="fb-l13"></div>
  <h3>Multiple choice</h3>
  <div class="qgrid" id="mc-l13"></div>
+ <h3>Write it yourself <small class="wcount" id="wc-l13"></small></h3>
+ <p class="read">One task in the course pseudocode, which gets run, and one in real C, which can only be compared with a marking list.</p>
+ <div id="wr-l13"></div>
 </div></section>
 
 <!-- ================= L14 ================= -->
@@ -376,6 +406,9 @@ select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);backgr
  <div id="fb-l14"></div>
  <h3>Multiple choice</h3>
  <div class="qgrid" id="mc-l14"></div>
+ <h3>Write it yourself <small class="wcount" id="wc-l14"></small></h3>
+ <p class="read">These are the patterns you are most likely to be asked to write from memory. The checker runs what you write under every possible thread interleaving. If something can go wrong, it shows you the shortest schedule that makes it go wrong.</p>
+ <div id="wr-l14"></div>
 </div></section>
 
 <!-- ================= DEADLOCK ================= -->
@@ -437,6 +470,9 @@ select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);backgr
  <div id="fb-dl"></div>
  <h3>Multiple choice</h3>
  <div class="qgrid" id="mc-dl"></div>
+ <h3>Write it yourself <small class="wcount" id="wc-dl"></small></h3>
+ <p class="read">Two to run and one in C. The checker runs what you write under every possible thread interleaving. If something can go wrong, it shows you the shortest schedule that makes it go wrong.</p>
+ <div id="wr-dl"></div>
 </div></section>
 
 <!-- ================= BYZANTINE ================= -->
@@ -489,6 +525,9 @@ select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);backgr
  <div id="fb-curl"></div>
  <h3>Multiple choice</h3>
  <div class="qgrid" id="mc-curl"></div>
+ <h3>Write it yourself <small class="wcount" id="wc-curl"></small></h3>
+ <p class="read">C that can't be run in a web page. Write it as you would on paper, then compare it with the marking list and the model answer.</p>
+ <div id="wr-curl"></div>
 </div></section>
 
 <!-- ================= AIO ================= -->
@@ -528,6 +567,9 @@ select.pick{font:600 14.5px Figtree,system-ui,sans-serif;color:var(--ink);backgr
  <div id="fb-aio"></div>
  <h3>Multiple choice</h3>
  <div class="qgrid" id="mc-aio"></div>
+ <h3>Write it yourself <small class="wcount" id="wc-aio"></small></h3>
+ <p class="read">C that can't be run in a web page. Write it as you would on paper, then compare it with the marking list and the model answer.</p>
+ <div id="wr-aio"></div>
 </div></section>
 
 <footer class="band"><div class="wrap row" style="justify-content:space-between">
@@ -556,14 +598,15 @@ function init(sc){
   sc.threads.forEach((t,i)=>s.th.push({i,name:t.name,sub:t.sub||'',ops:t.ops,loop:!!t.loop,pc:0,blocked:null,done:false,spins:0,take:false,arr:0,pass:0,held:[],loc:{},retries:0}));
   return s;
 }
-function adv(t){
-  t.pc++;
+function settle(t){
   for(;;){
     if(t.pc>=t.ops.length){if(t.loop){t.pc=0;continue}t.done=true;return}
     const o=t.ops[t.pc];
-    if(o.skip||(o.g&&!t.take))t.pc++;else return;
+    if(o.goto!=null)t.pc=o.goto;
+    else if(o.skip||(o.g&&!t.take))t.pc++;else return;
   }
 }
+function adv(t){t.pc++;settle(t)}
 /* give: one more unit of a semaphore, handed straight to the first waiter if there is one */
 function give(s,n){const m=s.sems[n];m.v++;let w=null;if(m.q.length){w=m.q.shift();w.blocked=null;w.held.push(n);adv(w)}return w}
 function release(s,t,n){const k=t.held.indexOf(n);if(k>=0)t.held.splice(k,1);return give(s,n)}
@@ -574,6 +617,7 @@ function step(s,sc,i){
   const o=t.ops[t.pc];s.steps++;let msg=o.label.trim();
   const quiet=n=>sc.hideSems&&!(sc.showSems||[]).includes(n);
   if(o.tag)s.tags[o.tag]=(s.tags[o.tag]||0)+1;
+  if(o.arrSet)t.arr=Math.max(t.arr,o.arrSet);
   if(o.spin){
     if(o.spin(s,t)){t.spins++;msg+='  → still true, loop again'}
     else{o.pass&&o.pass(s,t);msg+='  → false, falls through';adv(t)}
@@ -599,7 +643,7 @@ function step(s,sc,i){
     if(o.arr)t.arr++;
     if(o.crit)t.pass++;
     const j=o.jump?o.jump(s,t):null;
-    if(j!=null)t.pc=j;else adv(t);
+    if(j!=null){t.pc=j;settle(t)}else adv(t);
   }
   s.log.unshift(t.name+': '+msg);
   judge(s,sc);
@@ -619,9 +663,9 @@ function judge(s,sc){
   if(c){s.flag=c;if(c.end)return}
   if(!live.length){s.flag=Object.assign({k:'ok',m:'Every thread finished.'},sc.end&&sc.end(s),{end:true});return}
   if(live.every(x=>x.blocked))
-    return s.flag={k:'bad',end:true,m:sc.stuck||(live.length==s.th.length?'Deadlock: every thread is blocked, so nobody is left to post.':`${names(live)} ${live.length>1?'are':'is'} blocked forever. Every thread that could have posted has already finished.`)};
+    return s.flag={k:'bad',end:true,dead:true,m:sc.stuck||(live.length==s.th.length?'Deadlock: every thread is blocked, so nobody is left to post.':`${names(live)} ${live.length>1?'are':'is'} blocked forever. Every thread that could have posted has already finished.`)};
   if(live.every(x=>x.blocked||(x.ops[x.pc].spin&&x.ops[x.pc].spin(s,x))))
-    return s.flag={k:'bad',end:true,m:sc.stuck||`${names(live)} will loop forever: nothing that can still run will change the condition.`};
+    return s.flag={k:'bad',end:true,dead:true,m:sc.stuck||`${names(live)} will loop forever: nothing that can still run will change the condition.`};
 }
 const runnable=s=>(s.flag&&s.flag.end)?[]:s.th.filter(t=>!t.done&&!t.blocked).map(t=>t.i);
 
@@ -937,7 +981,351 @@ G_AIO[3].threads.push({name:'worker',sub:'void worker( union sigval argument )',
   W('completion',{label:'/* starts when the read completes */',bm:'this thread does not exist until the request completes',pm:'the request is complete: the thread is created'}),
   S('char* buffer = (char*) argument.sival_ptr;'),S('printf( "Buffer contains: %s\\n", buffer );'),S('free( buffer );')]});
 
-return {init,step,judge,runnable,chain,byz,BYZ,BANK,G:{'g-pq':G_PQ,'g-phil':G_PHIL,'g-curl':G_CURL,'g-aio':G_AIO,'g-x':G_X,'g-count':G_COUNT,'g-flags':G_FLAGS,'g-sem':G_SEM,'g-list':G_LIST,'g-sig':G_SIG,'g-rdv':G_RDV,'g-bar':G_BAR,'g-rbar':G_RBAR}};
+/* ============================================================
+   WRITE IT YOURSELF, part 1: a small pseudocode language that
+   compiles to the same ops the simulators use, and a checker
+   that explores every interleaving of the result.
+   ============================================================ */
+const CALLS={wait:'wait',sem_wait:'wait',pthread_mutex_lock:'wait',post:'post',sem_post:'post',signal:'post',pthread_mutex_unlock:'post'};
+const TYPES=new Set(['int','long','bool','unsigned','semaphore','sem_t','size_t','volatile','static']);
+const PREC={'||':1,'&&':2,'==':3,'!=':3,'<':4,'<=':4,'>':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6};
+const noComments=t=>t.replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' ')).replace(/\/\/[^\n]*/g,'');
+function lex(src,markers){
+  src=src.replace(/\r/g,'');
+  markers.forEach((m,k)=>{src=src.replace(new RegExp('\\/\\*\\s*'+m.phrase+'\\s*\\*\\/','gi'),' @'+k+' ')});
+  src=noComments(src);
+  markers.forEach((m,k)=>{
+    src=src.replace(new RegExp('\\[\\s*'+m.phrase+'\\s*\\]','gi'),' @'+k+' ')
+           .replace(new RegExp('^([ \\t]*(?:\\d+[.)][ \\t]+)?)'+m.phrase+'[ \\t]*;?[ \\t]*$','gim'),'$1 @'+k+' ');
+    if(m.call)src=src.replace(new RegExp(m.phrase,'gi'),' @'+k+' ')});
+  src=src.replace(/^[ \t]*\d+[.)][ \t]+/gm,m=>m.replace(/\S/g,' '));
+  const toks=[],n=src.length;let i=0,line=1,depth=0,m;
+  const R={mk:/@(\d+)/y,id:/[A-Za-z_]\w*/y,num:/\d+/y,op:/\+\+|--|\+=|-=|==|!=|<=|>=|&&|\|\||[-+*%\/<>=!&()\[\]{};,]/y};
+  while(i<n){const c=src[i];
+    if(c=='\n'){if(!depth)toks.push({t:'nl',line});line++;i++;continue}
+    if(c==' '||c=='\t'){i++;continue}
+    let hit=null;
+    for(const t in R){R[t].lastIndex=i;if((m=R[t].exec(src))){hit={t,v:t=='mk'?+m[1]:m[0],a:i,b:i+m[0].length,line};break}}
+    if(!hit)throw new Error(`Line ${line}: I can't read the character "${c}".`);
+    if(hit.t=='op'){if(hit.v=='('||hit.v=='[')depth++;if((hit.v==')'||hit.v==']')&&depth)depth--}
+    toks.push(hit);i=hit.b}
+  toks.src=src;toks.lines=line;return toks;
+}
+function parse(toks){
+  let p=0;const src=toks.src;
+  const peek=(k=0)=>toks[p+k]||{t:'eof',line:toks.lines};
+  const isOp=(v,k=0)=>peek(k).t=='op'&&peek(k).v==v,isId=(v,k=0)=>peek(k).t=='id'&&peek(k).v==v;
+  const fail=(msg,tok)=>{throw new Error(`Line ${(tok||peek()).line}: ${msg}`)};
+  const eat=v=>{if(!isOp(v))fail(`expected "${v}" here.`);return toks[p++]};
+  const skip=()=>{while(peek().t=='nl'||isOp(';'))p++};
+  const text=(a,b)=>src.slice(a,b).replace(/\s+/g,' ').trim();
+  const shown=t=>t.t=='eof'?'the end':t.t=='nl'?'the end of the line':t.t=='mk'?'that line':String(t.v);
+  function primary(){const t=peek();
+    if(t.t=='num'){p++;return{k:'num',v:+t.v}}
+    if(t.t=='op'){
+      if(t.v=='('){p++;const e=expr(0);eat(')');return e}
+      if(t.v=='!'||t.v=='-'){p++;return{k:'un',op:t.v,e:primary()}}
+      if(t.v=='&'){p++;return primary()}}
+    if(t.t=='id'){p++;
+      if(/^(true|TRUE)$/.test(t.v))return{k:'num',v:1};
+      if(/^(false|FALSE|NULL)$/.test(t.v))return{k:'num',v:0};
+      if(isOp('(')){p++;const args=[];if(!isOp(')'))for(;;){args.push(expr(0));if(isOp(',')){p++;continue}break}eat(')');return{k:'call',name:t.v,args,line:t.line}}
+      if(isOp('[')){p++;const ix=expr(0);eat(']');return{k:'idx',name:t.v,ix,line:t.line}}
+      return{k:'var',name:t.v,line:t.line}}
+    fail(`expected a value, found ${shown(t)}.`)}
+  function expr(min){let l=primary();
+    for(;;){const t=peek();if(t.t!='op'||!(t.v in PREC)||PREC[t.v]<min)return l;p++;l={k:'bin',op:t.v,l,r:expr(PREC[t.v]+1)}}}
+  const atEnd=w=>(isId('end')&&isId(w,1))||isId('end'+w);
+  const eatEnd=w=>{p+=isId('end'+w)?1:2};
+  const braces=()=>{const b=block(()=>isOp('}')||peek().t=='eof');eat('}');return b};
+  const openBrace=()=>{let q=p;while(toks[q]&&toks[q].t=='nl')q++;if(toks[q]&&toks[q].t=='op'&&toks[q].v=='{'){p=q+1;return true}return false};
+  function block(stop){const out=[];for(;;){skip();if(stop())return out;out.push(stmt())}}
+  /* the body after an if / while / for header: { ... }, or lines up to "end if", or one C statement */
+  function tail(w,els,cstyle,head){
+    if(isId('then')||isId('do'))p++;
+    const one=()=>{skip();if(peek().t=='eof'||isOp('}')||atEnd(w))fail(`this ${w} has nothing after it.`,head);return[stmt()]};
+    const elsePart=()=>{p++;
+      if(isId('if'))return{b:[stmt()],closed:true};
+      if(openBrace())return{b:braces(),closed:true};
+      const save=p,b=block(()=>atEnd(w)||peek().t=='eof'||isOp('}'));
+      if(atEnd(w)){eatEnd(w);return{b,closed:true}}
+      p=save;return{b:one(),closed:false}};
+    const peekElse=()=>{let q=p;while(toks[q]&&(toks[q].t=='nl'||(toks[q].t=='op'&&toks[q].v==';')))q++;if(toks[q]&&toks[q].t=='id'&&toks[q].v=='else'){p=q;return true}return false};
+    if(openBrace()){const b=braces();return{then:b,els:els&&peekElse()?elsePart().b:null}}
+    if(isOp(';')){p++;return{then:[],els:null}}
+    const save=p,b=block(()=>atEnd(w)||peek().t=='eof'||isOp('}')||(els&&isId('else')));
+    if(atEnd(w)){eatEnd(w);return{then:b,els:null}}
+    if(els&&isId('else')){const e=elsePart();
+      if(!e.closed&&b.length!=1)fail(`there is more than one statement between this if and its else. Use braces, or close it with "end if".`,head);
+      return{then:b,els:e.b}}
+    if(!cstyle)fail(`this ${w} is never closed. End it with "end ${w}", or use braces.`,head);
+    p=save;const b1=one();
+    return{then:b1,els:els&&peekElse()?elsePart().b:null}}
+  function simple(){let t=peek(),decl=false;
+    while(t.t=='id'&&TYPES.has(t.v)&&peek(1).t=='id'){p++;t=peek();decl=true}
+    if(t.t=='op'&&(t.v=='++'||t.v=='--')){p++;const v=toks[p++];if(!v||v.t!='id')fail(`expected a variable after ${t.v}.`,t);return{k:'set',name:v.v,op:t.v=='++'?'+=':'-=',e:{k:'num',v:1},line:t.line}}
+    if(t.t!='id')fail(`I can't read this line (it starts with ${shown(t)}).`);
+    p++;
+    if(isOp('(')){
+      const fn=CALLS[t.v];
+      if(fn){p++;let extra=0;for(;;){if(isOp('&'))p++;else if(isOp('(')){p++;extra++}else break}
+        const v=toks[p++];if(!v||v.t!='id')fail(`${t.v}( ) needs the name of a semaphore.`,t);
+        let ix=null;if(isOp('[')){p++;ix=expr(0);eat(']')}
+        while(extra--)eat(')');eat(')');return{k:fn,name:v.v,ix,line:t.line}}
+      if(t.v=='test_and_set'){p--;return{k:'expr',e:expr(0),line:t.line}}
+      fail(`I don't know the function ${t.v}( ). You can use wait, post, test_and_set, min and max.`,t)}
+    if(isOp('++')||isOp('--')){const o=toks[p++].v;return{k:'set',name:t.v,op:o=='++'?'+=':'-=',e:{k:'num',v:1},line:t.line}}
+    if(isOp('=')||isOp('+=')||isOp('-=')){const o=toks[p++].v;return{k:'set',name:t.v,op:o,e:expr(0),line:t.line,decl}}
+    if(decl)return{k:'set',name:t.v,op:'=',e:{k:'num',v:0},line:t.line,decl};
+    fail(`"${t.v}" on its own is not a statement.`,t)}
+  function stmt(){const t=peek(),a=t.a,L=t.line;
+    if(t.t=='mk'){p++;return{k:'mk',v:t.v,line:L}}
+    if(t.t=='op'&&t.v=='{'){p++;return{k:'blk',b:braces()}}
+    if(t.t=='op'&&t.v=='}')fail('"}" without a matching "{".');
+    if(t.t=='id'){
+      if(t.v=='if'||t.v=='while'){p++;const c1=isOp('('),c=expr(0),label=text(a,toks[p-1].b),r=tail(t.v,t.v=='if',c1,t);
+        return t.v=='if'?{k:'if',c,then:r.then,els:r.els,label,line:L}:{k:'while',c,b:r.then,label,line:L}}
+      if(t.v=='for'){p++;
+        if(isOp('(')){p++;const init=isOp(';')?null:simple();if(init)init.decl=true;eat(';');const c=isOp(';')?{k:'num',v:1}:expr(0);eat(';');const inc=isOp(')')?null:simple();eat(')');
+          const label=text(a,toks[p-1].b),r=tail('for',false,true,t);return{k:'for',init,c,inc,b:r.then,label,line:L}}
+        const v=toks[p++];if(!v||v.t!='id'||!isId('from'))fail('write "for i from 1 to n", or a C for loop.',t);p++;
+        const lo=expr(0);if(!isId('to'))fail('expected "to" in this for.',t);p++;const hi=expr(0),label=text(a,toks[p-1].b),r=tail('for',false,false,t);
+        return{k:'for',init:{k:'set',name:v.v,op:'=',e:lo,line:L,decl:true},c:{k:'bin',op:'<=',l:{k:'var',name:v.v,line:L},r:hi},inc:{k:'set',name:v.v,op:'+=',e:{k:'num',v:1},line:L},b:r.then,label,line:L}}
+      if(t.v=='else')fail('"else" without an "if" before it.');
+      if(t.v=='end'||/^end(if|for|while)$/.test(t.v))fail('"end" without a matching if, for or while.');
+      if(/^(do|switch|goto|return|break|continue)$/.test(t.v))fail(`"${t.v}" is not supported here.`)}
+    const s=simple();s.label=text(a,toks[p-1].b);
+    if(!(peek().t=='nl'||peek().t=='eof'||isOp(';')||isOp('}')))fail(`I don't understand "${shown(peek())}" after "${s.label}". Put one statement on each line.`);
+    return s}
+  return block(()=>peek().t=='eof');
+}
+/* env: {consts, vars, sems}. Returns ops whose jump targets are absolute, starting at base. */
+function compile(src,role,env,base){
+  const markers=role.markers||[],ast=parse(lex(src,markers)),ops=[],locals=new Set();
+  const E=(n,m)=>new Error((n&&n.line?`Line ${n.line}: `:'')+m);
+  const semBase=nm=>Object.keys(env.sems).some(k=>k==nm||k.startsWith(nm+'['));
+  (function walk(l){l.forEach(n=>{if(!n)return;
+    if(n.k=='set'&&n.decl&&!(n.name in env.vars)&&!(n.name in env.consts)&&!semBase(n.name))locals.add(n.name);
+    if(n.k=='if'){walk(n.then);walk(n.els||[])}if(n.k=='while'||n.k=='blk')walk(n.b);if(n.k=='for'){walk([n.init,n.inc]);walk(n.b)}})})(ast);
+  let shared=false,local=false;
+  function ex(n){switch(n.k){
+    case 'num':return()=>n.v;
+    case 'var':{const nm=n.name;
+      if(nm in env.consts){const v=env.consts[nm];return()=>v}
+      if(nm in env.vars){shared=true;return s=>s.vars[nm]}
+      if(locals.has(nm)){local=true;return(s,t)=>{if(!(nm in t.loc))throw new Error(`${nm} is read before anything was stored in it.`);return t.loc[nm]}}
+      if(semBase(nm))throw E(n,`${nm} is a semaphore. Its value can't be read: the only operations are wait and post.`);
+      throw E(n,`${nm} is not declared. A shared variable goes in the declarations box, for example "${nm} = 0".`)}
+    case 'un':{const f=ex(n.e);return n.op=='!'?(s,t)=>f(s,t)?0:1:(s,t)=>-f(s,t)}
+    case 'bin':{const l=ex(n.l),r=ex(n.r);switch(n.op){
+      case '||':return(s,t)=>l(s,t)||r(s,t)?1:0;case '&&':return(s,t)=>l(s,t)&&r(s,t)?1:0;
+      case '==':return(s,t)=>l(s,t)==r(s,t)?1:0;case '!=':return(s,t)=>l(s,t)!=r(s,t)?1:0;
+      case '<':return(s,t)=>l(s,t)<r(s,t)?1:0;case '<=':return(s,t)=>l(s,t)<=r(s,t)?1:0;
+      case '>':return(s,t)=>l(s,t)>r(s,t)?1:0;case '>=':return(s,t)=>l(s,t)>=r(s,t)?1:0;
+      case '+':return(s,t)=>l(s,t)+r(s,t);case '-':return(s,t)=>l(s,t)-r(s,t);case '*':return(s,t)=>l(s,t)*r(s,t);
+      case '/':return(s,t)=>{const d=r(s,t);if(!d)throw new Error('Division by zero.');return Math.trunc(l(s,t)/d)};
+      case '%':return(s,t)=>{const d=r(s,t);if(!d)throw new Error('Modulo by zero.');return l(s,t)%d}}}
+    case 'call':
+      if(n.name=='min'||n.name=='max'){const a=n.args.map(ex);if(!a.length)throw E(n,`${n.name}( ) needs arguments.`);return(s,t)=>Math[n.name](...a.map(f=>f(s,t)))}
+      if(n.name=='test_and_set'){const a=n.args[0];
+        if(n.args.length!=1||a.k!='var'||!(a.name in env.vars))throw E(n,'test_and_set takes the address of a shared variable, for example test_and_set( &busy ).');
+        shared=true;return s=>{if(s.vars[a.name]==0){s.vars[a.name]=1;return 1}return 0}}
+      if(CALLS[n.name])throw E(n,`${n.name}( ) doesn't return a value. Put it on a line of its own.`);
+      throw E(n,`I don't know the function ${n.name}( ).`);
+    case 'idx':throw E(n,`${n.name}[ ] can only be used inside wait( ) and post( ).`)}
+    throw E(n,'I can\'t evaluate this.')}
+  const at=()=>base+ops.length;
+  function cond(c,label){const f=ex(c),o={label,to:-1,fn:(s,t)=>{const v=f(s,t)?1:0;t.loc.$c=v;return v?'true':'false'},jump:(s,t)=>{const v=t.loc.$c;delete t.loc.$c;return v?null:o.to}};ops.push(o);return o}
+  function set(n,lab){const nm=n.name,label=lab||n.label||nm;
+    if(nm in env.consts)throw E(n,`${nm} is fixed here and can't be changed.`);
+    if(semBase(nm))throw E(n,`${nm} is a semaphore. You can't assign to it: use wait and post.`);
+    if(!(nm in env.vars)&&!locals.has(nm))throw E(n,`${nm} is not declared. A shared variable goes in the declarations box, for example "${nm} = 0".`);
+    const was=shared;shared=false;const f=ex(n.e),rs=shared;shared=was||rs;
+    if(!(nm in env.vars)){ops.push({label,fn:(s,t)=>{const v=f(s,t);t.loc[nm]=n.op=='='?v:(t.loc[nm]||0)+(n.op=='+='?v:-v);return nm+' = '+t.loc[nm]}});return}
+    if(n.op=='='&&!rs){ops.push({label,fn:(s,t)=>{s.vars[nm]=f(s,t);return nm+' = '+s.vars[nm]}});return}
+    /* reading and then writing shared data is two separate steps, as in L12 */
+    ops.push({label:label+'   [read]',fn:(s,t)=>{const v=f(s,t);t.loc.$r=n.op=='='?v:s.vars[nm]+(n.op=='+='?v:-v);return 'will write '+t.loc.$r}});
+    ops.push({label:label+'   [write]',fn:(s,t)=>{s.vars[nm]=t.loc.$r;delete t.loc.$r;return nm+' = '+s.vars[nm]}})}
+  function gen(l){l.forEach(n=>{switch(n.k){
+    case 'mk':ops.push(Object.assign({label:markers[n.v].text,mark:n.v},markers[n.v].op));break;
+    case 'blk':gen(n.b);break;
+    case 'wait':case 'post':{let nm=n.name;
+      if(n.ix){const s0=shared,l0=local;shared=local=false;const f=ex(n.ix);if(shared||local)throw E(n,`the index of ${nm}[ ] may only use numbers${'i' in env.consts?', i':''} and constants.`);shared=s0;local=l0;nm+='['+f()+']'}
+      if(!(nm in env.sems)){
+        if(nm in env.vars||nm in env.consts||locals.has(nm))throw E(n,`${nm} is a variable, not a semaphore.`);
+        if(semBase(n.name)){const msg=`${nm} doesn't exist (line ${n.line}).`;ops.push({label:n.label,fn:()=>{throw new Error(msg)}});break}
+        throw E(n,`the semaphore ${nm} has no initial value. Declare it in the declarations box, for example "${nm} = 1".`)}
+      ops.push({label:n.label,[n.k]:nm});break}
+    case 'expr':{const f=ex(n.e);ops.push({label:n.label,fn:(s,t)=>'returns '+(f(s,t)?'true':'false')});break}
+    case 'set':set(n);break;
+    case 'if':{const c=cond(n.c,n.label);gen(n.then);if(n.els){const g={goto:-1,label:''};ops.push(g);c.to=at();gen(n.els);g.goto=at()}else c.to=at();break}
+    case 'while':{const top=at(),c=cond(n.c,n.label);gen(n.b);ops.push({goto:top,label:''});c.to=at();break}
+    case 'for':{if(n.init)set(n.init,n.label+'   [start]');const top=at(),c=cond(n.c,n.label);gen(n.b);if(n.inc)set(n.inc,n.label+'   [next]');ops.push({goto:top,label:''});c.to=at();break}}})}
+  gen(ast);
+  const seen=ops.filter(o=>o.mark!=null).map(o=>o.mark);
+  markers.forEach((m,k)=>{const c=seen.filter(x=>x==k).length;
+    if(!c)throw new Error(`Keep the line "${m.text}" in ${role.name||'the code'}: the checker needs it.`);
+    if(c>1)throw new Error(`"${m.text}" appears more than once${role.name?' in '+role.name:''}. Keep it exactly once.`)});
+  if(seen.some((x,k)=>x!=k))throw new Error(`Keep the given lines in their original order${role.name?' in '+role.name:''}.`);
+  return ops;
+}
+/* the declarations box: one "name = value" per line */
+function declare(text,prob,codes){
+  const env={consts:Object.assign({},prob.consts),vars:Object.assign({},prob.preVars),sems:Object.assign({},prob.preSems)};
+  const all=noComments(codes.join('\n'));
+  noComments(text).split(/[\n;,]/).forEach(raw=>{const l=raw.trim();if(!l)return;
+    const m=/^((?:[A-Za-z_]\w*\s+)*)([A-Za-z_]\w*)\s*(?:=\s*(-?\d+|true|false))?$/.exec(l);
+    if(!m)throw new Error(`Declarations: I can't read "${l}". Write one per line, like "mutex = 1".`);
+    const types=m[1],nm=m[2];
+    if(m[3]==null)throw new Error(`Declarations: ${nm} needs an initial value, for example "${nm} = 0". The initial value is part of the answer.`);
+    if(nm in env.consts||nm in env.vars||nm in env.sems||Object.keys(env.sems).some(k=>k.startsWith(nm+'[')))throw new Error(`Declarations: ${nm} already exists.`);
+    const v=m[3]=='true'?1:m[3]=='false'?0:+m[3];
+    const isSem=/semaphore|sem_t/.test(types)||(!/\b(int|long|bool|unsigned)\b/.test(types)&&new RegExp('\\b(?:'+Object.keys(CALLS).join('|')+')\\s*\\(\\s*[&(\\s]*'+nm+'\\b').test(all));
+    if(isSem){if(v<0)throw new Error(`Declarations: a semaphore can't start below 0 (${nm} = ${v}).`);env.sems[nm]=v}else env.vars[nm]=v});
+  return env;
+}
+function build(prob,decl,codes){
+  const env=declare(decl||'',prob,codes),threads=[];
+  prob.roles.forEach((role,r)=>{const cnt=role.count||1;
+    for(let k=0;k<cnt;k++){const e=Object.assign({},env,{consts:Object.assign({},env.consts,role.index?{i:k}:{})});let ops=[];
+      for(let rd=1;rd<=(role.rounds||1);rd++){const part=compile(codes[r],role,e,ops.length);if(role.arrive&&part.length)part[0].arrSet=rd;ops=ops.concat(part)}
+      threads.push({name:role.names?role.names[k]:role.name,ops})}});
+  return{vars:env.vars,sems:env.sems,threads,csMax:prob.csMax,lap:prob.lap};
+}
+function clone(s){
+  const th=s.th.map(t=>Object.assign({},t,{held:t.held.slice(),loc:Object.assign({},t.loc)})),sems={};
+  for(const k in s.sems)sems[k]={v:s.sems[k].v,q:s.sems[k].q.map(t=>th[t.i])};
+  return Object.assign({},s,{vars:JSON.parse(JSON.stringify(s.vars)),sems,th,tape:s.tape.slice(),log:[],tags:Object.assign({},s.tags),flag:null});
+}
+/* breadth-first over every interleaving. run( ms ) works for ms milliseconds and returns true when finished. */
+function explore(sc,prop,cap){
+  const key=s=>JSON.stringify([s.th.map(t=>[t.pc,t.blocked,t.done,t.held,t.loc,t.arr,t.pass]),Object.keys(s.sems).map(k=>[s.sems[k].v,s.sems[k].q.map(t=>t.i)]),s.vars,s.tape]);
+  const s0=init(sc),st=[s0],par=[-1],via=[-1],succ=[[]],kind=[s0.th.every(t=>t.done)?1:0],seen=new Map([[key(s0),0]]);
+  let head=0,maxIn=0,maxEat=0,bad=null,firstDead=-1,capped=false;
+  judge(s0,sc);{const f=s0.flag,m=f&&f.end&&f.k=='bad'&&!f.dead?f.m:prop?prop(s0):null;if(m)bad={type:'safety',path:[],m};s0.flag=null}
+  const path=k=>{const o=[];for(;k>0;k=par[k])o.push(via[k]);return o.reverse()};
+  function run(ms){const t0=Date.now();
+    while(head<st.length&&!bad&&!capped){
+      const s=st[head];st[head]=null;
+      if(kind[head]==0)for(const i of runnable(s)){
+        const c=clone(s);step(c,sc,i);
+        const f=c.flag,m=f&&f.end&&f.k=='bad'&&!f.dead?f.m:prop?prop(c):null;
+        if(m){bad={type:'safety',path:path(head).concat(i),m};break}
+        const k=key(c);let j=seen.get(k);
+        if(j==null){j=st.length;seen.set(k,j);st.push(c);par.push(head);via.push(i);succ.push([]);
+          kind.push(c.th.every(t=>t.done)?1:f&&f.dead?2:0);if(kind[j]==2&&firstDead<0)firstDead=j;
+          maxIn=Math.max(maxIn,c.inside);maxEat=Math.max(maxEat,c.th.filter(t=>!t.done&&!t.blocked&&t.ops[t.pc].eat).length)}
+        succ[head].push(j,i)}
+      head++;
+      if(st.length>cap)capped=true;
+      if(head%128==0&&Date.now()-t0>ms)return false}
+    return true}
+  function finish(){
+    if(bad)return bad;
+    const n=par.length;
+    if(capped)return firstDead>=0?{type:'stuck',path:path(firstDead),cut:-1,dead:true,states:n}:{type:'ok',complete:false,states:n,maxIn,maxEat};
+    const can=new Uint8Array(n),pred=Array.from({length:n},()=>[]),q=[];
+    for(let a=0;a<n;a++){for(let e=0;e<succ[a].length;e+=2)pred[succ[a][e]].push(a);if(kind[a]==1){can[a]=1;q.push(a)}}
+    for(let h=0;h<q.length;h++)for(const b of pred[q[h]])if(!can[b]){can[b]=1;q.push(b)}
+    let d=-1;for(let a=0;a<n;a++)if(!can[a]){d=a;break}
+    if(d<0)return{type:'ok',complete:true,states:n,maxIn,maxEat};
+    /* d is the first state from which finishing is impossible; carry on to the nearest real dead end */
+    const from=new Map([[d,null]]),qq=[d];let end=-1;
+    for(let h=0;h<qq.length;h++){const a=qq[h];if(kind[a]==2){end=a;break}
+      for(let e=0;e<succ[a].length;e+=2){const b=succ[a][e];if(!from.has(b)){from.set(b,[a,succ[a][e+1]]);qq.push(b)}}}
+    const ext=[];
+    if(end>=0){for(let a=end;from.get(a);a=from.get(a)[0])ext.push(from.get(a)[1]);ext.reverse()}
+    else{let a=d;for(let k=0;k<10&&succ[a].length;k++){const e=2*(k%(succ[a].length/2));ext.push(succ[a][e+1]);a=succ[a][e]}}
+    const pre=path(d);return{type:'stuck',path:pre.concat(ext),cut:pre.length,dead:end>=0,states:n}}
+  return{run,finish,count:()=>par.length};
+}
+function replay(sc,path){const s=init(sc),lines=[];path.forEach(i=>{step(s,sc,i);lines.push(s.log[0])});return{s,lines}}
+/* check a submission. Returns {run, result}: call run( ms ) until it returns true, then result( ). */
+function checker(prob,decl,codes,cap){
+  let sc;try{sc=build(prob,decl,codes)}catch(e){return{run:()=>true,result:()=>({k:'err',m:e.message})}}
+  const ex=explore(sc,prob.prop,cap||120000);let err=null;
+  const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  return{count:ex.count,run:ms=>{try{return ex.run(ms)}catch(e){err=e.message;return true}},result:()=>{
+    if(err)return{k:'err',m:'While running your code: '+err};
+    const r=ex.finish(),N=r.states&&r.states.toLocaleString('en-US');
+    if(r.type=='ok'){
+      const extra=prob.post?prob.post(r):null;
+      if(extra&&extra.k=='bad')return{k:'bad',m:extra.m};
+      return{k:r.complete?'ok':'info',m:(r.complete?`Correct in every interleaving. ${N} reachable states explored: nothing breaks the requirement and nothing can get stuck.`:`No problem found in the first ${N} states, but the search gave up there, so this is not a pass. Code that can reach that many states usually has a loop that never ends, or a counter that keeps growing.`)+(extra?' '+extra.m:'')}}
+    const {s,lines}=replay(sc,r.path),state=Object.keys(s.vars).map(k=>`${k} = ${s.vars[k]}`).concat(Object.keys(s.sems).map(k=>`${k} = ${s.sems[k].v}`)).join(', ');
+    if(r.type=='safety'){let m=r.m;if(prob.csMax>1)m=m.replace('Mutual exclusion is broken.',`Only ${prob.csMax} are allowed.`);if(!prob.roles.some(x=>x.rounds>1))m=m.replace(/ for round 1/g,'');
+      return{k:'bad',m:(lines.length?`Broken in ${lines.length} step${lines.length==1?'':'s'}. `:'Broken before anyone takes a step. ')+m.trim(),trace:lines,cut:-1,state}}
+    const live=s.th.filter(t=>!t.done),by={};live.forEach(t=>{if(t.blocked)(by[t.blocked]=by[t.blocked]||[]).push(t.name)});
+    const who=Object.keys(by).map(k=>`${list(by[k])} ${by[k].length>1?'are':'is'} blocked on ${k}`).join('; ');
+    const m=r.dead?`${live.length==s.th.length?'Deadlock':'Stuck'}. ${who}, and nothing that can still run will ever post. ${r.cut>0?`It was already lost after step ${r.cut}: from there no schedule lets every thread finish.`:r.cut==0?'No schedule at all lets every thread finish.':''}`
+      :`${list(live.map(t=>t.name))} can never finish. Nobody is blocked, but ${r.cut>0?`after step ${r.cut} `:''}no schedule lets every thread get to the end: the loop condition never becomes false.`;
+    return{k:'bad',m,trace:lines,cut:r.cut,state}}};
+}
+/* ---------- the problems ---------- */
+const M_CS={phrase:'critical\\s+section',text:'/* critical section */',op:{cs:true}};
+const M_ST=x=>({phrase:'statement\\s+'+x,text:'statement '+x,op:{ev:x}});
+const M_CP={phrase:'critical\\s+point',text:'[critical point]',op:{crit:true}};
+const M_EAT={phrase:'eat\\s*\\(\\s*\\)',text:'eat( )',op:{eat:true},call:true};
+const before=pairs=>s=>{for(const [a,b] of pairs){const ia=s.tape.indexOf(a),ib=s.tape.indexOf(b);if(ib>=0&&(ia<0||ia>ib))return `Statement ${b} ran before statement ${a}.`}return null};
+const binary=names=>s=>{for(const n of names)if(s.sems[n].v>1)return `${n} is now ${s.sems[n].v}: it was posted by a thread that wasn't holding it, so two threads can take it at once.`;return null};
+const chop=k=>`chopstick[${k}]`;
+const PROBS=[
+ {id:'tas',st:'l12',title:'Build a lock out of test_and_set',noDecl:true,preVars:{busy:0},csMax:1,
+  prompt:'<p>Two threads run the same code. <code>busy</code> is a shared <code>int</code> that starts at 0. Add what is needed around the critical section so that only one thread is ever inside and neither gets stuck.</p><p class="small mute">As in the notes, <code>test_and_set( &amp;busy )</code> is one uninterruptible step: if <code>busy</code> is 0 it sets it to 1 and returns true; otherwise it returns false and changes nothing.</p>',
+  roles:[{name:'Both threads run this',count:2,names:['Thread A','Thread B'],code:'/* critical section */\n',markers:[M_CS]}],
+  model:[{decl:'',code:['while ( !test_and_set( &busy ) ) {\n  /* wait for my turn */\n}\n/* critical section */\nbusy = 0;']}],
+  wrong:[['',['while ( busy == 1 ) { }\nbusy = 1;\n/* critical section */\nbusy = 0;'],'safety'],['',['while ( test_and_set( &busy ) ) { }\n/* critical section */\nbusy = 0;'],'safety'],['',['while ( !test_and_set( &busy ) ) { }\n/* critical section */'],'stuck']]},
+ {id:'mutex',st:'l13',title:'Mutual exclusion with a semaphore',csMax:1,
+  prompt:'<p>Three threads run the same code. Declare a semaphore with the right initial value, and use it so that at most one thread is in the critical section at a time and all three get through.</p>',
+  roles:[{name:'Every thread runs this',count:3,names:['T1','T2','T3'],code:'/* critical section */\n',markers:[M_CS]}],
+  model:[{decl:'mutex = 1',code:['wait( mutex )\n/* critical section */\npost( mutex )']}],
+  wrong:[['mutex = 0',['wait( mutex )\n/* critical section */\npost( mutex )'],'stuck'],['mutex = 2',['wait( mutex )\n/* critical section */\npost( mutex )'],'safety'],['mutex = 1',['wait( mutex )\n/* critical section */'],'stuck'],['',['/* critical section */'],'safety']]},
+ {id:'sig',st:'l14',title:'Signalling',prop:before([['A1','B2']]),
+  prompt:'<p>Statement A1 must run before statement B2, whichever thread the scheduler runs first.</p>',
+  roles:[{name:'Thread A',code:'statement A1\n',markers:[M_ST('A1')]},{name:'Thread B',code:'statement B2\n',markers:[M_ST('B2')]}],
+  model:[{decl:'sem = 0',code:['statement A1\npost( sem )','wait( sem )\nstatement B2']}],
+  wrong:[['sem = 1',['statement A1\npost( sem )','wait( sem )\nstatement B2'],'safety'],['sem = 0',['wait( sem )\nstatement A1','statement B2\npost( sem )'],'safety'],['sem = 0',['statement A1','wait( sem )\nstatement B2'],'stuck']]},
+ {id:'rdv',st:'l14',title:'Rendezvous',prop:before([['A1','B2'],['B1','A2']]),
+  prompt:'<p>A1 must happen before B2, and B1 must happen before A2. Neither thread may get past the meeting point until the other has reached it.</p>',
+  roles:[{name:'Thread A',code:'statement A1\nstatement A2\n',markers:[M_ST('A1'),M_ST('A2')]},{name:'Thread B',code:'statement B1\nstatement B2\n',markers:[M_ST('B1'),M_ST('B2')]}],
+  model:[{decl:'aArrived = 0\nbArrived = 0',code:['statement A1\npost( aArrived )\nwait( bArrived )\nstatement A2','statement B1\npost( bArrived )\nwait( aArrived )\nstatement B2']}],
+  wrong:[['aArrived = 0\nbArrived = 0',['statement A1\nwait( bArrived )\npost( aArrived )\nstatement A2','statement B1\nwait( aArrived )\npost( bArrived )\nstatement B2'],'stuck'],['s = 0',['statement A1\npost( s )\nwait( s )\nstatement A2','statement B1\npost( s )\nwait( s )\nstatement B2'],'safety']]},
+ {id:'mux',st:'l14',title:'Multiplex',consts:{n:2},csMax:2,
+  prompt:'<p>Four threads run the same code. At most <code>n</code> = 2 of them may be in the critical section at the same time, and two must be able to be in there together.</p>',
+  post:r=>r.maxIn<2?{k:'bad',m:'Safe, but too strict: in no schedule are two threads inside together. That is a mutex. A multiplex must let n = 2 threads in.'}:null,
+  roles:[{name:'Every thread runs this',count:4,names:['T1','T2','T3','T4'],code:'/* critical section */\n',markers:[M_CS]}],
+  model:[{decl:'mutex = 2      // a general semaphore, initialised to n',code:['wait( mutex )\n/* critical section */\npost( mutex )']}],
+  wrong:[['mutex = 1',['wait( mutex )\n/* critical section */\npost( mutex )'],'strict'],['mutex = 3',['wait( mutex )\n/* critical section */\npost( mutex )'],'safety']]},
+ {id:'bar',st:'l14',title:'Barrier',consts:{n:3},lap:true,
+  prompt:'<p><code>n</code> = 3 threads run this code once. No thread may execute the critical point until all n have arrived, and nobody may be left behind. A thread counts as arrived once it has run its first line.</p>',
+  roles:[{name:'Every thread runs this',count:3,names:['T1','T2','T3'],code:'[critical point]\n',markers:[M_CP],arrive:true}],
+  model:[{decl:'mutex = 1\nbarrier = 0\ncount = 0',code:['wait( mutex )\ncount++\npost( mutex )\nif count == n\n    post( barrier )\nend if\nwait( barrier )\npost( barrier )\n[critical point]']}],
+  wrong:[['mutex = 1\nbarrier = 0\ncount = 0',['wait( mutex )\ncount++\npost( mutex )\nif count == n\n    post( barrier )\nend if\nwait( barrier )\n[critical point]'],'stuck'],
+         ['mutex = 1\nbarrier = 0\ncount = 0',['wait( mutex )\ncount++\nif count == n\n    post( barrier )\nend if\nwait( barrier )\npost( barrier )\npost( mutex )\n[critical point]'],'stuck'],
+         ['barrier = 0\ncount = 0',['count++\nif count == n\n    post( barrier )\nend if\nwait( barrier )\npost( barrier )\n[critical point]'],'stuck'],
+         ['',['[critical point]'],'safety']]},
+ {id:'rbar',st:'l14',title:'Reusable barrier',consts:{n:3},lap:true,
+  prompt:'<p><code>n</code> = 3 threads run this code in a loop. In every round, no thread may execute the critical point until all n have arrived for that round, and no thread may get a lap ahead. The checker runs two rounds.</p>',
+  roles:[{name:'Every thread runs this, in a loop',count:3,names:['T1','T2','T3'],code:'[critical point]\n',markers:[M_CP],arrive:true,rounds:2}],
+  model:[{decl:'mutex = 1\nturnstile1 = 0\nturnstile2 = 1\ncount = 0',code:['wait( mutex )\ncount++\nif count == n\n    wait( turnstile2 )\n    post( turnstile1 )\nend if\npost( mutex )\nwait( turnstile1 )\npost( turnstile1 )\n[critical point]\nwait( mutex )\ncount--\nif count == 0\n    wait( turnstile1 )\n    post( turnstile2 )\nend if\npost( mutex )\nwait( turnstile2 )\npost( turnstile2 )']}],
+  wrong:[['mutex = 1\nturnstile = 0\ncount = 0',['wait( mutex )\ncount++\nif count == n\n    post( turnstile )\nend if\npost( mutex )\nwait( turnstile )\npost( turnstile )\n[critical point]\nwait( mutex )\ncount--\nif count == 0\n    wait( turnstile )\nend if\npost( mutex )'],'safety']]},
+ {id:'pq',st:'dl',title:'Two threads, two locks, no deadlock',preSems:{a:1,b:1},csMax:2,
+  prop:s=>{for(const t of s.th)if(!t.done&&!t.blocked&&t.ops[t.pc].cs&&!(t.held.includes('a')&&t.held.includes('b')))return `${t.name} is in its critical section without holding both a and b.`;return binary(['a','b'])(s)},
+  prompt:'<p><code>a</code> and <code>b</code> are binary semaphores, both starting at 1. Each thread must hold <b>both</b> while it is in its critical section. Write P and Q so that no schedule can deadlock them.</p>',
+  roles:[{name:'Thread P',code:'/* critical section */\n',markers:[M_CS]},{name:'Thread Q',code:'/* critical section */\n',markers:[M_CS]}],
+  model:[{decl:'',code:['wait( a )\nwait( b )\n/* critical section */\npost( b )\npost( a )','wait( a )\nwait( b )\n/* critical section */\npost( b )\npost( a )']}],
+  wrong:[['',['wait( a )\nwait( b )\n/* critical section */\npost( a )\npost( b )','wait( b )\nwait( a )\n/* critical section */\npost( b )\npost( a )'],'stuck'],['',['wait( a )\n/* critical section */\npost( a )','wait( a )\nwait( b )\n/* critical section */\npost( b )\npost( a )'],'safety']]},
+ {id:'phil',st:'dl',title:'Dining philosophers',preSems:Object.fromEntries([0,1,2,3,4].map(k=>[chop(k),1])),
+  prop:s=>{for(const t of s.th)if(!t.done&&!t.blocked&&t.ops[t.pc].eat&&!(t.held.includes(chop(t.i))&&t.held.includes(chop((t.i+1)%5))))return `${t.name} is about to eat without holding both of its chopsticks.`;return binary([0,1,2,3,4].map(chop))(s)},
+  post:r=>r.maxEat<2?{k:'note',m:'But only one philosopher ever eats at a time. Five seats, five chopsticks, one eater: correct and wasteful, as the notes say about locking the whole table.'}:null,
+  prompt:'<p>Five philosophers, numbered <code>i</code> = 0 to 4, all run this code. <code>chopstick[0]</code> to <code>chopstick[4]</code> are binary semaphores that start at 1. Philosopher i needs <code>chopstick[i]</code> (left) and <code>chopstick[(i+1) % 5]</code> (right) to eat. Make sure everyone eats and no schedule can deadlock.</p><p class="small mute">You may declare more semaphores. <code>min( )</code>, <code>max( )</code> and <code>if ( i == 4 ) … else …</code> are available.</p>',
+  roles:[{name:'Every philosopher runs this',count:5,index:true,names:[0,1,2,3,4].map(k=>'Philosopher '+k),code:'eat( )\n',markers:[M_EAT]}],
+  model:[{label:'Only four at the table',decl:'seats = 4',code:['wait( seats )\nwait( chopstick[i] )\nwait( chopstick[(i+1) % 5] )\neat( )\npost( chopstick[i] )\npost( chopstick[(i+1) % 5] )\npost( seats )']},
+         {label:'Take the lower-numbered chopstick first',decl:'',code:['wait( chopstick[ min( i, (i+1) % 5 ) ] )\nwait( chopstick[ max( i, (i+1) % 5 ) ] )\neat( )\npost( chopstick[i] )\npost( chopstick[(i+1) % 5] )']}],
+  wrong:[['',['wait( chopstick[i] )\nwait( chopstick[(i+1) % 5] )\neat( )\npost( chopstick[i] )\npost( chopstick[(i+1) % 5] )'],'stuck'],['',['wait( chopstick[i] )\neat( )\npost( chopstick[i] )'],'safety']]},
+];
+
+return {init,step,judge,runnable,chain,byz,BYZ,BANK,PROBS,checker,build,noComments,G:{'g-pq':G_PQ,'g-phil':G_PHIL,'g-curl':G_CURL,'g-aio':G_AIO,'g-x':G_X,'g-count':G_COUNT,'g-flags':G_FLAGS,'g-sem':G_SEM,'g-list':G_LIST,'g-sig':G_SIG,'g-rdv':G_RDV,'g-bar':G_BAR,'g-rbar':G_RBAR}};
 })();
 if(typeof module!=='undefined')module.exports=CORE;
 
@@ -1318,6 +1706,104 @@ const FB=[
   {o:['pthread_exit( NULL );','return 0;','aio_return( &cb );'],why:[,'Returning from main ends the whole process, most likely before the read completes and the worker gets to run.','The operation is almost certainly still in progress, so the result is undefined, and main would then return anyway.']},
  ]},
 ];
+/* ============================================================
+   WRITE IT YOURSELF, part 2: C that can't be run here. Each task
+   has a marking list of patterns to look for, and a model answer.
+   ============================================================ */
+const RUBS=[
+{id:'semc',st:'l13',title:'The semaphore API in C',rows:16,
+ prompt:'<p>Several threads add 1 to the global <code>counter</code>. Write the declaration of a semaphore, the body of <code>worker</code> so that the increment is safe, and the lines of <code>main</code> that set the semaphore up before the threads start and tear it down after they have been joined. You don\'t need to write the <code>pthread_create</code> and <code>pthread_join</code> calls.</p>',
+ start:'int counter = 0;\n\nvoid* worker( void* arg ) {\n\n}\n\nint main( int argc, char** argv ) {\n\n  /* ... create the threads, then join them ... */\n\n  return 0;\n}\n',
+ items:[
+  {t:'Declares a semaphore of type sem_t',all:[/\bsem_t\s+\*?\s*\w+/]},
+  {t:'Calls sem_init with shared = 0 (threads of one process) and an initial value of 1',all:[/sem_init\s*\(\s*&?[^,;]+,\s*0\s*,\s*1\s*\)/]},
+  {t:'sem_wait before the increment and sem_post after it',seq:[/sem_wait\s*\(/,/counter\s*(\+\+|\+=|=[^=])|\+\+\s*counter/,/sem_post\s*\(/]},
+  {t:'Passes the address of the semaphore to the calls',all:[/sem_wait\s*\(\s*(&|\w+\s*\))/]},
+  {t:'Calls sem_destroy once the semaphore is no longer needed',seq:[/sem_init\s*\(/,/sem_destroy\s*\(/]}],
+ model:'sem_t sem;\nint counter = 0;\n\nvoid* worker( void* arg ) {\n  sem_wait( &sem );\n  counter++;\n  sem_post( &sem );\n  pthread_exit( NULL );\n}\n\nint main( int argc, char** argv ) {\n  sem_init( &sem, 0, 1 );\n\n  /* ... create the threads, then join them ... */\n\n  sem_destroy( &sem );\n  return 0;\n}'},
+{id:'try',st:'dl',title:'Two-phase locking with trylock',rows:20,
+ prompt:'<p>Write the function so that the philosopher ends up holding both mutexes or neither, never blocks while holding one, then calls <code>eat( )</code> and puts both back.</p>',
+ start:'void philosopher( pthread_mutex_t* chopstick1, pthread_mutex_t* chopstick2 ) {\n\n}\n',
+ items:[
+  {t:'Tries both mutexes with pthread_mutex_trylock',n:[/pthread_mutex_trylock\s*\(/,2]},
+  {t:'Never calls the blocking pthread_mutex_lock',not:/pthread_mutex_lock\s*\(/,all:[/pthread_mutex_trylock\s*\(/]},
+  {t:'Repeats in a loop until it holds both',all:[/\b(while|for|do)\b/]},
+  {t:'Treats a return value of 0 as "got the lock"',all:[/[!=]=\s*0\b|\b0\s*[!=]=|!\s*\(?\s*(\w+|pthread_mutex_trylock)/]},
+  {t:'Unlocks the one it got when the other failed, and both at the end (at least three unlock calls in all)',n:[/pthread_mutex_unlock\s*\(/,3]},
+  {t:'Calls eat( ) after the loop, and unlocks after eating',seq:[/\b(while|for|do)\b/,/eat\s*\(/,/pthread_mutex_unlock\s*\(/]}],
+ model:'void philosopher( pthread_mutex_t* chopstick1, pthread_mutex_t* chopstick2 ) {\n  int locked_both = 0;\n  while ( locked_both == 0 ) {\n    int locked1 = pthread_mutex_trylock( chopstick1 );\n    int locked2 = pthread_mutex_trylock( chopstick2 );\n    if ( locked1 != 0 && locked2 == 0 ) {\n      pthread_mutex_unlock( chopstick2 );\n    } else if ( locked1 == 0 && locked2 != 0 ) {\n      pthread_mutex_unlock( chopstick1 );\n    } else if ( locked1 != 0 && locked2 != 0 ) {\n      /* Do nothing */\n    } else {\n      locked_both = 1;\n    }\n  }\n  eat( );\n  pthread_mutex_unlock( chopstick1 );\n  pthread_mutex_unlock( chopstick2 );\n}'},
+{id:'easy',st:'curl',title:'Fetch one URL with the easy interface',rows:20,
+ prompt:'<p>Write a complete <code>main</code> that fetches <code>https://example.com/</code> and prints a message to <code>stderr</code> if the transfer fails. Clean up everything you create.</p>',
+ start:'#include <stdio.h>\n#include <curl/curl.h>\n\nint main( int argc, char** argv ) {\n\n}\n',
+ items:[
+  {t:'curl_global_init comes first and curl_global_cleanup last',seq:[/curl_global_init\s*\(/,/curl_easy_init\s*\(/,/curl_global_cleanup\s*\(/]},
+  {t:'Gets a handle from curl_easy_init( ) and checks that it is not NULL',all:[/=\s*curl_easy_init\s*\(\s*\)/,/if\s*\(\s*!?\s*\w+\s*\)|[!=]=\s*NULL|NULL\s*[!=]=/]},
+  {t:'Sets CURLOPT_URL before performing',seq:[/curl_easy_setopt\s*\([^;]*CURLOPT_URL/,/curl_easy_perform\s*\(/]},
+  {t:'Keeps what curl_easy_perform returns and compares it with CURLE_OK',all:[/=\s*curl_easy_perform\s*\(|curl_easy_perform\s*\([^)]*\)\s*[!=]=|[!=]=\s*curl_easy_perform/,/CURLE_OK/]},
+  {t:'Reports the failure on stderr (curl_easy_strerror gives the text)',all:[/fprintf\s*\(\s*stderr|perror\s*\(/]},
+  {t:'curl_easy_cleanup after the transfer and before the global cleanup',seq:[/curl_easy_perform\s*\(/,/curl_easy_cleanup\s*\(/,/curl_global_cleanup\s*\(/]}],
+ model:'#include <stdio.h>\n#include <curl/curl.h>\n\nint main( int argc, char** argv ) {\n  CURL* curl;\n  CURLcode res;\n\n  curl_global_init( CURL_GLOBAL_DEFAULT );\n\n  curl = curl_easy_init( );\n  if ( curl ) {\n    curl_easy_setopt( curl, CURLOPT_URL, "https://example.com/" );\n    res = curl_easy_perform( curl );\n    if ( res != CURLE_OK ) {\n      fprintf( stderr, "curl_easy_perform() failed: %s\\n", curl_easy_strerror( res ) );\n    }\n    curl_easy_cleanup( curl );\n  }\n\n  curl_global_cleanup( );\n  return 0;\n}'},
+{id:'cb',st:'curl',title:'A write callback',rows:12,
+ prompt:'<p>Write a callback that saves everything the server sends into a <code>FILE*</code> that arrives as its last argument. Then write the two lines that install it on the easy handle <code>eh</code> with the open file <code>fp</code>.</p>',
+ start:'',
+ items:[
+  {t:'Signature: returns size_t and takes ( char* ptr, size_t size, size_t nmemb, void* userdata )',all:[/size_t\s+\w+\s*\(\s*(char|void)\s*\*\s*\w+\s*,\s*size_t\s+\w+\s*,\s*size_t\s+\w+\s*,\s*void\s*\*\s*\w+\s*\)/]},
+  {t:'Writes the data to the file, for example with fwrite',all:[/fwrite\s*\(|fputs\s*\(|fprintf\s*\(/]},
+  {t:'Returns the number of bytes it handled (size * nmemb), never 0',all:[/return\s+[^;]+;/],not:/return\s+0\s*;/},
+  {t:'Installs the function with CURLOPT_WRITEFUNCTION',all:[/curl_easy_setopt\s*\([^;]*CURLOPT_WRITEFUNCTION\s*,\s*&?\s*\w+\s*\)/]},
+  {t:'Hands over the file with CURLOPT_WRITEDATA',all:[/curl_easy_setopt\s*\([^;]*CURLOPT_WRITEDATA\s*,/]}],
+ model:'size_t write_cb( char* ptr, size_t size, size_t nmemb, void* userdata ) {\n  FILE* fp = (FILE*) userdata;\n  fwrite( ptr, size, nmemb, fp );\n  return size * nmemb;\n}\n\ncurl_easy_setopt( eh, CURLOPT_WRITEFUNCTION, write_cb );\ncurl_easy_setopt( eh, CURLOPT_WRITEDATA, fp );'},
+{id:'multi',st:'curl',title:'Several transfers at once with the multi interface',rows:30,
+ prompt:'<p><code>urls</code> holds <code>CNT</code> addresses. Write <code>main</code> so that all of them are fetched at the same time: start them, wait until every one has finished, check each result, and clean up everything.</p>',
+ start:'#include <stdio.h>\n#include <curl/multi.h>\n\n#define CNT 4\n#define MAX_WAIT_MSECS 30000\nconst char* urls[CNT] = { /* ... */ };\n\nint main( int argc, char** argv ) {\n\n}\n',
+ items:[
+  {t:'curl_global_init, then curl_multi_init',seq:[/curl_global_init\s*\(/,/=\s*curl_multi_init\s*\(/]},
+  {t:'For each URL: curl_easy_init, set CURLOPT_URL, then curl_multi_add_handle',seq:[/curl_easy_init\s*\(/,/CURLOPT_URL/,/curl_multi_add_handle\s*\(\s*\w+\s*,\s*\w+\s*\)/]},
+  {t:'curl_multi_perform is given the address of a still-running counter',all:[/curl_multi_perform\s*\(\s*\w+\s*,\s*&\s*\w+\s*\)/]},
+  {t:'A loop that calls curl_multi_wait and curl_multi_perform for as long as transfers are running',all:[/\b(while|do|for)\b/,/curl_multi_wait\s*\(/,/while\s*\(\s*\w*\s*(still|running|left|\w+)\b[^;{]*\)/]},
+  {t:'Collects the results with curl_multi_info_read until it returns NULL',all:[/curl_multi_info_read\s*\(\s*\w+\s*,\s*&\s*\w+\s*\)/]},
+  {t:'Checks for CURLMSG_DONE, then compares msg->data.result with CURLE_OK',all:[/CURLMSG_DONE/,/data\s*\.\s*result/,/CURLE_OK/]},
+  {t:'For each handle: curl_multi_remove_handle first, then curl_easy_cleanup',seq:[/curl_multi_remove_handle\s*\(/,/curl_easy_cleanup\s*\(/]},
+  {t:'At the end: curl_multi_cleanup, then curl_global_cleanup',seq:[/curl_multi_info_read\s*\(/,/curl_multi_cleanup\s*\(/,/curl_global_cleanup\s*\(/]}],
+ model:'int main( int argc, char** argv ) {\n  CURLM* cm;\n  CURLMsg* msg;\n  int still_running = 0;\n  int msgs_left = 0;\n\n  curl_global_init( CURL_GLOBAL_ALL );\n  cm = curl_multi_init( );\n\n  for ( int i = 0; i < CNT; ++i ) {\n    CURL* eh = curl_easy_init( );\n    curl_easy_setopt( eh, CURLOPT_URL, urls[i] );\n    curl_multi_add_handle( cm, eh );\n  }\n\n  curl_multi_perform( cm, &still_running );\n  do {\n    int numfds = 0;\n    int res = curl_multi_wait( cm, NULL, 0, MAX_WAIT_MSECS, &numfds );\n    if ( res != CURLM_OK ) {\n      fprintf( stderr, "error: curl_multi_wait() returned %d\\n", res );\n      return -1;\n    }\n    curl_multi_perform( cm, &still_running );\n  } while ( still_running );\n\n  while ( ( msg = curl_multi_info_read( cm, &msgs_left ) ) ) {\n    if ( msg->msg == CURLMSG_DONE ) {\n      CURL* eh = msg->easy_handle;\n      if ( msg->data.result != CURLE_OK ) {\n        fprintf( stderr, "CURL error code: %d\\n", msg->data.result );\n      }\n      curl_multi_remove_handle( cm, eh );\n      curl_easy_cleanup( eh );\n    }\n  }\n\n  curl_multi_cleanup( cm );\n  curl_global_cleanup( );\n  return 0;\n}'},
+{id:'poll',st:'aio',title:'Queue a read, do other work, collect the result',rows:20,
+ prompt:'<p><code>fd</code> is an open file descriptor and <code>buffer</code> points to <code>MAX_SIZE</code> bytes. Write the code that starts an asynchronous read of up to <code>MAX_SIZE</code> bytes from the start of the file, calls <code>do_other_work( )</code> while the read is in progress, then waits for the read to be done and stores the number of bytes read in <code>n</code>.</p>',
+ start:'ssize_t n;\n\n',
+ items:[
+  {t:'Declares a struct aiocb and zeroes it with memset before use',seq:[/struct\s+aiocb\s+\w+/,/memset\s*\(\s*&\s*\w+\s*,\s*0\s*,\s*sizeof/]},
+  {t:'Sets aio_fildes, aio_buf, aio_nbytes and aio_offset',all:[/\.\s*aio_fildes\s*=\s*fd/,/\.\s*aio_buf\s*=\s*buffer/,/\.\s*aio_nbytes\s*=\s*MAX_SIZE/,/\.\s*aio_offset\s*=\s*0/]},
+  {t:'Queues the request with aio_read( &cb ) after the control block is filled in',seq:[/\.\s*aio_buf\s*=/,/aio_read\s*\(\s*&\s*\w+\s*\)/]},
+  {t:'Does the other work after queueing the read, not before',seq:[/aio_read\s*\(/,/do_other_work\s*\(/]},
+  {t:'Waits by testing aio_error( &cb ) against EINPROGRESS in a loop, or with aio_suspend',seq:[/do_other_work\s*\(/,/while\s*\([^;{]*aio_error\s*\(\s*&[^;{]*EINPROGRESS|while\s*\([^;{]*EINPROGRESS[^;{]*aio_error\s*\(\s*&|aio_suspend\s*\(/]},
+  {t:'Calls aio_return( &cb ) exactly once, after the wait, and stores the result in n',seq:[/aio_error\s*\(|aio_suspend\s*\(/,/\bn\s*=\s*aio_return\s*\(\s*&\s*\w+\s*\)/],max:[/aio_return\s*\(/,1]}],
+ model:'ssize_t n;\n\nstruct aiocb cb;\nmemset( &cb, 0, sizeof( struct aiocb ) );\ncb.aio_nbytes = MAX_SIZE;\ncb.aio_fildes = fd;\ncb.aio_offset = 0;\ncb.aio_buf = buffer;\naio_read( &cb );\n\ndo_other_work( );\n\nwhile ( aio_error( &cb ) == EINPROGRESS ) {\n  sleep( 1 );\n}\nn = aio_return( &cb );'},
+{id:'sigev',st:'aio',title:'Run a function when the read completes',rows:22,
+ prompt:'<p>The same read, but nobody waits for it. When it completes, <code>worker</code> must run in a new thread, print the buffer and free it. Write <code>worker</code>, and the lines of <code>main</code> that finish the control block, queue the read, and let <code>main</code> end without taking the process down with it. In <code>main</code>, <code>cb</code> is already declared and zeroed, <code>fd</code> is open and <code>buffer</code> is allocated.</p>',
+ start:'/* worker goes here */\n\n\nint main( int argc, char** argv ) {\n  /* cb is declared and zeroed, fd is open, buffer is allocated */\n\n}\n',
+ items:[
+  {t:'worker has the type void worker( union sigval ... ), not a pthread start routine',all:[/void\s+worker\s*\(\s*union\s+sigval\s+\w+\s*\)/]},
+  {t:'worker gets the buffer back out of sival_ptr',all:[/=\s*(\(\s*char\s*\*\s*\)\s*)?\w+\s*\.\s*sival_ptr/]},
+  {t:'worker frees the buffer',seq:[/void\s+worker\s*\(/,/free\s*\(\s*\w+\s*\)/]},
+  {t:'Sets aio_fildes, aio_buf and aio_nbytes',all:[/\.\s*aio_fildes\s*=/,/\.\s*aio_buf\s*=/,/\.\s*aio_nbytes\s*=/]},
+  {t:'sigev_notify = SIGEV_THREAD',all:[/sigev_notify\s*=\s*SIGEV_THREAD/]},
+  {t:'sigev_notify_function = worker',all:[/sigev_notify_function\s*=\s*&?\s*worker/]},
+  {t:'Passes the buffer along in sigev_value.sival_ptr',all:[/sigev_value\s*\.\s*sival_ptr\s*=\s*buffer/]},
+  {t:'Queues the read only after the notification is set up',seq:[/sigev_notify_function\s*=/,/aio_read\s*\(\s*&\s*\w+\s*\)/]},
+  {t:'main ends with pthread_exit, so the process lives on until the worker has run',seq:[/aio_read\s*\(/,/pthread_exit\s*\(/]}],
+ model:'void worker( union sigval argument ) {\n  char* buffer = (char*) argument.sival_ptr;\n  printf( "Buffer contains: %s\\n", buffer );\n  free( buffer );\n}\n\nint main( int argc, char** argv ) {\n  /* cb is declared and zeroed, fd is open, buffer is allocated */\n  cb.aio_fildes = fd;\n  cb.aio_offset = 0;\n  cb.aio_buf = buffer;\n  cb.aio_nbytes = MAX_SIZE;\n  cb.aio_sigevent.sigev_notify = SIGEV_THREAD;\n  cb.aio_sigevent.sigev_notify_function = worker;\n  cb.aio_sigevent.sigev_value.sival_ptr = buffer;\n  aio_read( &cb );\n\n  pthread_exit( NULL );\n}'},
+];
+function grade(task,code){
+  /* drop comments but leave string literals alone: "https://..." is not a comment */
+  const c=code.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,m=>m[0]=='/'?' ':m).replace(/\s+/g,' '),cnt=re=>(c.match(new RegExp(re.source,'g'))||[]).length;
+  return task.items.map(it=>{let ok=true;
+    if(it.all)ok=ok&&it.all.every(re=>re.test(c));
+    if(it.seq){let at=0;for(const re of it.seq){const m=new RegExp(re.source,'g');m.lastIndex=at;const r=m.exec(c);if(!r){ok=false;break}at=r.index+r[0].length}}
+    if(it.n)ok=ok&&cnt(it.n[0])>=it.n[1];
+    if(it.max)ok=ok&&cnt(it.max[0])<=it.max[1];
+    if(it.not)ok=ok&&!it.not.test(c);
+    return{t:it.t,ok}});
+}
+
 
 /* ============================================================
    UI
@@ -1517,6 +2003,53 @@ mountSim($('#g-rdv'),CORE.G['g-rdv']);mountSim($('#g-bar'),CORE.G['g-bar']);moun
 mountSim($('#g-pq'),CORE.G['g-pq']);mountSim($('#g-phil'),CORE.G['g-phil']);mountBank($('#g-bank'),CORE.BANK);mountByz($('#g-byz'));
 mountSim($('#g-curl'),CORE.G['g-curl']);mountSim($('#g-aio'),CORE.G['g-aio'],1);
 
+
+/* ---------- write it yourself ---------- */
+const LANG='<ul><li>One statement per line. Semicolons and line numbers are optional.</li><li><code>wait( s )</code> and <code>post( s )</code>. <code>sem_wait( &amp;s )</code>, <code>sem_post( &amp;s )</code> and <code>pthread_mutex_lock</code> / <code>unlock</code> mean the same thing here.</li><li>Shared variables: <code>count++</code>, <code>count--</code>, <code>x = x + 1</code>, <code>x = 0</code>. Reading and then writing a shared variable takes two steps, so another thread can run in between.</li><li><code>if count == n</code> … <code>end if</code> as in the notes, or C style with braces. <code>else</code> works too.</li><li><code>while ( … ) { }</code>, <code>for i from 1 to n</code> … <code>end for</code>, or a C <code>for</code>.</li><li>Every semaphore and shared variable needs an initial value in the declarations box. A name you wait or post on is a semaphore; anything else is an integer.</li><li>Keep the lines that are in the box when you start. They are what the checker watches.</li><li>Not available: reading the value of a semaphore, <code>trylock</code>, and functions of your own.</li></ul>';
+const GIVEN={tas:'int busy = 0;',mux:'n = 2',bar:'n = 3',rbar:'n = 3',pq:'a = 1, b = 1',phil:'chopstick[0] to chopstick[4], each 1; i is this philosopher\'s number'};
+let passed={};
+function countWrite(st){const all=CORE.PROBS.concat(RUBS).filter(x=>x.st==st),c=$('#wc-'+st);if(c)c.textContent=`${all.filter(x=>passed[x.id]).length} of ${all.length} passed`}
+function box(label,val,rows,ph,full){const w=el('label','wbox'+(full?' full':''));w.appendChild(el('span',null,label));const t=el('textarea');t.value=val;t.rows=rows;t.spellcheck=false;t.setAttribute('autocapitalize','off');t.setAttribute('autocomplete','off');t.setAttribute('autocorrect','off');if(ph)t.placeholder=ph;w.appendChild(t);return{w,t,val}}
+function shell(kind,x,buttons){const card=el('div','wr');
+  card.innerHTML=`<div class="qh"><span>${kind}</span><span class="res"></span></div><h4>${x.title}</h4><div class="read">${x.prompt}</div><div class="wgrid"></div><div class="row"><button class="go run">${buttons}</button><button class="ghost ans">Show a model answer</button><button class="ghost rst">Start over</button></div><div class="extra"></div><div class="model" hidden></div><div class="wout" aria-live="polite"></div>`;
+  return card}
+function mark(card,x,ok){if(ok)passed[x.id]=true;card.classList.toggle('right',ok);$('.res',card).textContent=ok?'Passed':'Not yet';countWrite(x.st)}
+function simCard(p){
+  const card=shell('Write it · run in every interleaving',p,'Run the checker'),grid=$('.wgrid',card),out=$('.wout',card),model=$('.model',card),run=$('.run',card);
+  if(GIVEN[p.id])$('.read',card).insertAdjacentHTML('beforeend',`<p class="small"><b>Already declared:</b> <code>${esc(GIVEN[p.id])}</code></p>`);
+  const decl=p.noDecl?null:box('Shared declarations, with initial values','',3,'one per line, for example\nname = 0',p.roles.length>1);
+  if(decl)grid.appendChild(decl.w);
+  const roles=p.roles.map(r=>{const b=box(r.name,r.code,Math.max(9,p.model[0].code[0].split('\n').length+3));grid.appendChild(b.w);return b});
+  $('.extra',card).innerHTML=`<details class="lang"><summary>What can I write?</summary>${LANG}</details>`;
+  model.innerHTML=p.model.map(m=>(m.label?`<h5>${esc(m.label)}</h5>`:'')+'<pre>'+esc((m.decl?'// declarations\n'+m.decl+'\n\n':'')+m.code.map((c,i)=>'// '+p.roles[i].name+'\n'+c).join('\n\n'))+'</pre>').join('');
+  function show(r){
+    let h=`<div class="banner ${r.k=='ok'?'ok':r.k=='bad'?'bad':'info'}">${esc(r.k=='err'?'Can\'t run it yet. '+r.m:r.m)}</div>`;
+    if(r.trace&&r.trace.length){h+='<div class="trace" role="list" aria-label="The schedule that breaks it">';
+      r.trace.forEach((l,i)=>{h+=`<div role="listitem"><span>${i+1}</span>${esc(l)}</div>`;if(r.cut==i+1&&r.cut<r.trace.length)h+='<div class="cut" role="listitem">From here on it can\'t be saved, whatever the scheduler does</div>'});
+      h+='</div>'+(r.state?`<p class="cap">At the end: ${esc(r.state)}</p>`:'')}
+    out.innerHTML=h;mark(card,p,r.k=='ok')}
+  run.onclick=()=>{run.disabled=true;out.innerHTML='<div class="banner info">Checking…</div>';
+    const c=CORE.checker(p,decl?decl.t.value:'',roles.map(r=>r.t.value));
+    (function go(){if(!c.run(30)){out.firstChild.textContent=`Checking… ${c.count().toLocaleString('en-US')} states so far`;setTimeout(go,0);return}run.disabled=false;show(c.result())})()};
+  $('.ans',card).onclick=e=>{model.hidden=!model.hidden;e.target.textContent=model.hidden?'Show a model answer':'Hide the model answer'};
+  $('.rst',card).onclick=()=>{if(decl)decl.t.value='';roles.forEach(r=>r.t.value=r.val);out.innerHTML='';$('.res',card).textContent='';card.classList.remove('right')};
+  return card}
+function rubCard(x){
+  const card=shell('Write it · C, compared with a marking list',x,'Check against the marking list'),out=$('.wout',card),model=$('.model',card);
+  const b=box('Your code',x.start,x.rows||16,'',true);$('.wgrid',card).appendChild(b.w);
+  $('.extra',card).innerHTML='<p class="cap">This page can\'t compile or run C. The check looks for the required pieces and their order by pattern matching, so it can miss logic errors and it can be fooled. Compare your code with the model answer afterwards.</p>';
+  model.innerHTML='<pre>'+esc(x.model)+'</pre>';
+  $('.run',card).onclick=()=>{
+    if(b.t.value.replace(/\s/g,'')==x.start.replace(/\s/g,'')){out.innerHTML='<div class="banner info">Write your answer first.</div>';return}
+    const g=grade(x,b.t.value),n=g.filter(i=>i.ok).length;
+    out.innerHTML=`<div class="banner ${n==g.length?'ok':'info'}">${n==g.length?`All ${n} items on the marking list were found.`:`${n} of ${g.length} items on the marking list were found.`}</div><ul class="rub">${g.map(i=>`<li class="${i.ok?'ok':''}"><b>${i.ok?'Found':'Missing'}</b> ${esc(i.t)}</li>`).join('')}</ul>`;
+    mark(card,x,n==g.length)};
+  $('.ans',card).onclick=e=>{model.hidden=!model.hidden;e.target.textContent=model.hidden?'Show a model answer':'Hide the model answer'};
+  $('.rst',card).onclick=()=>{b.t.value=x.start;out.innerHTML='';$('.res',card).textContent='';card.classList.remove('right')};
+  return card}
+function drawWrite(){STN.forEach(st=>{const b=$('#wr-'+st);if(!b)return;b.innerHTML='';
+  CORE.PROBS.filter(p=>p.st==st).forEach(p=>b.appendChild(simCard(p)));RUBS.filter(r=>r.st==st).forEach(r=>b.appendChild(rubCard(r)));countWrite(st)})}
+
 /* ---------- scoring ---------- */
 const STN=['l12','l13','l14','dl','byz','curl','aio'];
 let marks={};                       /* key -> {st, got, max} once answered */
@@ -1583,7 +2116,7 @@ function drawFB(){
       box.appendChild(card)})});
 }
 $('#resetall').onclick=()=>{marks={};drawMCQ();drawFB();tally();$('#l12').scrollIntoView()};
-drawMCQ();drawFB();tally();
+drawMCQ();drawFB();drawWrite();tally();
 }
 </script>
 </body>
