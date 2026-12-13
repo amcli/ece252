@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cURL in ECE 252</title>
+<meta name="claude:search" content="An interactive study guide to libcurl as taught in ECE 252: the easy interface, write, read and header callbacks, error checking, and the multi interface. It has a step-through transfer simulator, a concurrency chart, annotated code walkthroughs, a bug hunt, ordering and fill-in exercises, coding questions with rubrics and a concept quiz. Styled like a survey map with magenta routes on a pale sea.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3ecee);--mut:light-dark(#4b5c66,#9db1b9);
+--sea:light-dark(#bfe3ee,#12313d);--sea2:light-dark(#a9d6e4,#173b49);--pan:light-dark(#f1f1e3,#11252e);
+--line:light-dark(#d8d7c4,#244350);--mag:light-dark(#d6127e,#ff5ea8);--brn:light-dark(#a8551b,#e39a5c);
+--code:light-dark(#efefe0,#091820);--good:light-dark(#0b5f87,#6cc4ea);--bad:light-dark(#b3261e,#ff7b72);
+--magbg:light-dark(#fbe3ef,#3a1529)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Overpass,system-ui,sans-serif;font-weight:800;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px;line-height:1.2}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--mag)}
+code,pre,.mono{font-family:"Overpass Mono",ui-monospace,monospace}
+code{font-size:.92em;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.sea{background:var(--sea)}
+.pan{background:var(--pan)}
+.lede{font-size:18px;color:var(--mut)}
+.small{font-size:14px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+button.pri{background:var(--mag);border-color:var(--mag);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.cl:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+select,input[type=number]{min-height:44px;font-size:16px;padding:6px 10px;border-radius:8px;border:2px solid var(--line);background:var(--bg)}
+input[type=range]{width:100%;accent-color:var(--mag);min-height:32px}
+label{font-weight:600;font-size:15px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ctl>div{display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover{border-color:var(--mag);color:var(--mag)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:10}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:800;border-bottom:2px solid var(--ink);padding:8px}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.tag.y{border-color:var(--mag);color:var(--mag)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+/* code */
+.cb{background:var(--code);border-radius:10px;border:1px solid var(--line);position:relative;margin:0 0 16px}
+.cb pre{margin:0;padding:14px 0;font-size:14px;line-height:1.6}
+.cl{display:block;padding:0 14px 0 0;white-space:pre}
+.cl .n{display:inline-block;width:3.2em;text-align:right;padding-right:1em;color:var(--mut);user-select:none}
+.cl.ann{cursor:pointer}.cl.ann .n{color:var(--mag);font-weight:700}
+.cl.on{background:var(--magbg)}
+.cl.flag{background:light-dark(#fff1cc,#3b2f0d)}
+.cl.hitR{background:light-dark(#d7eefa,#0e3346)}.cl.miss{background:light-dark(#ffe0dc,#3d1612)}
+.cb .copy{position:absolute;top:8px;right:8px;min-height:36px;padding:4px 12px;font-size:14px;background:var(--bg);border-width:1px}
+.c-cm{color:var(--mut);font-style:italic}.c-st{color:var(--brn)}.c-fn{color:var(--mag);font-weight:600}.c-k2{color:var(--good)}.c-kw{font-weight:700}
+.note{border-left:4px solid var(--mag);padding:10px 14px;background:var(--pan);border-radius:0 8px 8px 0;margin:0 0 16px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.legend{background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:20px}
+.legend dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px}
+.legend dt{font-weight:800}.legend dd{margin:0}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px}
+.sim{background:var(--sea2);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+#simsvg{width:100%;height:230px;display:block}
+.status{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:14px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--bg);border:2px solid var(--ink)}
+.chip.m{border-color:var(--mag);color:var(--mag)}.chip.b{border-color:var(--bad);color:var(--bad)}.chip.g{border-color:var(--good);color:var(--good)}
+.buf{height:34px;background:var(--bg);border:2px solid var(--ink);border-radius:8px;position:relative;overflow:hidden}
+.buf .seg{position:absolute;top:0;bottom:0;border-right:2px solid var(--sea2)}
+.buf .cap{position:absolute;top:-2px;bottom:-2px;border-right:3px dashed var(--brn)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.nums div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.nums b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.nums span{font-size:13px;color:var(--mut)}
+@media(max-width:520px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.log{background:var(--bg);border-radius:8px;padding:10px 12px 10px 36px;margin:0;max-height:190px;overflow:auto;font-size:14px}
+.log li{margin-bottom:4px}.log li:last-child{color:var(--mag);font-weight:700}
+.log li.e{color:var(--bad)}
+/* timeline */
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0;border-top:3px solid var(--mag);margin-top:28px}
+.tl div{padding:16px 14px 0 0;position:relative}
+.tl div::before{content:"";position:absolute;top:-10px;left:0;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--mag)}
+.tl b{display:block;font-size:17px;margin-bottom:4px}
+.tl p{font-size:14px;color:var(--mut);margin:0}
+.bars .r{display:grid;grid-template-columns:4.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin-bottom:8px;font-size:15px}
+.bars .t{height:26px;background:var(--pan);border-radius:6px;overflow:hidden}
+.bars .f{height:100%;background:var(--mag);border-radius:6px}
+.big{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1;color:var(--mag)}
+/* steps */
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.steps li{display:flex;gap:12px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:6px 12px}
+.steps li.off{border-style:dashed;opacity:.65}
+.steps input{width:22px;height:22px;accent-color:var(--mag);flex:none}
+.steps label{font-weight:400;font-family:"Overpass Mono",monospace;font-size:14px;flex:1;cursor:pointer;padding:8px 0}
+.out{background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:16px}
+.out ul{margin:0;padding-left:20px}.out li{margin-bottom:8px}
+/* read demo */
+.rd{display:flex;height:30px;border-radius:6px;overflow:hidden;border:2px solid var(--ink);margin-bottom:12px}
+.rd span{height:100%;border-right:2px solid var(--bg)}
+/* gantt */
+.gantt{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+.gr{display:grid;grid-template-columns:3em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.gt{position:relative;height:16px;background:var(--pan);border-radius:3px}
+.gb{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--mag)}
+.gb.s{background:var(--brn)}
+.tot{display:flex;flex-wrap:wrap;gap:24px;margin:8px 0 18px}
+.tot div b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+#kchart{width:100%;height:220px;display:block}
+/* multi stepper */
+.hs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.hs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.h{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:13px}
+.h b{display:block;font-size:14px;overflow-wrap:anywhere}
+.h.run{border-color:var(--mag)}.h.q{border-color:var(--good)}.h.gone{opacity:.45;border-style:dashed}
+.h .st{font-weight:700}
+.ctr{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.ctr div{background:var(--bg);border-radius:8px;padding:6px 12px;font-size:14px}
+.ctr b{font-size:20px;font-weight:800;margin-left:6px}
+.term{background:#0b1418;color:#d7e3e6;border-radius:8px;padding:10px 12px;font:13px/1.5 "Overpass Mono",monospace;min-height:64px;white-space:pre-wrap}
+.narr{min-height:3.2em;font-weight:600}
+/* practice */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.card{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.ord{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:6px}
+.ord li{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg);font:14px "Overpass Mono",monospace}
+.ord li span{flex:1;overflow-wrap:anywhere}
+.ord li button{min-height:40px;min-width:40px;padding:0;border-width:1px;font-family:Overpass,sans-serif}
+.ord li.r{border-color:var(--good)}.ord li.w{border-color:var(--bad)}
+.blank{font:14px "Overpass Mono",monospace;min-height:36px;padding:2px 6px;border-radius:6px;border:2px solid var(--mag);background:var(--bg)}
+.blank.r{border-color:var(--good)}.blank.w{border-color:var(--bad)}
+.fill pre{font-size:14px;line-height:2.2;margin:0;padding:14px;background:var(--code);border-radius:10px}
+textarea{width:100%;min-height:220px;font:14px/1.5 "Overpass Mono",monospace;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--code)}
+.rub label{display:flex;gap:10px;align-items:flex-start;font-weight:400;padding:6px 0}
+.rub input{width:20px;height:20px;accent-color:var(--mag);flex:none;margin-top:2px}
+details{margin-bottom:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.q{border-bottom:1px solid var(--line);padding:18px 0}
+.q h3{font-size:17px;font-weight:700;line-height:1.4}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts label{display:flex;gap:10px;align-items:flex-start;font-weight:400;border:2px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
+.opts input{accent-color:var(--mag);width:20px;height:20px;flex:none;margin-top:1px}
+.opts label.r{border-color:var(--good)}.opts label.w{border-color:var(--bad)}
+.why{margin-top:8px;font-size:15px}
+.score{font-size:28px;font-weight:800}
+footer{font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band sea" id="lab">
+ <div class="wrap hero">
+  <div class="legend">
+   <h1>cURL in ECE 252</h1>
+   <p>Every cURL idea the course tests, from one blocking download to a hundred overlapping ones. Run the transfer on the right one step at a time and watch who calls whom.</p>
+   <dl>
+    <dt><span class="sw" style="background:var(--mag)"></span></dt><dd>Data travelling from the server</dd>
+    <dt><span class="sw" style="background:var(--brn)"></span></dt><dd><code>recv_buf.max_size</code>: buffer capacity</dd>
+    <dt>main()</dt><dd>Your thread, blocked inside <code>curl_easy_perform</code></dd>
+    <dt>write_cb()</dt><dd>Your function, called by libcurl once per chunk</dd>
+   </dl>
+   <p class="small" style="margin:14px 0 0">The chunk sizes and timings are simulated. The rules they follow are libcurl's: at most 16 KB per callback, and abort if your return value is wrong.</p>
+  </div>
+  <div class="sim">
+   <div class="ctl">
+    <div><label for="s-size">Response size: <span id="s-sizev"></span></label><input id="s-size" type="range" min="4" max="400" step="4" value="120"></div>
+    <div><label for="s-buf">Starting buffer</label><select id="s-buf"><option value="16384">16 KB</option><option value="65536" selected>64 KB</option><option value="1048576">1 MB (Lab 2)</option></select></div>
+    <div><label for="s-srv">Server</label><select id="s-srv"><option value="200">200 OK</option><option value="404">404 Not Found</option><option value="down">Server down</option></select></div>
+    <div><label for="s-ret">write_cb returns</label><select id="s-ret"><option value="ok">realsize (correct)</option><option value="zero">0</option><option value="less">realsize - 1</option></select></div>
+   </div>
+   <div class="row"><label style="font-weight:400;display:flex;gap:8px;align-items:center;min-height:44px"><input id="s-shm" type="checkbox" style="width:20px;height:20px;accent-color:var(--mag)"> Lab 3 mode: buffer lives in shared memory, fixed size, no realloc</label></div>
+   <svg id="simsvg" role="img" aria-label="Your process, containing main and write_cb and libcurl, connected by a route to the server"></svg>
+   <div class="status" id="s-chips"></div>
+   <div>
+    <div class="row" style="justify-content:space-between;font-size:14px;margin-bottom:4px"><span><b>recv_buf</b>: <span id="s-bufv"></span></span><span class="small">grows by max(32 KB, realsize + 1)</span></div>
+    <div class="buf" id="s-bar"></div>
+   </div>
+   <div class="nums">
+    <div><b id="n-calls">0</b><span>write_cb calls</span></div>
+    <div><b id="n-bytes">0</b><span>bytes copied</span></div>
+    <div><b id="n-re">0</b><span>reallocs</span></div>
+    <div><b id="n-res">—</b><span>perform returned</span></div>
+   </div>
+   <ol class="log" id="s-log" aria-live="polite"></ol>
+   <div class="row"><button class="pri" id="s-play">Play</button><button id="s-step">Step</button><button id="s-reset">Reset</button></div>
+  </div>
+ </div>
+</section>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#where">Where it shows up</a><a href="#life">Easy lifecycle</a><a href="#cbs">Callbacks</a><a href="#errs">Two kinds of failure</a><a href="#opts">Options</a><a href="#multi">Multi interface</a><a href="#conc">Concurrency</a><a href="#sel">With select()</a><a href="#walk">Walkthroughs</a><a href="#prac">Practice</a><a href="#quiz">Concept test</a>
+</nav>
+
+<section class="band" id="where">
+ <div class="wrap">
+  <h2>cURL runs through four labs and two finals</h2>
+  <div class="grid2">
+   <div>
+    <p>You meet the easy interface in L08, use it in Labs 2 to 4, then switch to the multi interface in L27 and Lab 5. On the finals it shows up as one big question: write it (S19) or review it (F24).</p>
+    <div class="tl" id="tl"></div>
+    <p class="small" style="margin-top:14px">What Labs 4 and 5 do is read from their starter code (<code>curl_xml</code>, <code>curl_multi</code>).</p>
+   </div>
+   <div>
+    <h3>Share of each final's marks on cURL</h3>
+    <div class="bars" id="exbars"></div>
+    <p class="small">S22's 20-mark HTTP question used a custom <code>httpRequest()</code> library with <code>poll()</code>, not cURL. Across the four finals, cURL is 35 of 440 marks.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band pan" id="life">
+ <div class="wrap grid2">
+  <div>
+   <h2>The easy interface is nine calls in a fixed order</h2>
+   <p>Untick a step to see what breaks. Each consequence below is something that costs marks or debugging time.</p>
+   <ol class="steps" id="steps"></ol>
+  </div>
+  <div>
+   <div class="out" id="lifeout" aria-live="polite"></div>
+   <h3 style="margin-top:24px">The minimal program from L08</h3>
+   <div id="code-min"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="cbs">
+ <div class="wrap">
+  <h2>Callbacks: libcurl calls you, as many times as it needs</h2>
+  <p>A callback is a function you hand to libcurl with <code>setopt</code>. libcurl calls it during <code>curl_easy_perform</code>, once per piece of data, with the <code>void*</code> you registered as its last argument.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Callback</th><th>Direction</th><th>Register with</th><th>You must return</th><th>Used in</th></tr></thead>
+   <tbody>
+    <tr><td><code>size_t write_cb(char *ptr, size_t size, size_t nmemb, void *userdata)</code></td><td>Server to you (download, GET)</td><td><code>CURLOPT_WRITEFUNCTION</code> + <code>CURLOPT_WRITEDATA</code></td><td><code>size * nmemb</code>, all bytes handled. Anything else aborts with <code>CURLE_WRITE_ERROR</code>.</td><td>L08, Labs 2–5, S19, F24</td></tr>
+    <tr><td><code>size_t read_cb(char *buffer, size_t size, size_t nitems, void *inputdata)</code></td><td>You to server (upload, POST)</td><td><code>CURLOPT_READFUNCTION</code> + <code>CURLOPT_READDATA</code></td><td>Bytes you put in <code>buffer</code>, at most <code>size * nitems</code>. <code>0</code> means end of upload.</td><td>L08, S19</td></tr>
+    <tr><td><code>size_t header_cb(char *ptr, size_t size, size_t nmemb, void *userdata)</code></td><td>Server to you, one header line per call</td><td><code>CURLOPT_HEADERFUNCTION</code> + <code>CURLOPT_HEADERDATA</code></td><td><code>size * nmemb</code></td><td>Labs 2–4 (<code>X-Ece252-Fragment</code>)</td></tr>
+   </tbody>
+  </table></div>
+  <div class="grid2" style="margin-top:28px">
+   <div>
+    <h3>Write callback rules</h3>
+    <ul>
+     <li><code>size</code> is always 1, but multiply anyway: bytes = <code>size * nmemb</code>.</li>
+     <li>The data is <b>not null-terminated</b>. Never call <code>strlen</code> or <code>printf("%s")</code> on <code>ptr</code>.</li>
+     <li><code>ptr</code> is libcurl's buffer and is reused after you return. Copy what you need out of it.</li>
+     <li>Copy to <code>buf + size_so_far</code>, not to <code>buf</code>. Otherwise each chunk overwrites the last (F24 Q6.1).</li>
+     <li>Each call brings at most 16 KB (<code>CURL_MAX_WRITE_SIZE</code>), so a 300 KB image takes at least 19 calls.</li>
+     <li>If you never set a write function, libcurl writes the body to <code>stdout</code>.</li>
+    </ul>
+    <div id="code-wcb"></div>
+   </div>
+   <div>
+    <h3>Read callback: watch an upload drain</h3>
+    <p>libcurl gives you <code>size * nitems</code> bytes of room per call. You copy up to that much, advance your pointer, and return the count. Once there's nothing left you return 0, and the upload ends.</p>
+    <div class="ctl" style="margin-bottom:12px">
+     <div><label for="r-len">POST body: <span id="r-lenv"></span> bytes</label><input id="r-len" type="range" min="10" max="5000" step="10" value="2300"></div>
+     <div><label for="r-room">Room per call: <span id="r-roomv"></span> bytes</label><input id="r-room" type="range" min="256" max="4096" step="256" value="1024"></div>
+    </div>
+    <div class="rd" id="r-bar" aria-hidden="true"></div>
+    <div class="scroll"><table id="r-tab"><thead><tr><th>Call</th><th>Room</th><th>Copied</th><th>Left</th><th>Returns</th></tr></thead><tbody></tbody></table></div>
+    <div id="code-rcb" style="margin-top:16px"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band pan" id="errs">
+ <div class="wrap">
+  <h2>A 404 is a successful transfer: check two codes</h2>
+  <p><code>curl_easy_perform</code> reports whether the transfer worked. Whether the server liked your request is a separate number, read with <code>curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &amp;code)</code> into a <b><code>long</code></b>. S19 Q1 gave 4 of its 20 marks for checking both, plus freeing the token and returning NULL when either check fails.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>What happened</th><th>perform returns</th><th>RESPONSE_CODE</th><th>Your code should</th></tr></thead>
+   <tbody id="errtab"></tbody>
+  </table></div>
+  <div class="note" style="margin-top:18px">Pass a <code>long*</code> to <code>CURLINFO_RESPONSE_CODE</code>. The Lab 5 starter declares <code>int http_status_code</code> and passes <code>&amp;http_status_code</code>. On 64-bit Linux libcurl then writes 8 bytes into a 4-byte variable. L27's version of the same example uses <code>long</code>, which is correct.</div>
+ </div>
+</section>
+
+<section class="band" id="opts">
+ <div class="wrap">
+  <h2>The options you actually need</h2>
+  <p>libcurl has about 200 options. These are the ones the course uses. <span class="tag y">sheet</span> means the option is on the course reference sheet (<code>lectures/referencesheet</code>). The finals say an API reference is provided, which is probably this one.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Option / info</th><th>Meaning</th><th>Parameter</th><th>Where</th></tr></thead>
+   <tbody id="opttab"></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band sea" id="multi">
+ <div class="wrap">
+  <h2>The multi interface: start everything, then wait for news</h2>
+  <p><code>curl_easy_perform</code> blocks until one transfer ends. A multi handle (<code>CURLM*</code>) holds many easy handles. <code>curl_multi_perform</code> moves all of them forward as far as it can without blocking, then returns with <code>still_running</code> set. Step through L27's loop with four made-up requests.</p>
+  <div class="grid2">
+   <div>
+    <div id="code-multi"></div>
+   </div>
+   <div>
+    <div class="hs" id="m-hs"></div>
+    <div class="ctr"><div>clock<b id="m-t">0 ms</b></div><div>still_running<b id="m-sr">—</b></div><div>msgs_left<b id="m-ml">—</b></div></div>
+    <p class="narr" id="m-narr" aria-live="polite"></p>
+    <div class="term" id="m-term" aria-label="Program output"></div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="m-step">Step</button><button id="m-play">Play</button><button id="m-reset">Reset</button></div>
+    <p class="small" style="margin-top:12px">Simplified: a real <code>curl_multi_wait</code> also wakes for each chunk of data, not only when a transfer finishes. Hosts and timings are examples. <code>.invalid</code> names never resolve.</p>
+   </div>
+  </div>
+  <h3 style="margin-top:28px">Easy vs multi</h3>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th></th><th>Easy</th><th>Multi</th></tr></thead>
+   <tbody>
+    <tr><td>Handle</td><td><code>CURL*</code> from <code>curl_easy_init</code></td><td><code>CURLM*</code> from <code>curl_multi_init</code>, holding many <code>CURL*</code></td></tr>
+    <tr><td>Run</td><td><code>curl_easy_perform</code> blocks until done</td><td><code>curl_multi_perform</code> returns at once and sets <code>still_running</code>. Call it again and again.</td></tr>
+    <tr><td>Wait</td><td>Built into perform</td><td><code>curl_multi_wait(cm, NULL, 0, timeout_ms, &amp;numfds)</code></td></tr>
+    <tr><td>Result</td><td>perform's <code>CURLcode</code></td><td><code>curl_multi_info_read</code>: <code>msg-&gt;msg == CURLMSG_DONE</code>, then <code>msg-&gt;data.result</code></td></tr>
+    <tr><td>Which request?</td><td>You already know</td><td><code>msg-&gt;easy_handle</code>, plus <code>CURLINFO_PRIVATE</code> for your own pointer</td></tr>
+    <tr><td>Cleanup</td><td><code>curl_easy_cleanup</code></td><td><code>curl_multi_remove_handle</code> then <code>curl_easy_cleanup</code> per handle, then <code>curl_multi_cleanup</code></td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" id="conc">
+ <div class="wrap">
+  <h2>Overlap is the whole point: time with K transfers in flight</h2>
+  <p>Lab 5's pattern: keep at most K handles in the multi handle, and add the next URL each time one finishes. With the easy interface the total is the <b>sum</b> of the latencies. With everything in flight it's the <b>longest</b> one.</p>
+  <div class="ctl" style="margin-bottom:18px">
+   <div><label for="g-n">URLs: <span id="g-nv"></span></label><input id="g-n" type="range" min="2" max="16" value="10"></div>
+   <div><label for="g-k">Max in flight (K): <span id="g-kv"></span></label><input id="g-k" type="range" min="1" max="10" value="3"></div>
+   <div style="flex:0 0 auto"><button id="g-new">New latencies</button></div>
+  </div>
+  <div class="tot" id="g-tot"></div>
+  <div class="grid2">
+   <div><h3>Easy: one after another</h3><div class="gantt" id="g-seq"></div></div>
+   <div><h3 id="g-mt">Multi</h3><div class="gantt" id="g-mul"></div></div>
+  </div>
+  <h3 style="margin-top:24px">Total time as K grows</h3>
+  <svg id="kchart" role="img" aria-label="Line chart of total time against the number of transfers in flight"></svg>
+  <p class="small">Simulated latencies of 150 to 900 ms each. The model assumes a transfer takes as long whether it runs alone or with others. Real servers and bandwidth limits make big K help less.</p>
+ </div>
+</section>
+
+<section class="band pan" id="sel">
+ <div class="wrap grid2">
+  <div>
+   <h2>cURL with select(): possible, not recommended</h2>
+   <p>L27 calls this "I enjoy pain". <code>curl_multi_fdset</code> fills your <code>fd_set</code>s and <code>maxfd</code>. <code>curl_multi_timeout</code> gives a <code>long</code> in milliseconds that you convert to a <code>struct timeval</code> yourself. Call <code>curl_multi_perform</code> before <code>select</code>, or there are no transfers to wait for. Rebuild the sets every loop. cURL has no <code>poll()</code> interface: use <code>curl_multi_wait</code>.</p>
+   <div id="code-sel"></div>
+  </div>
+  <div>
+   <h3>Timeout converter</h3>
+   <div class="ctl"><div><label for="t-ms">curl_multi_timeout gave (ms)</label><input id="t-ms" type="number" value="2500" step="1"></div></div>
+   <div id="t-out" style="margin-top:14px"></div>
+   <p class="small">-1 means libcurl has no timeout set. The lecture then uses 980 ms. With <code>maxfd</code> from <code>curl_multi_fdset</code>, <code>select</code>'s first argument is <code>maxfd + 1</code>.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="walk">
+ <div class="wrap">
+  <h2>Code walkthroughs</h2>
+  <p>Click a highlighted line number for what it does and how many marks it was worth.</p>
+  <div class="tabs" role="tablist" id="w-tabs"></div>
+  <div class="grid2">
+   <div id="w-code"></div>
+   <div><div class="out" id="w-note" aria-live="polite"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sea" id="prac">
+ <div class="wrap">
+  <h2>Practice</h2>
+  <p>The first three are checked for you. For the coding questions, write on paper or in the box (it's saved in this browser), then mark yourself with the rubric.</p>
+
+  <div class="card">
+   <h3>1. Bug hunt: F24 Q6.1 (15 marks)</h3>
+   <p>This cURL multi program has errors. Click every line you think is wrong, then check. The official key has five. There are a couple more real bugs the key doesn't count, and one of the key's explanations is wrong.</p>
+   <div id="bug-code"></div>
+   <div class="row"><button class="pri" id="bug-check">Check my flags</button><button id="bug-clear">Clear</button></div>
+   <div id="bug-out" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+   <h3>2. Put the calls in order</h3>
+   <div class="tabs" id="o-tabs"></div>
+   <ol class="ord" id="o-list"></ol>
+   <div class="row"><button class="pri" id="o-check">Check order</button><button id="o-shuf">Shuffle</button></div>
+   <p id="o-out" style="margin-top:12px"></p>
+  </div>
+
+  <div class="card fill">
+   <h3>3. Fill in the multi loop</h3>
+   <div class="scroll"><pre id="fill"></pre></div>
+   <div class="row" style="margin-top:12px"><button class="pri" id="f-check">Check blanks</button><button id="f-reset">Reset</button></div>
+   <p id="f-out" style="margin-top:12px"></p>
+  </div>
+
+  <div class="card">
+   <h3>4. Write it yourself</h3>
+   <div class="tabs" id="w2-tabs"></div>
+   <div id="wq"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="quiz">
+ <div class="wrap">
+  <h2>Concept test</h2>
+  <div class="row" style="justify-content:space-between"><p class="score" id="qz-score" style="margin:0"></p><button id="qz-reset">Start over</button></div>
+  <div id="qz"></div>
+ </div>
+</section>
+
+<footer class="band pan">
+ <div class="wrap">
+  <p>Built from <code>lectures/L08.tex</code>, <code>lectures/L27.tex</code>, <code>lectures/code-examples/curl.c</code>, the reference sheet, the Lab 2–5 starter code, and the S19 and F24 finals with their solutions. Limits such as the 16 KB chunk size and the error codes are libcurl's documented defaults.</p>
+ </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const kb=b=>b>=1048576?(b/1048576).toFixed(b%1048576?1:0)+' MB':b>=1024?(b/1024).toFixed(b%1024?1:0)+' KB':b+' B';
+const safe=(name,fn)=>{try{fn()}catch(e){console.error(name,e)}};
+const store={get(k,d){try{const v=localStorage.getItem('curlguide.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('curlguide.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- tiny C highlighter ---------- */
+const RE=/(\/\*.*?\*\/|\/\/[^\n]*)|("(?:\\.|[^"\\])*")|\b(curl_\w+)\b|\b(CURL\w*|LIO_\w+)\b|\b(int|char|void|size_t|long|const|struct|return|if|else|while|for|do|continue|break|typedef|NULL|sizeof|unsigned|bool)\b/g;
+function hl(line){let out='',i=0;line.replace(RE,(m,cm,st,fn,k2,kw,off)=>{out+=esc(line.slice(i,off));const c=cm?'c-cm':st?'c-st':fn?'c-fn':k2?'c-k2':'c-kw';out+=`<span class="${c}">${esc(m)}</span>`;i=off+m.length;return m});return out+esc(line.slice(i))}
+function codeBlock(host,src,opt={}){
+ const lines=src.replace(/^\n/,'').replace(/\s+$/,'').split('\n');
+ host.innerHTML=`<div class="cb"><button class="copy" type="button">Copy</button><pre>${lines.map((l,i)=>`<span class="cl${opt.ann&&opt.ann[i+1]?' ann':''}" data-n="${i+1}"${opt.click?' tabindex="0" role="button"':''}><span class="n">${i+1}</span>${hl(l)||' '}</span>`).join('')}</pre></div>`;
+ const b=host.querySelector('.copy');
+ b.addEventListener('click',()=>{if(!navigator.clipboard){b.textContent='Copy failed';return}navigator.clipboard.writeText(lines.join('\n')).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{b.textContent='Copy failed'})});
+ if(opt.click){host.querySelectorAll('.cl').forEach(el=>{const go=()=>opt.click(+el.dataset.n,el);el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
+ return host;
+}
+
+/* ---------- code sources ---------- */
+const C={};
+C.min=String.raw`
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main( int argc, char** argv ) {
+  CURL *curl;
+  CURLcode res;
+
+  curl_global_init( CURL_GLOBAL_DEFAULT );
+
+  curl = curl_easy_init();
+  if ( curl ) {
+    curl_easy_setopt( curl, CURLOPT_URL, "https://example.com/" );
+    res = curl_easy_perform( curl );
+    if ( res != CURLE_OK ) {
+      fprintf( stderr, "curl_easy_perform() failed: %s\n", curl_easy_strerror( res ) );
+    }
+    curl_easy_cleanup( curl );
+  }
+  curl_global_cleanup();
+  return 0;
+}`;
+C.wcb=String.raw`
+typedef struct recv_buf {
+  char *buf;        /* copy of the received data */
+  size_t size;      /* bytes of valid data in buf */
+  size_t max_size;  /* capacity of buf */
+} RECV_BUF;
+
+size_t write_cb( char *p_recv, size_t size, size_t nmemb, void *p_userdata ) {
+  size_t realsize = size * nmemb;
+  RECV_BUF *p = (RECV_BUF *) p_userdata;
+
+  if ( p->size + realsize + 1 > p->max_size ) {   /* +1 for a '\0' */
+    size_t new_size = p->max_size + max( BUF_INC, realsize + 1 );
+    char *q = realloc( p->buf, new_size );
+    if ( q == NULL ) {
+      return 0;                                    /* tells libcurl to abort */
+    }
+    p->buf = q;
+    p->max_size = new_size;
+  }
+  memcpy( p->buf + p->size, p_recv, realsize );   /* append, never overwrite */
+  p->size += realsize;
+  p->buf[p->size] = 0;
+  return realsize;
+}`;
+C.rcb=String.raw`
+struct upload { const char *readptr; size_t sizeleft; };
+
+size_t read_cb( char *dest, size_t size, size_t nitems, void *userp ) {
+  struct upload *u = (struct upload *) userp;
+  size_t room = size * nitems;
+  size_t n = u->sizeleft < room ? u->sizeleft : room;
+  memcpy( dest, u->readptr, n );
+  u->readptr += n;
+  u->sizeleft -= n;
+  return n;                        /* 0 once sizeleft hits 0: end of upload */
+}
+
+/* in main: */
+curl_easy_setopt( curl, CURLOPT_POST, 1L );
+curl_easy_setopt( curl, CURLOPT_READFUNCTION, read_cb );
+curl_easy_setopt( curl, CURLOPT_READDATA, &up );`;
+C.multi=String.raw`
+curl_multi_perform( cm, &still_running );
+do {
+  int numfds = 0;
+  curl_multi_wait( cm, NULL, 0, MAX_WAIT_MSECS, &numfds );
+  curl_multi_perform( cm, &still_running );
+} while ( still_running );
+
+while ( ( msg = curl_multi_info_read( cm, &msgs_left ) ) ) {
+  if ( msg->msg == CURLMSG_DONE ) {
+    eh = msg->easy_handle;
+    if ( msg->data.result != CURLE_OK ) {
+      fprintf( stderr, "CURL error code: %d\n", msg->data.result );
+      curl_multi_remove_handle( cm, eh );
+      curl_easy_cleanup( eh );
+      continue;
+    }
+    curl_easy_getinfo( eh, CURLINFO_RESPONSE_CODE, &http_status_code );
+    curl_easy_getinfo( eh, CURLINFO_PRIVATE, &szUrl );
+    printf( "%ld for %s\n", http_status_code, szUrl );
+    curl_multi_remove_handle( cm, eh );
+    curl_easy_cleanup( eh );
+  }
+}
+curl_multi_cleanup( cm );`;
+C.sel=String.raw`
+fd_set fdr, fdw, fde;
+int maxfd = -1;
+long timeo;
+struct timeval timeout;
+
+curl_multi_perform( cm, &still_running );    /* start transfers first */
+while ( still_running ) {
+  FD_ZERO( &fdr ); FD_ZERO( &fdw ); FD_ZERO( &fde );   /* every loop */
+  curl_multi_fdset( cm, &fdr, &fdw, &fde, &maxfd );
+  curl_multi_timeout( cm, &timeo );
+  if ( timeo < 0 ) { timeo = 980; }
+  timeout.tv_sec = timeo / 1000;
+  timeout.tv_usec = ( timeo % 1000 ) * 1000;
+  select( maxfd + 1, &fdr, &fdw, &fde, &timeout );
+  curl_multi_perform( cm, &still_running );
+}`;
+C.auth=String.raw`
+size_t read_cb( void *dest, size_t size, size_t nmemb, void *inputdata ) {
+  char* pw = (char*) inputdata;
+  int len = strlen( pw );
+  memcpy( dest, pw, len );
+  return len;
+}
+
+size_t write_cb( char *ptr, size_t size, size_t nmemb, void *userdata ) {
+  memcpy( userdata, ptr, nmemb );
+  return nmemb;
+}
+
+char *authenticate( char *username, char *password ) {
+  CURL *c = curl_easy_init();
+  char *url = malloc( strlen( BASE_URL ) + strlen( username ) + 1 );
+  char *token = malloc( TOKEN_LENGTH + 1 );
+  memset( token, 0, TOKEN_LENGTH + 1 );
+  sprintf( url, "%s%s", BASE_URL, username );
+
+  curl_easy_setopt( c, CURLOPT_URL, url );
+  curl_easy_setopt( c, CURLOPT_POST, 1L );
+  curl_easy_setopt( c, CURLOPT_WRITEFUNCTION, write_cb );
+  curl_easy_setopt( c, CURLOPT_WRITEDATA, token );
+  curl_easy_setopt( c, CURLOPT_READFUNCTION, read_cb );
+  curl_easy_setopt( c, CURLOPT_READDATA, password );
+
+  CURLcode ret = curl_easy_perform( c );
+  if ( ret != CURLE_OK || get_http_code( c ) != 200 ) {
+    free( token );
+    token = NULL;
+  }
+  curl_easy_cleanup( c );
+  free( url );
+  return token;
+}`;
+C.hdr=String.raw`
+#define ECE252_HEADER "X-Ece252-Fragment: "
+
+size_t header_cb( char *p_recv, size_t size, size_t nmemb, void *userdata ) {
+  size_t realsize = size * nmemb;
+  RECV_BUF *p = userdata;
+  if ( realsize > strlen( ECE252_HEADER ) &&
+       strncmp( p_recv, ECE252_HEADER, strlen( ECE252_HEADER ) ) == 0 ) {
+    p->seq = atoi( p_recv + strlen( ECE252_HEADER ) );   /* "2\r\n" -> 2 */
+  }
+  return realsize;
+}
+
+/* in main: */
+curl_easy_setopt( h, CURLOPT_HEADERFUNCTION, header_cb );
+curl_easy_setopt( h, CURLOPT_HEADERDATA, &recv_buf );`;
+C.f24=String.raw`
+size_t callback( char *d, size_t s, size_t n, void *p ) {
+  memcpy( p, d, s * n );
+  return s * n;
+}
+
+int main( int argc, char** argv ) {
+  int still_running = 0;
+  int msgs_left = 0;
+  int outputfd = open( "output.txt", O_APPEND );
+  char** buffers = malloc( (argc - 1) * sizeof( char* ) );
+
+  CURLM* cm = curl_multi_init( );
+  CURL *eh = curl_easy_init();
+
+  for ( int i = 1; i < argc; ++i ) {
+    buffers[i-1] = malloc( BUF_SIZE );
+    memset( buffers[i-1], 0, BUF_SIZE );
+    curl_easy_setopt( eh, CURLOPT_WRITEFUNCTION, callback );
+    curl_easy_setopt( eh, CURLOPT_WRITEDATA, buffers[i-1] );
+    curl_easy_setopt( eh, CURLOPT_PRIVATE, buffers[i-1] );
+    curl_easy_setopt( eh, CURLOPT_URL, argv[i] );
+    curl_multi_add_handle( cm, eh );
+  }
+
+  curl_multi_perform( cm, &still_running );
+
+  CURLMsg *msg = NULL;
+  while ( ( msg = curl_multi_info_read( cm, &msgs_left ) ) ) {
+    if ( msg->msg == CURLMSG_DONE ) {
+      eh = msg->easy_handle;
+
+      CURLcode return_code = msg->data.result;
+      if ( return_code != CURLE_OK ) {
+        fprintf( stderr, "Error %d.\n", msg->data.result );
+        curl_multi_remove_handle( cm, eh );
+        curl_easy_cleanup( eh );
+        continue;
+      }
+
+      char* b;
+      curl_easy_getinfo( eh, CURLINFO_PRIVATE, &b );
+      write( outputfd, b, BUF_SIZE );
+    }
+    curl_multi_remove_handle( cm, eh );
+  }
+
+  for (int i = 0; i < argc - 1; i++) {
+    free( buffers[i] );
+  }
+  free( buffers );
+  curl_multi_cleanup( cm );
+  curl_global_cleanup( );
+  return 0;
+}`;
+
+/* ---------- hero simulator ---------- */
+safe('sim',()=>{
+ const svg=$('#simsvg'),log=$('#s-log');
+ let ev=[],at=0,timer=null,anim=null;
+ function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+ function build(){
+  const size=+$('#s-size').value*1024,start=+$('#s-buf').value,srv=$('#s-srv').value,ret=$('#s-ret').value,shm=$('#s-shm').checked;
+  $('#s-sizev').textContent=kb(size);
+  const E=[];let st={size:0,max:start,segs:[],calls:0,re:0,res:'—',chip:['idle','']};
+  const push=(msg,o={})=>{st={...st,segs:st.segs.slice(),...o.st};E.push({msg,err:!!o.err,pkt:o.pkt||null,st})};
+  push('Before perform: handle set up with URL, WRITEFUNCTION and WRITEDATA.',{st:{chip:['main() running','']}});
+  push('main() calls curl_easy_perform(handle). Your thread is now blocked inside libcurl.',{st:{chip:['main() blocked in curl_easy_perform','m']}});
+  if(srv==='down'){
+   push('libcurl tries to connect to the server. Nobody is listening on that port.',{pkt:'out',err:true});
+   push('curl_easy_perform returns CURLE_COULDNT_CONNECT (7). write_cb never ran. CURLINFO_RESPONSE_CODE is 0.',{err:true,st:{res:'7',chip:['main() resumes: CURLE_COULDNT_CONNECT','b']}});
+   return E;
+  }
+  push('Connected. libcurl sends: GET /image?img=1 HTTP/1.1',{pkt:'out'});
+  const body=srv==='404'?1256:size;
+  push(srv==='404'?'Headers arrive: HTTP/1.1 404 Not Found. A HEADERFUNCTION would run once per header line here.':'Headers arrive: HTTP/1.1 200 OK. A HEADERFUNCTION would run once per header line here.',{pkt:'in'});
+  const r=rng(size+start*7+(srv==='404'?3:0));let left=body;
+  while(left>0){
+   const x=r();let c=x<.6?16384:Math.max(1448,Math.floor(1+r()*11)*1448);c=Math.min(c,left,16384);left-=c;
+   let msg='',o={pkt:'in',st:{}};
+   if(st.size+c+1>st.max){
+    if(shm){push(`write_cb(ptr, 1, ${c}, p): ${st.size} + ${c} + 1 > max_size ${st.max}. The shared segment can't grow, so abort() kills the process. perform never returns.`,{pkt:'in',err:true,st:{calls:st.calls+1,res:'abort',chip:['process killed by abort()','b']}});return E}
+    const ns=st.max+Math.max(32768,c+1);msg=`size + realsize + 1 > max_size, so realloc to ${kb(ns)}. `;o.st.max=ns;o.st.re=st.re+1;
+   }
+   const segs=st.segs.slice();segs.push([st.size,c]);
+   if(ret!=='ok'){
+    const rv=ret==='zero'?0:c-1;
+    push(`${msg}write_cb(ptr, 1, ${c}, p) copies the chunk but returns ${rv}, not ${c}.`,{pkt:'in',err:true,st:{...o.st,size:st.size+c,segs,calls:st.calls+1}});
+    push('libcurl sees fewer bytes handled than it gave you and aborts the transfer.',{err:true});
+    push('curl_easy_perform returns CURLE_WRITE_ERROR (23). RESPONSE_CODE still reads 200, because the headers arrived first.',{err:true,st:{res:'23',chip:['main() resumes: CURLE_WRITE_ERROR','b']}});
+    return E;
+   }
+   push(`${msg}write_cb(ptr, 1, ${c}, p) appends at offset ${st.size} and returns ${c}.`,{...o,st:{...o.st,size:st.size+c,segs,calls:st.calls+1}});
+  }
+  if(srv==='404')push('Body done: an HTML error page. curl_easy_perform returns CURLE_OK (0) anyway. Only getinfo(RESPONSE_CODE) shows 404.',{st:{res:'0',chip:['main() resumes: CURLE_OK, but HTTP 404','b']}});
+  else push(`Transfer complete. curl_easy_perform returns CURLE_OK (0). getinfo(RESPONSE_CODE) gives 200. recv_buf holds ${kb(st.size)}.`,{st:{res:'0',chip:['main() resumes: CURLE_OK, HTTP 200','g']}});
+  return E;
+ }
+ function drawSvg(pkt){
+  const W=svg.clientWidth||600,H=230;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const pw=Math.min(W*.56,340),sx=W-Math.min(W*.27,170),sw=Math.min(W*.27,170)-6;
+  const fs=W<420?11:13;
+  const lx=pw-Math.min(110,pw*.36);
+  const route=`M ${sx} 116 C ${sx-40} 60, ${pw+30} 170, ${pw} 116`;
+  svg.innerHTML=`
+   <rect x="4" y="10" width="${pw-4}" height="${H-20}" rx="14" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+   <text x="16" y="30" font-size="${fs}" font-weight="800" fill="var(--ink)">your process</text>
+   <rect x="16" y="44" width="${lx-30}" height="52" rx="8" fill="var(--pan)" stroke="var(--ink)"/>
+   <text x="${16+(lx-30)/2}" y="66" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--ink)">main()</text>
+   <text x="${16+(lx-30)/2}" y="84" text-anchor="middle" font-size="${fs-1}" fill="var(--mut)">perform(h)</text>
+   <rect id="wcbbox" x="16" y="130" width="${lx-30}" height="52" rx="8" fill="var(--pan)" stroke="var(--ink)"/>
+   <text x="${16+(lx-30)/2}" y="152" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--ink)">write_cb()</text>
+   <text x="${16+(lx-30)/2}" y="170" text-anchor="middle" font-size="${fs-1}" fill="var(--mut)">your code</text>
+   <rect x="${lx}" y="44" width="${pw-lx-12}" height="138" rx="8" fill="var(--sea)" stroke="var(--ink)"/>
+   <text x="${lx+(pw-lx-12)/2}" y="118" text-anchor="middle" font-size="${fs}" font-weight="800" fill="var(--ink)">libcurl</text>
+   <path d="M ${lx} 70 L ${lx-12} 70" stroke="var(--ink)" stroke-width="2"/>
+   <path d="M ${lx} 156 L ${lx-12} 156" stroke="var(--mag)" stroke-width="3"/>
+   <path id="route" d="${route}" fill="none" stroke="var(--mag)" stroke-width="3" stroke-dasharray="8 6"/>
+   <rect x="${sx}" y="74" width="${sw}" height="84" rx="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+   <text x="${sx+sw/2}" y="110" text-anchor="middle" font-size="${fs}" font-weight="800" fill="var(--ink)">server</text>
+   <text x="${sx+sw/2}" y="128" text-anchor="middle" font-size="${fs-1}" fill="var(--mut)">:2520</text>
+   <circle id="pkt" r="7" fill="var(--mag)" stroke="var(--bg)" stroke-width="2" style="display:none"/>`;
+  if(pkt)movePkt(pkt);
+ }
+ function movePkt(dir){
+  const p=svg.querySelector('#route'),c=svg.querySelector('#pkt');if(!p||!c)return;
+  const L=p.getTotalLength();c.style.display='';
+  const place=t=>{const q=p.getPointAtLength(dir==='in'?L*(1-t):L*t);c.setAttribute('cx',q.x);c.setAttribute('cy',q.y)};
+  if(anim)cancelAnimationFrame(anim);
+  if(RM){place(1);return}
+  const t0=performance.now();const f=now=>{const t=Math.min(1,(now-t0)/450);place(t);if(t<1)anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f);
+  if(dir==='in'){const b=svg.querySelector('#wcbbox');if(b){b.setAttribute('fill','var(--magbg)');setTimeout(()=>b.setAttribute('fill','var(--pan)'),500)}}
+ }
+ function render(animate){
+  const e=ev[at],s=e.st;
+  log.innerHTML=ev.slice(0,at+1).map(x=>`<li${x.err?' class="e"':''}>${esc(x.msg)}</li>`).join('');log.scrollTop=log.scrollHeight;
+  $('#s-chips').innerHTML=`<span class="chip ${s.chip[1]}">${esc(s.chip[0])}</span><span class="chip">step ${at+1} of ${ev.length}</span>`;
+  const top=Math.max(...ev.map(x=>Math.max(x.st.max,x.st.size)),1);
+  $('#s-bar').innerHTML=s.segs.map((g,i)=>`<span class="seg" style="left:${g[0]/top*100}%;width:${g[1]/top*100}%;background:${i%2?'var(--mag)':'color-mix(in oklab,var(--mag) 70%,var(--bg))'}"></span>`).join('')+`<span class="cap" style="left:0;width:${s.max/top*100}%"></span>`;
+  $('#s-bufv').textContent=`size ${kb(s.size)} / max_size ${kb(s.max)}`;
+  $('#n-calls').textContent=s.calls;$('#n-bytes').textContent=kb(s.size);$('#n-re').textContent=s.re;$('#n-res').textContent=s.res;
+  drawSvg(animate?e.pkt:null);
+ }
+ function stop(){if(timer){clearInterval(timer);timer=null}$('#s-play').textContent=at>=ev.length-1?'Replay':'Play'}
+ function reset(){stop();ev=build();at=0;render(false);$('#s-play').textContent='Play'}
+ function step(){if(at<ev.length-1){at++;render(true)}if(at>=ev.length-1)stop()}
+ $('#s-step').addEventListener('click',()=>{stop();step()});
+ $('#s-reset').addEventListener('click',reset);
+ $('#s-play').addEventListener('click',()=>{if(timer){stop();return}if(at>=ev.length-1){at=0;render(false)}$('#s-play').textContent='Pause';timer=setInterval(step,RM?900:650)});
+ ['#s-size','#s-buf','#s-srv','#s-ret','#s-shm'].forEach(id=>$(id).addEventListener(id==='#s-size'?'input':'change',reset));
+ const ro=new ResizeObserver(()=>drawSvg(null));ro.observe(svg);
+ reset();
+});
+
+/* ---------- where it shows up ---------- */
+safe('where',()=>{
+ const T=[['L08','Easy interface, write and read callbacks, a POST example.'],['Lab 2','Download image strips from the lab server in threads; write callback into memory, header callback reads X-Ece252-Fragment.'],['Lab 3','Same downloads from producer processes; RECV_BUF flattened into shared memory, no realloc.'],['Lab 4','Web crawler: FOLLOWLOCATION, getinfo for EFFECTIVE_URL and RESPONSE_CODE, libxml2 parsing.'],['L27','Multi handle, perform/wait loop, info_read, PRIVATE, fdset with select.'],['Lab 5','The crawler again, on curl multi.'],['Finals','S19 Q1: write authenticate() (20). F24 Q6.1: review multi code (15).']];
+ $('#tl').innerHTML=T.map(t=>`<div><b>${t[0]}</b><p>${t[1]}</p></div>`).join('');
+ const B=[['S19',20,120],['S22',0,80],['F22',0,100],['F24',15,120]];
+ $('#exbars').innerHTML=B.map(b=>`<div class="r"><b>${b[0]}</b><div class="t"><div class="f" style="width:${b[1]/b[2]*100/20*100}%"></div></div><span>${(b[1]/b[2]*100).toFixed(1)}% · ${b[1]}/${b[2]}</span></div>`).join('')+`<p class="small" style="margin:4px 0 12px">Bar length runs from 0 to 20% of an exam.</p>`;
+});
+
+/* ---------- lifecycle ---------- */
+safe('life',()=>{
+ const S=[
+  ['curl_global_init( CURL_GLOBAL_DEFAULT );','Skipping it: curl_easy_init calls it for you, but L08 warns that\'s dangerous. With several threads making handles (Lab 2), it can run more than once at the same time. F24 Q6.1 took a mark for this.'],
+  ['CURL *h = curl_easy_init();','No handle: every setopt and perform gets NULL. Always check for NULL, which the L08 example does with if ( curl ).'],
+  ['curl_easy_setopt( h, CURLOPT_URL, url );','No URL: perform fails with CURLE_URL_MALFORMAT (3). The URL is the only option you must set.'],
+  ['curl_easy_setopt( h, CURLOPT_WRITEFUNCTION, write_cb );','No write callback: libcurl writes the body to stdout. Your buffer stays empty.'],
+  ['curl_easy_setopt( h, CURLOPT_WRITEDATA, &recv_buf );','No WRITEDATA: your callback gets a NULL userdata. Casting it and writing through it crashes.'],
+  ['CURLcode res = curl_easy_perform( h );','Nothing is ever sent. All the setup was for nothing.'],
+  ['if ( res != CURLE_OK ) { ... }','Unchecked result: a dead server or DNS failure looks like an empty but successful download.'],
+  ['curl_easy_getinfo( h, CURLINFO_RESPONSE_CODE, &code );','Unchecked HTTP code: a 401 or 404 body is treated as real data. On S19 Q1 that meant returning the error page as if it were a token.'],
+  ['curl_easy_cleanup( h ); curl_global_cleanup();','Leaks the handle and its connection. Valgrind reports it, and the labs check for leaks.']];
+ const on=S.map(()=>true);
+ const draw=()=>{
+  $('#steps').innerHTML=S.map((s,i)=>`<li class="${on[i]?'':'off'}"><input type="checkbox" id="lf${i}" ${on[i]?'checked':''}><label for="lf${i}">${esc(s[0])}</label></li>`).join('');
+  const off=S.filter((s,i)=>!on[i]);
+  $('#lifeout').innerHTML=off.length?`<h3 class="no">What goes wrong</h3><ul>${off.map(s=>`<li><code>${esc(s[0].split('(')[0])}</code>: ${esc(s[1])}</li>`).join('')}</ul>`:`<h3 class="ok">All nine steps in place</h3><p style="margin:0">This is the full pattern: global init, handle, options, perform, check both codes, clean up in reverse order. Untick any step on the left.</p>`;
+  S.forEach((s,i)=>$('#lf'+i).addEventListener('change',e=>{on[i]=e.target.checked;draw();$('#lf'+i).focus()}));
+ };
+ draw();
+ codeBlock($('#code-min'),C.min);
+});
+
+/* ---------- callbacks ---------- */
+safe('cbs',()=>{
+ codeBlock($('#code-wcb'),C.wcb);codeBlock($('#code-rcb'),C.rcb);
+ const draw=()=>{
+  const len=+$('#r-len').value,room=+$('#r-room').value;$('#r-lenv').textContent=len;$('#r-roomv').textContent=room;
+  const rows=[];let left=len,i=1;while(left>0){const n=Math.min(left,room);left-=n;rows.push([i++,room,n,left,n])}rows.push([i,room,0,0,0]);
+  $('#r-tab tbody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]===0?'<b class="no">0, end of upload</b>':r[4]}</td></tr>`).join('');
+  $('#r-bar').innerHTML=rows.filter(r=>r[2]).map((r,j)=>`<span style="width:${r[2]/len*100}%;background:${j%2?'var(--brn)':'color-mix(in oklab,var(--brn) 60%,var(--bg))'}"></span>`).join('');
+ };
+ ['#r-len','#r-room'].forEach(id=>$(id).addEventListener('input',draw));draw();
+});
+
+/* ---------- errors & options ---------- */
+safe('tables',()=>{
+ const E=[['Server sends the token','CURLE_OK (0)','200','Use the body'],['Wrong password','CURLE_OK (0)','401','Fail: free the buffer, return NULL'],['Page doesn\'t exist','CURLE_OK (0)','404','Fail'],['Server down, nothing on that port','CURLE_COULDNT_CONNECT (7)','0','Fail'],['Host name doesn\'t resolve','CURLE_COULDNT_RESOLVE_HOST (6)','0','Fail'],['Your write_cb returned the wrong count','CURLE_WRITE_ERROR (23)','200 (headers came first)','Fix the callback'],['No URL set','CURLE_URL_MALFORMAT (3)','0','Fix the setup']];
+ $('#errtab').innerHTML=E.map(e=>`<tr><td>${e[0]}</td><td><code>${e[1]}</code></td><td><b class="${e[2].startsWith('200')?'ok':'no'}">${e[2]}</b></td><td>${e[3]}</td></tr>`).join('');
+ const O=[['CURLOPT_URL','URL to fetch (the only required option)','char*',1,'everywhere'],['CURLOPT_WRITEFUNCTION','Your write callback','function pointer',1,'L08, labs'],['CURLOPT_WRITEDATA','The void* passed to it','void*',1,'L08, labs'],['CURLOPT_READFUNCTION','Your read callback (uploads)','function pointer',1,'L08, S19'],['CURLOPT_READDATA','The void* passed to it','void*',1,'L08, S19'],['CURLOPT_POST','Send a POST (default is GET)','1L',1,'L08, S19'],['CURLOPT_PUT','Send a PUT','1L',1,''],['CURLOPT_HTTPGET','Back to GET','1L',1,''],['CURLOPT_HEADER','Put the response headers in the body output','1L / 0L',1,'L27'],['CURLOPT_VERBOSE','Print transfer details to stderr','1L',1,'L27'],['CURLOPT_PRIVATE','Store your own pointer on the handle','void*',1,'L27, Lab 5, F24'],['CURLOPT_HEADERFUNCTION / HEADERDATA','Callback per header line, and its void*','function pointer / void*',0,'Labs 2–4'],['CURLOPT_USERAGENT','User-Agent header; some servers need one','char*',0,'Labs 2, 4'],['CURLOPT_FOLLOWLOCATION / MAXREDIRS','Follow 3xx redirects, and how many times','1L / 5L',0,'Lab 4'],['CURLINFO_RESPONSE_CODE','HTTP status, for curl_easy_getinfo','long*',1,'L27, S19, labs'],['CURLINFO_PRIVATE','Read back the PRIVATE pointer','char** (or your type**)',1,'L27, F24'],['CURLINFO_EFFECTIVE_URL','Final URL after redirects','char**',0,'Lab 4']];
+ $('#opttab').innerHTML=O.map(o=>`<tr><td><code>${o[0]}</code>${o[3]?' <span class="tag y">sheet</span>':''}</td><td>${o[1]}</td><td><code>${o[2]}</code></td><td>${o[4]}</td></tr>`).join('');
+});
+
+/* ---------- multi stepper ---------- */
+safe('multi',()=>{
+ codeBlock($('#code-multi'),C.multi);
+ const H=[{n:'A',u:'https://example.com/a',t:420,code:200},{n:'B',u:'https://example.org/b',t:180,code:200},{n:'C',u:'https://example.net/missing',t:650,code:404},{n:'D',u:'http://no-such-host.invalid',t:90,err:6}];
+ let ev=[],at=0,timer=null;
+ function build(){
+  const E=[];const st={t:0,sr:null,ml:null,h:H.map(()=>'idle'),out:[],q:[]};
+  const snap=(line,msg,ch={})=>{Object.assign(st,ch);E.push({line,msg,st:{...st,h:st.h.slice(),out:st.out.slice(),q:st.q.slice()}})};
+  snap(0,'Four easy handles are in the multi handle. Nothing has been sent yet.');
+  st.h=H.map(()=>'run');snap(1,'curl_multi_perform starts all four transfers and returns at once. still_running = 4.',{sr:4});
+  const order=H.map((h,i)=>i).sort((a,b)=>H[a].t-H[b].t);let sr=4;
+  order.forEach(i=>{
+   snap(4,`curl_multi_wait sleeps until a socket has activity. It wakes at ${H[i].t} ms.`,{t:H[i].t});
+   sr--;st.h[i]='q';st.q.push(i);snap(5,`curl_multi_perform: ${H[i].n} has finished${H[i].err?' (DNS lookup failed)':''}. A CURLMSG_DONE message is queued. still_running = ${sr}.`,{sr});
+   snap(6,sr?`while ( still_running ): ${sr} still going, so loop again.`:'still_running is 0, so the loop ends. Every transfer is done, but not necessarily successful.');
+  });
+  while(st.q.length){
+   const i=st.q[0];const left=st.q.length-1;
+   snap(8,`curl_multi_info_read returns the message for ${H[i].n}. msgs_left = ${left}.`,{ml:left,q:st.q.slice(1)});
+   snap(9,'msg->msg == CURLMSG_DONE: this transfer is finished.');
+   if(H[i].err){
+    snap(11,`msg->data.result is CURLE_COULDNT_RESOLVE_HOST (${H[i].err}), not CURLE_OK.`);
+    st.out.push(`CURL error code: ${H[i].err}`);snap(12,'Print the error.');
+    snap(13,'Remove the handle from the multi handle first...');
+    st.h[i]='gone';snap(14,'...then destroy it.');snap(15,'continue: on to the next message.');
+   }else{
+    snap(11,'msg->data.result is CURLE_OK: the transfer itself worked.');
+    snap(17,`getinfo RESPONSE_CODE gives ${H[i].code} into a long.`);
+    snap(18,`getinfo PRIVATE gives back the URL string set with CURLOPT_PRIVATE: ${H[i].u}`);
+    st.out.push(`${H[i].code} for ${H[i].u}`);snap(19,H[i].code===200?'Print it.':'Print it. Note that 404 came through as CURLE_OK.');
+    snap(20,'curl_multi_remove_handle.');st.h[i]='gone';snap(21,'curl_easy_cleanup.');
+   }
+  }
+  snap(8,'curl_multi_info_read returns NULL: no messages left. The loop ends.',{ml:0});
+  snap(24,'curl_multi_cleanup frees the multi handle. Then curl_global_cleanup.');
+  return E;
+ }
+ function render(){
+  const e=ev[at],s=e.st;
+  document.querySelectorAll('#code-multi .cl').forEach(l=>l.classList.toggle('on',+l.dataset.n===e.line));
+  const L={idle:'added, idle',run:'running',q:'done, message queued',gone:'removed + cleaned up'};
+  $('#m-hs').innerHTML=H.map((h,i)=>`<div class="h ${s.h[i]==='run'?'run':s.h[i]==='q'?'q':s.h[i]==='gone'?'gone':''}"><b>${h.n}: ${esc(h.u.replace(/^https?:\/\//,''))}</b><span class="st">${L[s.h[i]]}</span><br>${h.err?'DNS fails':h.code+' at '+h.t+' ms'}</div>`).join('');
+  $('#m-t').textContent=s.t+' ms';$('#m-sr').textContent=s.sr==null?'—':s.sr;$('#m-ml').textContent=s.ml==null?'—':s.ml;
+  $('#m-narr').textContent=e.msg;$('#m-term').textContent=s.out.join('\n')||'$ ./multi';
+  $('#m-step').textContent=at>=ev.length-1?'Done':'Step';
+ }
+ const stop=()=>{if(timer){clearInterval(timer);timer=null;$('#m-play').textContent='Play'}};
+ const step=()=>{if(at<ev.length-1){at++;render()}else stop()};
+ $('#m-step').addEventListener('click',()=>{stop();step()});
+ $('#m-reset').addEventListener('click',()=>{stop();at=0;render()});
+ $('#m-play').addEventListener('click',()=>{if(timer){stop();return}if(at>=ev.length-1){at=0;render()}$('#m-play').textContent='Pause';timer=setInterval(step,1100)});
+ ev=build();render();
+});
+
+/* ---------- concurrency ---------- */
+safe('conc',()=>{
+ let seed=7;const svg=$('#kchart');
+ const rng=s=>{let a=s>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
+ const lat=n=>{const r=rng(seed);return Array.from({length:n},()=>Math.round(150+r()*750))};
+ const sched=(L,k)=>{const slots=Array(k).fill(0);return L.map(d=>{let j=0;for(let i=1;i<k;i++)if(slots[i]<slots[j])j=i;const s=slots[j];slots[j]=s+d;return[s,s+d]})};
+ const sec=ms=>(ms/1000).toFixed(2)+' s';
+ function draw(){
+  const n=+$('#g-n').value;const kEl=$('#g-k');kEl.max=n;if(+kEl.value>n)kEl.value=n;const k=+kEl.value;
+  $('#g-nv').textContent=n;$('#g-kv').textContent=k;
+  const L=lat(n),S=sched(L,1),M=sched(L,k),tS=S[n-1][1],tM=Math.max(...M.map(x=>x[1]));
+  const row=(x,c)=>x.map((b,i)=>`<div class="gr"><span>url ${i+1}</span><div class="gt"><div class="gb ${c}" style="left:${b[0]/tS*100}%;width:${Math.max(.6,(b[1]-b[0])/tS*100)}%"></div></div></div>`).join('');
+  $('#g-seq').innerHTML=row(S,'s');$('#g-mul').innerHTML=row(M,'');
+  $('#g-mt').textContent=`Multi, at most ${k} at a time`;
+  $('#g-tot').innerHTML=`<div><span class="small">Easy, one at a time</span><b style="color:var(--brn)">${sec(tS)}</b></div><div><span class="small">Multi, K = ${k}</span><b style="color:var(--mag)">${sec(tM)}</b></div><div><span class="small">Speedup</span><b>${(tS/tM).toFixed(1)}×</b></div><div><span class="small">Floor: slowest single URL</span><b>${sec(Math.max(...L))}</b></div>`;
+  chart(L,k);
+ }
+ function chart(L,k){
+  const n=L.length,W=svg.clientWidth||600,H=220,ml=56,mr=16,mt=14,mb=40;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const pts=Array.from({length:n},(_,i)=>{const M=sched(L,i+1);return[i+1,Math.max(...M.map(x=>x[1]))]});
+  const ymax=pts[0][1],x=v=>ml+(n===1?0:(v-1)/(n-1))*(W-ml-mr),y=v=>mt+(1-v/ymax)*(H-mt-mb);
+  const ticks=[0,ymax/2,ymax];
+  const xt=n<=10?pts.map(p=>p[0]):pts.filter(p=>p[0]%2===1||p[0]===n).map(p=>p[0]);
+  const cur=pts[k-1];
+  svg.innerHTML=ticks.map(t=>`<line x1="${ml}" x2="${W-mr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${ml-8}" y="${y(t)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${(t/1000).toFixed(1)} s</text>`).join('')+
+   xt.map(v=>`<text x="${x(v)}" y="${H-mb+18}" text-anchor="middle" font-size="13" fill="var(--mut)">${v}</text>`).join('')+
+   `<text x="${(ml+W-mr)/2}" y="${H-4}" text-anchor="middle" font-size="13" fill="var(--mut)">K, transfers in flight</text>`+
+   `<polyline fill="none" stroke="var(--mag)" stroke-width="2" points="${pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`+
+   pts.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${p[0]===k?7:4}" fill="${p[0]===k?'var(--mag)':'var(--bg)'}" stroke="var(--mag)" stroke-width="2"><title>K=${p[0]}: ${sec(p[1])}</title></circle>`).join('')+
+   `<text x="${Math.min(Math.max(x(cur[0]),ml+40),W-mr-40)}" y="${Math.max(y(cur[1])-14,mt+10)}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${sec(cur[1])}</text>`;
+ }
+ $('#g-n').addEventListener('input',draw);$('#g-k').addEventListener('input',draw);$('#g-new').addEventListener('click',()=>{seed=Math.floor(Math.random()*1e9);draw()});
+ const ro2=new ResizeObserver(draw);ro2.observe(svg);draw();
+});
+
+/* ---------- select ---------- */
+safe('sel',()=>{
+ codeBlock($('#code-sel'),C.sel);
+ const f=()=>{let v=parseInt($('#t-ms').value,10);if(isNaN(v))v=-1;const used=v<0?980:v;const s=Math.floor(used/1000),u=(used%1000)*1000;
+  $('#t-out').innerHTML=`<div class="cb"><pre style="padding:14px">${hl(`timeo = ${used};${v<0?'   /* was -1: lecture default */':''}`)}\n${hl(`timeout.tv_sec  = ${s};`)}\n${hl(`timeout.tv_usec = ${u};`)}</pre></div>`};
+ $('#t-ms').addEventListener('input',f);f();
+});
+
+/* ---------- walkthroughs ---------- */
+safe('walk',()=>{
+ const W=[
+  {id:'auth',t:'S19 Q1: authenticate()',code:C.auth,intro:'Official solution to S19 Q1 (20 marks): POST the password to https://example.com/login/{username}; return the token on HTTP 200, NULL otherwise. The marking scheme is attached to each line.',ann:{
+   1:'The read callback sends the password. The signature must match libcurl\'s: (char*, size_t, size_t, void*).',
+   2:'inputdata is whatever you passed as CURLOPT_READDATA: here, the password string.',
+   4:'1 mark: copy the data into libcurl\'s buffer. The exam let you assume it fits in one call.',
+   5:'1 mark: return how many bytes you supplied. Caution: in real code libcurl calls the read callback again until it returns 0. This version returns len every time, so it would resend the password forever. Track what you have sent, as the read callback in the Callbacks section does.',
+   8:'The write callback receives the token.',
+   9:'1 mark: copy the received bytes into the token buffer (userdata = CURLOPT_WRITEDATA). Using nmemb alone works because size is always 1; size * nmemb is the safer habit. Fine for one call, as the question allowed. For several calls you\'d append at an offset.',
+   10:'1 mark: return the number of bytes handled, or libcurl aborts with CURLE_WRITE_ERROR.',
+   14:'1 mark: curl_easy_init. Global init was done elsewhere, as the question said.',
+   15:'1 mark: malloc the URL. The +1 is for the terminator that sprintf writes.',
+   16:'1 mark: malloc the token, TOKEN_LENGTH + 1.',
+   17:'1 mark: zero it so the token is null-terminated. calloc also works.',
+   18:'1 mark: build https://example.com/login/jzarnett.',
+   20:'Six setopt calls, half a mark each (3 total). URL first.',
+   21:'CURLOPT_POST, 1L: the default is GET. Note the L: libcurl reads a long.',
+   22:'Register the write callback...',23:'...and where it writes: the token buffer.',24:'Register the read callback...',25:'...and what it reads: the password.',
+   27:'1 mark: curl_easy_perform. This blocks until the server answers.',
+   28:'2 marks: check both the CURLcode and the HTTP code. A wrong password is CURLE_OK + 401.',
+   29:'1 mark: free the token on failure...',30:'1 mark: ...and return NULL.',
+   32:'1 mark: curl_easy_cleanup.',33:'1 mark: free the URL.',34:'1 mark: return the token. The caller frees it.'}},
+  {id:'multi',t:'L27: the multi loop',code:C.multi,intro:'The heart of L27\'s example and the Lab 5 starter. Click a line, or step through it live in the Multi interface section.',ann:{
+   1:'Kick off every transfer. Returns immediately; still_running = how many are not finished.',
+   2:'Loop until nothing is running.',
+   4:'Block until something happens on a socket, or MAX_WAIT_MSECS passes. extra_fds is NULL and its count 0 in this course. numfds can be 0 on a timeout, which is not an error. The Lab 5 starter notes that treating !numfds as an error was its bug.',
+   5:'Do whatever work is ready, and update still_running.',
+   6:'still_running reaching 0 means finished, not succeeded.',
+   8:'Pop one message per call. msgs_left tells you how many remain. Returns NULL when the queue is empty.',
+   9:'msg->msg says what the message is about. CURLMSG_DONE is the only kind you\'ll see.',
+   10:'Which transfer this is.',
+   11:'Did the transfer work? msg->data.result holds the CURLcode that easy_perform would have returned.',
+   13:'Remove before cleanup, even on the error path.',
+   15:'Skip the success path for this one.',
+   17:'HTTP status into a long. 404 still arrives as CURLE_OK.',
+   18:'Your own pointer back from CURLOPT_PRIVATE: the usual way to tell transfers apart.',
+   20:'remove_handle, then...',21:'...easy_cleanup. Forgetting this was a 3-mark error on F24 Q6.1.',
+   24:'Free the multi handle once all easy handles are gone, then curl_global_cleanup.'}}];
+ let cur=0;
+ const show=(n)=>{const w=W[cur];document.querySelectorAll('#w-code .cl').forEach(l=>l.classList.toggle('on',+l.dataset.n===n));
+  $('#w-note').innerHTML=n&&w.ann[n]?`<h3>Line ${n}</h3><p style="margin:0">${esc(w.ann[n])}</p>`:`<h3>${esc(w.t)}</h3><p style="margin:0">${esc(w.intro)}</p>`};
+ const open=i=>{cur=i;$('#w-tabs').innerHTML=W.map((w,j)=>`<button role="tab" aria-selected="${j===i}" data-i="${j}">${esc(w.t)}</button>`).join('');
+  $('#w-tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>open(+b.dataset.i)));
+  codeBlock($('#w-code'),W[i].code,{ann:W[i].ann,click:n=>show(n)});show(0)};
+ open(0);
+});
+
+/* ---------- bug hunt ---------- */
+safe('bugs',()=>{
+ const REQ={
+  2:'Official key: "copies data in the wrong direction; swap p and d." That reasoning is wrong: memcpy( dest, src, n ) copies into its first argument, so memcpy( p, d, … ) already copies from libcurl\'s data d into your buffer p. Line 2 is still buggy, for a different reason: it always writes at the start of p, so each chunk overwrites the last, and nothing stops it running past BUF_SIZE. Fix: track an offset (a struct like RECV_BUF) and append at buf + size. On the exam, flagging line 2 earns the marks; give the correct reason anyway.',
+  12:'curl_global_init is never called. The key says to call it before curl_multi_init (the program does call curl_global_cleanup at the end, so it\'s also unbalanced).',
+  13:'One easy handle is created outside the loop and reused for every URL. Each setopt overwrites the previous URL and buffer, and adding the same handle to the multi handle again fails, so only one transfer happens. Create the easy handle inside the loop.',
+  25:'curl_multi_perform is called once, so the program reads results before the transfers have finished. Loop curl_multi_wait + curl_multi_perform until still_running is 0, then read messages.',
+  44:'On the success path the handle is removed from the multi handle but never curl_easy_cleanup\'d, which leaks it. Add curl_easy_cleanup( eh ) after the remove.'};
+ const EXTRA={
+  9:'open( "output.txt", O_APPEND ) has no access mode (O_WRONLY) and no O_CREAT, so writes fail or the file is never created. Use O_WRONLY | O_CREAT | O_APPEND with a mode such as 0644.',
+  42:'write( outputfd, b, BUF_SIZE ) writes the whole buffer, including unused zero bytes, instead of the number of bytes actually received.'};
+ const flags=new Set();
+ codeBlock($('#bug-code'),C.f24,{click:(n,el)=>{if(flags.has(n)){flags.delete(n);el.classList.remove('flag')}else{flags.add(n);el.classList.add('flag')}$('#bug-out').innerHTML=''}});
+ $('#bug-check').addEventListener('click',()=>{
+  let found=0;const out=[];
+  document.querySelectorAll('#bug-code .cl').forEach(el=>{const n=+el.dataset.n;el.classList.remove('hitR','miss');if(REQ[n]||EXTRA[n])el.classList.add(flags.has(n)?'hitR':'miss')});
+  Object.keys(REQ).forEach(k=>{const n=+k,f=flags.has(n);if(f)found++;out.push(`<li><b class="${f?'ok':'no'}">Line ${n} ${f?'found':'missed'}</b>: ${esc(REQ[n])}</li>`)});
+  Object.keys(EXTRA).forEach(k=>{const n=+k;out.push(`<li><b>${flags.has(n)?'Line '+n+' found (not in the key)':'Line '+n+', also real (not in the key)'}</b>: ${esc(EXTRA[n])}</li>`)});
+  const fp=[...flags].filter(n=>!REQ[n]&&!EXTRA[n]).sort((a,b)=>a-b);
+  $('#bug-out').innerHTML=`<p class="score">${found} / 5 from the official key</p><ul>${out.join('')}</ul>`+(fp.length?`<p>Flagged, but I don't think there's a bug: line${fp.length>1?'s':''} ${fp.join(', ')}. If you had a reason, check it against the explanations above.</p>`:'')+`<p class="small">Marking: 3 marks per error, one each for what's wrong, its consequence and the fix. Blue lines are bugs you flagged, red lines are ones you missed.</p>`;
+ });
+ $('#bug-clear').addEventListener('click',()=>{flags.clear();document.querySelectorAll('#bug-code .cl').forEach(el=>el.classList.remove('flag','hitR','miss'));$('#bug-out').innerHTML=''});
+});
+
+/* ---------- ordering ---------- */
+safe('order',()=>{
+ const P=[{t:'Easy interface',a:['curl_global_init( CURL_GLOBAL_DEFAULT )','h = curl_easy_init()','curl_easy_setopt( h, CURLOPT_URL, url )','curl_easy_setopt( h, CURLOPT_WRITEFUNCTION, cb )','res = curl_easy_perform( h )','curl_easy_getinfo( h, CURLINFO_RESPONSE_CODE, &code )','curl_easy_cleanup( h )','curl_global_cleanup()']},
+  {t:'Multi interface',a:['curl_global_init( CURL_GLOBAL_ALL )','cm = curl_multi_init()','eh = curl_easy_init(); curl_easy_setopt( eh, ... )','curl_multi_add_handle( cm, eh )','curl_multi_perform( cm, &still_running )','curl_multi_wait( cm, NULL, 0, ms, &numfds )','msg = curl_multi_info_read( cm, &msgs_left )','curl_multi_remove_handle( cm, msg->easy_handle )','curl_easy_cleanup( msg->easy_handle )','curl_multi_cleanup( cm )','curl_global_cleanup()']}];
+ let p=0,cur=[];
+ const shuf=()=>{cur=P[p].a.map((_,i)=>i);for(let i=cur.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cur[i],cur[j]]=[cur[j],cur[i]]}if(cur.every((v,i)=>v===i))cur.reverse();draw();$('#o-out').textContent=''};
+ const draw=(mark)=>{$('#o-list').innerHTML=cur.map((v,i)=>`<li class="${mark?(v===i?'r':'w'):''}"><span>${esc(P[p].a[v])}</span><button aria-label="Move up" data-u="${i}" ${i?'':'disabled'}>↑</button><button aria-label="Move down" data-d="${i}" ${i<cur.length-1?'':'disabled'}>↓</button></li>`).join('');
+  $('#o-list').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const u=b.dataset.u,d=b.dataset.d;const i=u!=null?+u:+d,j=u!=null?i-1:i+1;[cur[i],cur[j]]=[cur[j],cur[i]];draw();const nb=$(`#o-list button[data-${u!=null?'u':'d'}="${j}"]`);if(nb&&!nb.disabled)nb.focus()}))};
+ const tabs=()=>{$('#o-tabs').innerHTML=P.map((x,i)=>`<button aria-selected="${i===p}" data-i="${i}">${x.t}</button>`).join('');$('#o-tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{p=+b.dataset.i;tabs();shuf()}))};
+ $('#o-shuf').addEventListener('click',shuf);
+ $('#o-check').addEventListener('click',()=>{draw(true);const r=cur.filter((v,i)=>v===i).length;$('#o-out').innerHTML=r===cur.length?'<b class="ok">All in order.</b>'+(p?' The wait/perform pair repeats until still_running is 0, and the info_read block repeats per message.':''):`<b class="no">${r} of ${cur.length} in the right place.</b> Green rows are correct.`});
+ tabs();shuf();
+});
+
+/* ---------- fill in ---------- */
+safe('fill',()=>{
+ const B=[['&still_running',['&still_running','still_running','&msgs_left','NULL']],['MAX_WAIT_MSECS',['MAX_WAIT_MSECS','&numfds','still_running','0']],['still_running',['still_running','!still_running','msgs_left','numfds']],['&msgs_left',['&msgs_left','msgs_left','&still_running','NULL']],['CURLMSG_DONE',['CURLMSG_DONE','CURLE_OK','CURLM_OK','200']],['msg->easy_handle',['msg->easy_handle','msg->data.result','cm','msg']],['msg->data.result',['msg->data.result','msg->msg','http_status_code','msg->easy_handle']],['&code',['&code','code','(int*) &code','NULL']],['curl_multi_remove_handle',['curl_multi_remove_handle','curl_easy_cleanup','curl_multi_cleanup','free']],['curl_easy_cleanup',['curl_easy_cleanup','curl_multi_remove_handle','curl_global_cleanup','free']]];
+ const T=['curl_multi_perform( cm, @ );','do {','  int numfds = 0;','  curl_multi_wait( cm, NULL, 0, @, &numfds );','  curl_multi_perform( cm, &still_running );','} while ( @ );','','while ( ( msg = curl_multi_info_read( cm, @ ) ) ) {','  if ( msg->msg == @ ) {','    CURL *eh = @;','    if ( @ == CURLE_OK ) {','      long code = 0;','      curl_easy_getinfo( eh, CURLINFO_RESPONSE_CODE, @ );','    }','    @( cm, eh );','    @( eh );','  }','}'];
+ let k=0;const sorted=o=>o.slice().sort();
+ $('#fill').innerHTML=T.map(l=>{const parts=l.split('@');return parts.map((s,i)=>hl(s)+(i<parts.length-1?(()=>{const b=B[k];const id='fb'+k;k++;return `<select class="blank" id="${id}" aria-label="Blank ${k}"><option value="">?</option>${sorted(b[1]).map(o=>`<option>${esc(o)}</option>`).join('')}</select>`})():'')).join('')}).join('\n');
+ $('#f-check').addEventListener('click',()=>{let r=0;B.forEach((b,i)=>{const s=$('#fb'+i);const ok=s.value===b[0];if(ok)r++;s.classList.toggle('r',ok);s.classList.toggle('w',!ok)});$('#f-out').innerHTML=r===B.length?'<b class="ok">10 / 10.</b> Remember the remove-then-cleanup order.':`<b class="no">${r} / ${B.length}.</b> Red blanks are wrong or empty.`});
+ $('#f-reset').addEventListener('click',()=>{B.forEach((b,i)=>{const s=$('#fb'+i);s.value='';s.classList.remove('r','w')});$('#f-out').textContent=''});
+});
+
+/* ---------- write it yourself ---------- */
+safe('write',()=>{
+ const Q=[
+ {t:'S19 Q1: authenticate()',m:20,src:'Spring 2019 final, official marking scheme',
+  p:'POST the password to https://example.com/login/{username} (BASE_URL is "https://example.com/login/"). On HTTP 200 the body is a token of TOKEN_LENGTH characters: return a pointer to it. Any other code: return NULL. Write read_cb, write_cb and authenticate(char *username, char *password). get_http_code(CURL *eh) is given. Global init and cleanup happen elsewhere, and each callback runs only once.',
+  hints:['You need both callbacks on one handle: READFUNCTION/READDATA for the password, WRITEFUNCTION/WRITEDATA for the token.','CURLOPT_POST, 1L.','Build the URL with malloc(strlen(BASE_URL) + strlen(username) + 1) and sprintf.','Failure is ret != CURLE_OK or get_http_code(c) != 200.'],
+  sol:C.auth,
+  rub:[['read_cb copies the password in',1],['read_cb returns the password length',1],['write_cb copies the data',1],['write_cb returns the length',1],['curl_easy_init',1],['curl_easy_cleanup',1],['curl_easy_perform',1],['Checks the CURLcode',1],['Checks the HTTP code',1],['Frees the token on failure',1],['Sets the token to NULL on failure',1],['All six setopt calls (½ each)',3],['mallocs the token',1],['mallocs the URL',1],['sprintf builds the URL',1],['memsets (or callocs) the token',1],['Frees the URL',1],['Returns the token',1]]},
+ {t:'Lab 2: growing write callback',m:6,src:'My rubric, based on the Lab 2 starter',
+  p:'Given typedef struct { char *buf; size_t size; size_t max_size; } RECV_BUF; write size_t write_cb(char *p_recv, size_t size, size_t nmemb, void *p_userdata) that appends each chunk to the buffer, growing it with realloc when it would overflow, and keeps the data null-terminated.',
+  hints:['realsize = size * nmemb.','Grow when p->size + realsize + 1 > p->max_size.','Append at p->buf + p->size.','If realloc fails, return something other than realsize so libcurl aborts.'],
+  sol:C.wcb,
+  rub:[['Computes realsize = size * nmemb',1],['Casts p_userdata to RECV_BUF*',1],['Grows with realloc when full, and updates max_size',2],['memcpy at buf + size (append)',1],['Updates size and returns realsize',1]]},
+ {t:'Labs 2–4: header callback',m:5,src:'My rubric, based on the Lab 2 starter',
+  p:'The lab server tells you which strip it sent in a header line such as "X-Ece252-Fragment: 2". Write a header callback that stores that number in recv_buf.seq, and the two setopt calls that register it.',
+  hints:['The callback is called once per header line. Most lines aren\'t the one you want.','Compare the start of the line with strncmp, not strcmp: the data isn\'t null-terminated.','atoi stops at the \\r\\n.'],
+  sol:C.hdr,
+  rub:[['Registers CURLOPT_HEADERFUNCTION and CURLOPT_HEADERDATA',1],['Matches the prefix with strncmp and a length check',2],['atoi from just after the prefix into seq',1],['Returns size * nmemb for every line',1]]},
+ {t:'Multi: count the 200s',m:12,src:'My rubric, in the style of L27',
+  p:'Write int count_ok(const char **urls, int n) that fetches all n URLs concurrently with the multi interface and returns how many answered HTTP 200. Discard the bodies with a write callback that just returns size * nmemb. Assume global init is done.',
+  hints:['One easy handle per URL, each added to the multi handle.','perform, then loop wait + perform while still_running.','Drain curl_multi_info_read; count only CURLE_OK transfers whose RESPONSE_CODE (a long) is 200.'],
+  sol:String.raw`
+size_t discard( char *p, size_t s, size_t n, void *u ) { return s * n; }
+
+int count_ok( const char **urls, int n ) {
+  CURLM *cm = curl_multi_init();
+  for ( int i = 0; i < n; i++ ) {
+    CURL *eh = curl_easy_init();
+    curl_easy_setopt( eh, CURLOPT_URL, urls[i] );
+    curl_easy_setopt( eh, CURLOPT_WRITEFUNCTION, discard );
+    curl_easy_setopt( eh, CURLOPT_PRIVATE, urls[i] );
+    curl_multi_add_handle( cm, eh );
+  }
+  int still_running = 0, msgs_left = 0, ok = 0;
+  curl_multi_perform( cm, &still_running );
+  while ( still_running ) {
+    int numfds = 0;
+    curl_multi_wait( cm, NULL, 0, 1000, &numfds );
+    curl_multi_perform( cm, &still_running );
+  }
+  CURLMsg *msg;
+  while ( ( msg = curl_multi_info_read( cm, &msgs_left ) ) ) {
+    if ( msg->msg != CURLMSG_DONE ) { continue; }
+    CURL *eh = msg->easy_handle;
+    if ( msg->data.result == CURLE_OK ) {
+      long code = 0;
+      curl_easy_getinfo( eh, CURLINFO_RESPONSE_CODE, &code );
+      if ( code == 200 ) { ok++; }
+    }
+    curl_multi_remove_handle( cm, eh );
+    curl_easy_cleanup( eh );
+  }
+  curl_multi_cleanup( cm );
+  return ok;
+}`,
+  rub:[['curl_multi_init',1],['An easy handle per URL with URL and write callback set',2],['curl_multi_add_handle for each',1],['perform, then wait + perform until still_running is 0',3],['info_read loop checking CURLMSG_DONE',2],['Checks data.result and a long RESPONSE_CODE == 200',1],['remove_handle then easy_cleanup for every handle',1],['curl_multi_cleanup',1]]},
+ {t:'Lab 5: at most K in flight',m:8,src:'My rubric, in the style of Lab 5',
+  p:'Write void fetch_all(const char **urls, int n, int k) that keeps at most k transfers in the multi handle and adds the next URL whenever one finishes, until all n are done. add_transfer(CURLM *cm, const char *url) creates, configures and adds one easy handle.',
+  hints:['Track in_flight yourself: still_running doesn\'t count handles you have just added.','Fill up to k first.','In the info_read loop: remove, clean up, decrement, then add the next URL if any remain.'],
+  sol:String.raw`
+void fetch_all( const char **urls, int n, int k ) {
+  CURLM *cm = curl_multi_init();
+  int next = 0, in_flight = 0, still_running = 0, msgs_left = 0;
+  while ( next < n && in_flight < k ) {
+    add_transfer( cm, urls[next++] );
+    in_flight++;
+  }
+  while ( in_flight > 0 ) {
+    curl_multi_perform( cm, &still_running );
+    CURLMsg *msg;
+    while ( ( msg = curl_multi_info_read( cm, &msgs_left ) ) ) {
+      if ( msg->msg != CURLMSG_DONE ) { continue; }
+      CURL *eh = msg->easy_handle;
+      /* check msg->data.result and use the data here */
+      curl_multi_remove_handle( cm, eh );
+      curl_easy_cleanup( eh );
+      in_flight--;
+      if ( next < n ) {
+        add_transfer( cm, urls[next++] );
+        in_flight++;
+      }
+    }
+    if ( in_flight > 0 ) {
+      int numfds = 0;
+      curl_multi_wait( cm, NULL, 0, 1000, &numfds );
+    }
+  }
+  curl_multi_cleanup( cm );
+}`,
+  rub:[['Fills the multi handle with up to k transfers',2],['Tracks how many are in flight',1],['On CURLMSG_DONE: remove_handle and easy_cleanup',2],['Adds the next URL when one finishes',2],['Loops until all are finished, then multi_cleanup',1]]}];
+ const drafts=store.get('drafts',{}),ticks=store.get('ticks',{});
+ let cur=0;
+ const tabs=()=>{$('#w2-tabs').innerHTML=Q.map((q,i)=>`<button aria-selected="${i===cur}" data-i="${i}">${esc(q.t)}</button>`).join('');$('#w2-tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{cur=+b.dataset.i;tabs();show()}))};
+ function show(){
+  const q=Q[cur],tk=ticks[cur]||[];
+  $('#wq').innerHTML=`<p><b>${q.m} marks</b> · <span class="small">${esc(q.src)}</span></p><p>${esc(q.p)}</p>
+   <label for="wq-ta">Your answer</label><textarea id="wq-ta" spellcheck="false"></textarea>
+   <details><summary>Hints</summary><ul>${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details>
+   <details><summary>Model answer</summary><div id="wq-sol"></div></details>
+   <h3 style="margin-top:12px">Mark yourself: <span id="wq-sc"></span></h3><div class="rub">${q.rub.map((r,i)=>`<label><input type="checkbox" data-i="${i}" ${tk[i]?'checked':''}><span>${esc(r[0])} <b>(${r[1]})</b></span></label>`).join('')}</div>`;
+  const ta=$('#wq-ta');ta.value=drafts[cur]||'';ta.addEventListener('input',()=>{drafts[cur]=ta.value;store.set('drafts',drafts)});
+  codeBlock($('#wq-sol'),q.sol);
+  const sc=()=>{const t=ticks[cur]||[];$('#wq-sc').textContent=`${q.rub.reduce((a,r,i)=>a+(t[i]?r[1]:0),0)} / ${q.m}`};
+  $('#wq').querySelectorAll('.rub input').forEach(c=>c.addEventListener('change',()=>{const t=ticks[cur]=ticks[cur]||[];t[+c.dataset.i]=c.checked;store.set('ticks',ticks);sc()}));sc();
+ }
+ tabs();show();
+});
+
+/* ---------- quiz ---------- */
+safe('quiz',()=>{
+ const Q=[
+  ['In size_t write_cb(char *ptr, size_t size, size_t nmemb, void *userdata), how many bytes arrived?',['nmemb','size','size * nmemb','strlen(ptr)'],2,'size * nmemb. size is always 1 for the write callback, but multiplying is the documented contract. strlen is wrong: the data isn\'t null-terminated and may be binary, like a PNG.'],
+  ['libcurl hands your write callback a 5 000-byte chunk and you return 0. What happens?',['The chunk is retried','The transfer is aborted and curl_easy_perform returns CURLE_WRITE_ERROR','Nothing; the return value is ignored','The rest of the body goes to stdout'],1,'Any return other than size * nmemb tells libcurl you failed to handle the data. It aborts the transfer with CURLE_WRITE_ERROR (23).'],
+  ['How many times is the write callback called for a 300 KB download?',['Exactly once','Exactly 300 times','At least 19 times; the exact count depends on the network','Never: data goes straight into WRITEDATA'],2,'Each call delivers at most CURL_MAX_WRITE_SIZE (16 KB by default), so at least ⌈300/16⌉ = 19 calls. Usually more, since data arrives in whatever pieces the network delivers.'],
+  ['The server responds 404 Not Found. What does curl_easy_perform return?',['CURLE_OK','CURLE_HTTP_RETURNED_ERROR','CURLE_COULDNT_CONNECT','404'],0,'CURLE_OK: the transfer worked, and an error page was delivered. Read CURLINFO_RESPONSE_CODE to see the 404. (CURLE_HTTP_RETURNED_ERROR only appears if you set CURLOPT_FAILONERROR, which the course doesn\'t use.)'],
+  ['You never set CURLOPT_WRITEFUNCTION. Where does the downloaded body go?',['It is discarded','stdout','A temp file','perform fails'],1,'libcurl\'s default write function writes to stdout (WRITEDATA defaults to the stdout FILE*). L08\'s first example prints the page this way.'],
+  ['Your read callback returns 0. libcurl takes this to mean:',['An error: abort','The buffer was too small: call again with more room','End of upload: no more data to send','Pause the transfer'],2,'0 from a read callback is end-of-file. That\'s also why a read callback that always returns the full length never ends.'],
+  ['Why copy the data out of ptr inside the write callback instead of saving the pointer?',['ptr points into libcurl\'s own buffer, which it reuses after you return','ptr is on your stack','ptr is freed by curl_easy_cleanup only','To null-terminate it in place'],0,'ptr is libcurl\'s receive buffer. Once your callback returns, the next chunk overwrites it.'],
+  ['What is the key difference between curl_easy_perform and curl_multi_perform?',['easy is for GET, multi for POST','easy blocks until the transfer finishes; multi does what it can now and returns, reporting still_running','multi creates threads','There is none; multi just takes an array'],1,'curl_multi_perform never blocks. You call it repeatedly, usually after curl_multi_wait, until still_running is 0. No extra threads are involved.'],
+  ['still_running is 0 after the wait loop. Did every transfer succeed?',['Yes','No: check each message\'s msg->data.result from curl_multi_info_read','Only if numfds was 0','Only if msgs_left is 0'],1,'still_running == 0 means all finished. Failed ones (DNS errors, refused connections) are finished too. Their CURLcode is in msg->data.result.'],
+  ['A transfer in a multi handle is done. Correct cleanup order?',['curl_easy_cleanup, then curl_multi_remove_handle','curl_multi_remove_handle, then curl_easy_cleanup','Only curl_multi_cleanup at the end','curl_multi_remove_handle only'],1,'Remove it from the multi handle first, then destroy it. Skipping curl_easy_cleanup leaks the handle, which cost marks on F24 Q6.1.'],
+  ['What is CURLOPT_PRIVATE for?',['Hiding the URL from logs','Marking a transfer as HTTPS-only','Attaching your own pointer to a handle, read back with CURLINFO_PRIVATE','Making the handle thread-local'],2,'When curl_multi_info_read hands you msg->easy_handle, PRIVATE tells you which URL or buffer it belonged to. L27 stores the URL string; F24 stores the buffer.'],
+  ['F24 Q6.1 created one easy handle before the loop, set its options and added it to the multi handle for each URL. Result?',['All URLs download in parallel','Only one transfer: each setopt overwrites the last, and adding the same handle again fails','They download one after another','Compile error'],1,'An easy handle is one transfer. Re-adding a handle that\'s already in the multi handle is an error (CURLM_ADDED_ALREADY). Create one easy handle per URL.'],
+  ['Which pointer type does CURLINFO_RESPONSE_CODE need?',['int*','long*','char**','size_t*'],1,'long*. Passing an int* (as the Lab 5 starter does) lets libcurl write 8 bytes into a 4-byte int on 64-bit Linux.'],
+  ['curl_multi_timeout gives -1. What should your select() loop do?',['Wait forever','Treat it as an error','No timeout is set: use your own default (L27 uses 980 ms)','Use 0'],2,'-1 means libcurl has no timer pending. The lecture substitutes 980 ms, then converts it: tv_sec = timeo / 1000, tv_usec = (timeo % 1000) * 1000.'],
+  ['When is curl_global_init called?',['Before every curl_easy_init','Once, at the start of the program, before other curl calls','Only for the multi interface','Never: curl_easy_init always does it safely'],1,'Once, before threads start. easy_init will call it if you forgot, but L08 warns that\'s dangerous: calling it more than once is a problem.'],
+  ['In Lab 3, the write callback calls abort() when the buffer is full instead of realloc. Why?',['abort is faster','The buffer is in a fixed-size shared memory segment. realloc would move it to private heap memory the other processes can\'t see','realloc isn\'t allowed in callbacks','Shared memory grows automatically'],1,'The RECV_BUF is flattened into the shm segment and buf points inside it. realloc would hand back private heap memory, and the segment can\'t grow, so the starter just checks the size.'],
+  ['Can you use cURL with poll()?',['Yes, via curl_multi_poll_fds','Not really: the lecture says use curl_multi_wait instead','Only with the easy interface','Yes, by polling the CURL* handle'],1,'L27, citing a 2013 mailing-list post from cURL\'s lead developer: there\'s no real poll interface, so use curl_multi_wait. Newer libcurl added curl_multi_poll, a close cousin of wait. The course doesn\'t cover it.'],
+  ['To reuse an easy handle inside a multi handle for another URL, you:',['Just setopt the new URL; it restarts','Remove it from the multi handle, change its options, then add it again','Call curl_easy_reset while it is still added','Can\'t; you must create a new one'],1,'L27: reuse is allowed, but the handle must be removed, reconfigured and re-added.'],
+  ['curl_multi_wait returns with numfds = 0. That means:',['An error: exit','The timeout passed with nothing interesting. Call perform and keep looping','All transfers are done','The multi handle is empty'],1,'A zero is normal after a timeout. The Lab 5 starter comments out a check that treated !numfds as an error: "The check for !numfds was the problem."']];
+ const ans=store.get('quiz',{});
+ const score=()=>{const k=Object.keys(ans);const r=k.filter(i=>ans[i]===Q[i][2]).length;$('#qz-score').textContent=`${r} / ${Q.length} correct${k.length<Q.length?` · ${Q.length-k.length} to go`:''}`};
+ const draw=()=>{
+  $('#qz').innerHTML=Q.map((q,i)=>`<div class="q"><h3>${i+1}. ${esc(q[0])}</h3><div class="opts" role="radiogroup">${q[1].map((o,j)=>`<label class="${ans[i]!=null?(j===q[2]?'r':ans[i]===j?'w':''):''}"><input type="radio" name="qz${i}" value="${j}" ${ans[i]===j?'checked':''}><span>${esc(o)}</span></label>`).join('')}</div>${ans[i]!=null?`<p class="why"><b class="${ans[i]===q[2]?'ok':'no'}">${ans[i]===q[2]?'Right.':'Not quite.'}</b> ${esc(q[3])}</p>`:''}</div>`).join('');
+  $('#qz').querySelectorAll('input').forEach(inp=>inp.addEventListener('change',()=>{const i=+inp.name.slice(2);ans[i]=+inp.value;store.set('quiz',ans);draw();score();const f=document.querySelector(`input[name="qz${i}"]:checked`);if(f)f.focus()}));
+ };
+ $('#qz-reset').addEventListener('click',()=>{Object.keys(ans).forEach(k=>delete ans[k]);store.set('quiz',ans);draw();score()});
+ draw();score();
+});
+}
+</script>
+</body>
+</html>
